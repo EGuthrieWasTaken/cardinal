@@ -5,6 +5,7 @@
 - [ ] 1.1 Write `schema/lesson.schema.json` covering courses, lessons, chapters, all five card types, widgets, sources, `added`, tags, spoken summary, flashcard pair and status; verify with schema tests over valid and invalid fixtures
 - [ ] 1.2 Add the fixed-order JSON writer and reader in the Python package; verify that a round-trip test produces byte-identical output and that TeX backslashes survive
 - [ ] 1.3 Document the format with one example per card type in `docs/content-format.md`; verify every example passes the schema test
+- [ ] 1.4 Add a `python` job to `.github/workflows/ci.yml` that runs the package's tests, and add it to the `ci` gate's `needs`; verify the job runs and passes on the pull request
 
 ## 2. Validator
 
@@ -22,6 +23,7 @@
 - [ ] 3.4 Implement the Contents drawer, chapter and lesson reset, keyboard navigation, resume position and the lesson home; verify with browser tests
 - [ ] 3.5 Implement the lesson-end quiz with held-back feedback and the score review; verify with a browser test
 - [ ] 3.6 Implement the dagger marker, published-only filtering, themes, reduced motion and touch targets; verify with browser tests at 320 px and in dark mode
+- [ ] 3.7 Add a `browser` CI job that runs the player's browser tests in headless Chromium, and add it to the `ci` gate's `needs`; verify the job runs and passes on the pull request
 
 ## 4. Widgets
 
@@ -31,7 +33,7 @@
 
 ## 5. Render walk-through
 
-- [ ] 5.1 Add the player's test mode and the Playwright walk-through to `cardinal validate`; verify it reports a card whose stored answer grades wrong
+- [ ] 5.1 Add the player's test mode and the Playwright walk-through to `cardinal validate`, and run it over the fixtures in the `browser` CI job; verify it reports a card whose stored answer grades wrong
 
 ## 6. Import the finals lessons
 
