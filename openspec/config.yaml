@@ -1,0 +1,29 @@
+schema: spec-driven
+skillsScope: project
+
+# Constraints every artifact, apply and archive must respect. Project
+# documentation lives in README.md and docs/product-brief.md, not here.
+context: |
+  Cardinal serves one learner. Do not add accounts, sharing or multi-user
+  behavior unless a change proposes it explicitly.
+  Agents write all lesson content through the MCP server. Do not add an in-app
+  model that writes lesson text.
+  Progress, attempts and revisions key on stable card ids, never on a card's
+  position in a lesson.
+  The study screen stays minimal: one card per screen and Next as the only
+  main control. A change that adds a control to the card screen must justify
+  it in its proposal.
+  Content drift is a failure even when the app works: wrong notation, topics
+  the course never covered, or a formula with no course source and no `added` flag.
+  This repository is public. Keep personal data out of every artifact: no
+  names, course rosters, hostnames, tokens or other credentials.
+  Milestones M0-M5 and their gates are listed in docs/product-brief.md.
+
+rules:
+  proposal:
+    - Name the milestone the change belongs to and its gate.
+    - State what is out of scope.
+  specs:
+    - Describe behavior a learner or an agent can observe; leave libraries and frameworks to design.md.
+  tasks:
+    - Each task group lands its own tests; content changes include a validation run.
