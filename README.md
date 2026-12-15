@@ -70,6 +70,8 @@ openspec/
     specs/<capability>/  requirements and scenarios this change adds
 docs/
   product-brief.md       intent, boundaries, roadmap and decisions
+.github/workflows/
+  ci.yml                 CI: spec validation, workflow lint and the `ci` gate
 .agents/skills/          OpenSpec workflow skills (linked into .claude/skills/)
 ```
 
@@ -94,6 +96,18 @@ npx @fission-ai/openspec validate --all --strict
 ```
 
 In Claude Code, the OpenSpec skills are available in this repository: `/openspec-propose` to plan a new change, `/openspec-apply-change` to implement one, and `/openspec-archive-change` to fold a finished change into `openspec/specs/`.
+
+## Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`:
+
+| Job | Checks |
+|---|---|
+| OpenSpec validation | `openspec validate --all --strict` over every spec and change |
+| Workflow lint | `actionlint` over the GitHub Actions workflows |
+| `ci` | The gate: fails if any job above failed or was cancelled |
+
+`ci` is the only required status check on `main`. Each milestone adds its own jobs (Python tests in M0, browser tests and the render walk-through in M0, API tests and the container build in M1) to the workflow and to the gate's `needs` list, so the merge rule never has to change.
 
 ## License
 

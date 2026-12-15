@@ -18,6 +18,11 @@ context: |
   This repository is public. Keep personal data out of every artifact: no
   names, course rosters, hostnames, tokens or other credentials.
   Milestones M0-M5 and their gates are listed in docs/product-brief.md.
+  Changes reach main only through pull requests whose `ci` check passes.
+  `ci` is the gate job in .github/workflows/ci.yml: it fails when any job in
+  its `needs` list fails. A change that adds a test suite, linter or build adds
+  its job to that workflow and to the gate's `needs`. Never skip, disable or
+  loosen a check to get a pull request merged.
 
 rules:
   proposal:
@@ -27,3 +32,4 @@ rules:
     - Describe behavior a learner or an agent can observe; leave libraries and frameworks to design.md.
   tasks:
     - Each task group lands its own tests; content changes include a validation run.
+    - A task that adds a test suite also adds its CI job to the `ci` gate, and verifies the job runs on the pull request.
