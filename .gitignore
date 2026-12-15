@@ -1,0 +1,62 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# --- Node (browser test tooling, if any) ---
+node_modules/
+
+# --- Playwright ---
+playwright-report/
+test-results/
+blob-report/
+
+# --- Cardinal runtime data: never commit learner data ---
+/data/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite3-wal
+*.sqlite3-shm
+/exports/
+
+# --- LaTeX build output (crib sheets) ---
+*.aux
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.xdv
+
+# --- Secrets and local config ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Editors and OS ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+\#*\#
+.#*
+
+# --- Claude Code local settings ---
+.claude/settings.local.json
