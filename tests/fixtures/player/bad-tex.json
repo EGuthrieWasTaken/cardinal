@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "bad-tex",
+  "title": "One bad expression",
+  "course": {
+    "id": "demo-course",
+    "code": "DEMO 1",
+    "title": "A demonstration course",
+    "acronyms": []
+  },
+  "chapters": [
+    {
+      "id": "only",
+      "title": "Only",
+      "cards": [
+        {
+          "id": "bad-tex-card",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Degrades in place",
+          "body": "Good \\(x^2\\) then bad \\(\\frac{1}{2\\) and the rest.",
+          "options": [
+            {
+              "text": "yes"
+            },
+            {
+              "text": "no"
+            }
+          ],
+          "correct": 0,
+          "explanation": "It still works.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

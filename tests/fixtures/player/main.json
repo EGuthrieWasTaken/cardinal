@@ -1,0 +1,233 @@
+{
+  "schema_version": 1,
+  "id": "player-demo",
+  "title": "Player demo",
+  "course": {
+    "id": "demo-course",
+    "code": "DEMO 1",
+    "title": "A demonstration course",
+    "acronyms": []
+  },
+  "chapters": [
+    {
+      "id": "basics",
+      "title": "Basics",
+      "cards": [
+        {
+          "id": "basics-intro",
+          "type": "concept",
+          "status": "published",
+          "title": "What is a mean?",
+          "body": "The **mean** of \\(n\\) numbers is their sum divided by \\(n\\).\n\n> For \\(2, 4, 9\\): \\(\\bar{x} = 15/3 = 5\\).\n\n\\[\\bar{x} = \\tfrac{1}{n}\\sum_{i=1}^{n} x_i\\]",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ],
+          "tags": [
+            "formula"
+          ]
+        },
+        {
+          "id": "basics-poke",
+          "type": "try-it",
+          "status": "published",
+          "title": "Push the slider",
+          "body": "Drag the slider and watch the readout.",
+          "widget": {
+            "name": "test-widget",
+            "params": {
+              "n": 3
+            }
+          },
+          "prompt": "Make the value at least 7.",
+          "target": {
+            "value": {
+              "gte": 7
+            }
+          },
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "basics-mean-of-three",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Mean of three",
+          "body": "What is the mean of \\(2, 4, 9\\)?",
+          "options": [
+            {
+              "text": "\\(5\\)"
+            },
+            {
+              "text": "\\(4\\)",
+              "misconception": "median-for-mean"
+            },
+            {
+              "text": "\\(15\\)",
+              "misconception": "sum-for-mean"
+            },
+            {
+              "text": "\\(6\\)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "The sum is \\(15\\) and \\(15 / 3 = 5\\).",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ],
+          "tags": [
+            "quiz"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "numbers",
+      "title": "Numbers",
+      "cards": [
+        {
+          "id": "numbers-tail",
+          "type": "numeric",
+          "status": "published",
+          "title": "A normal tail",
+          "body": "If \\(Z\\) is standard normal, find \\(P(Z \\gt 2)\\).",
+          "answer": 0.0228,
+          "tolerance": {
+            "value": 0.0005,
+            "kind": "absolute"
+          },
+          "wrong_values": [
+            {
+              "value": 0.0456,
+              "tolerance": {
+                "value": 0.0005,
+                "kind": "absolute"
+              },
+              "misconception": "one-tail-for-two"
+            }
+          ],
+          "computation": "1 - norm.cdf(2)",
+          "explanation": "\\(P(Z \\gt 2) = 1 - \\Phi(2) \\approx 0.0228\\).",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ],
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "numbers-fraction",
+          "type": "numeric",
+          "status": "published",
+          "title": "An eighth, three times",
+          "body": "What is \\(3/8\\) as a decimal?",
+          "answer": 0.375,
+          "tolerance": {
+            "value": 0.001,
+            "kind": "absolute"
+          },
+          "explanation": "\\(3 \\div 8 = 0.375\\).",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ],
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "numbers-added",
+          "type": "concept",
+          "status": "published",
+          "title": "An extra idea",
+          "body": "Not from the course notes.",
+          "added": true
+        },
+        {
+          "id": "numbers-unpublished",
+          "type": "concept",
+          "status": "draft",
+          "title": "Hidden draft",
+          "body": "You should not see this.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "names",
+      "title": "Names",
+      "cards": [
+        {
+          "id": "names-which-test",
+          "type": "drill",
+          "status": "published",
+          "title": "Which test?",
+          "body": "Which test fits this printout?",
+          "stimulus_kind": "printout",
+          "stimulus": "Variable   N   Mean   StdDev\ngroup A   12  4.10   0.82\ngroup B   11  5.02   0.77",
+          "options": [
+            {
+              "text": "Two-sample t test"
+            },
+            {
+              "text": "Paired t test",
+              "misconception": "paired-vs-independent"
+            },
+            {
+              "text": "Chi-square test"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Two separate groups: an independent two-sample comparison.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ],
+          "tags": [
+            "quiz"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "later",
+      "title": "Not yet published",
+      "cards": [
+        {
+          "id": "later-draft",
+          "type": "concept",
+          "status": "draft",
+          "title": "Draft only",
+          "body": "Hidden chapter.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

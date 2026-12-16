@@ -18,16 +18,16 @@
 ## 3. Player
 
 - [ ] 3.1 Split the prototype engine into ES modules and vendor KaTeX and Figtree; verify a lesson renders with the network limited to the app's origin
-- [ ] 3.2 Implement card types, answer locking, explanations and the seeded shuffle; verify with browser tests that option order is the same across two page loads and that grading uses written indices
-- [ ] 3.3 Implement numeric parsing and tolerance grading, including listed wrong values and their misconception tags; verify with unit tests over decimals, scientific notation, fractions and junk input
-- [ ] 3.4 Implement the Contents drawer, chapter and lesson reset, keyboard navigation, resume position and the lesson home; verify with browser tests
-- [ ] 3.5 Implement the lesson-end quiz with held-back feedback and the score review; verify with a browser test
+- [x] 3.2 Implement card types, answer locking, explanations and the seeded shuffle; verify with browser tests that option order is the same across two page loads and that grading uses written indices
+- [x] 3.3 Implement numeric parsing and tolerance grading, including listed wrong values and their misconception tags; verify with unit tests over decimals, scientific notation, fractions and junk input
+- [x] 3.4 Implement the Contents drawer, chapter and lesson reset, keyboard navigation, resume position and the lesson home; verify with browser tests
+- [x] 3.5 Implement the lesson-end quiz with held-back feedback and the score review; verify with a browser test
 - [ ] 3.6 Implement the dagger marker, published-only filtering, themes, reduced motion and touch targets; verify with browser tests at 320 px and in dark mode
 - [ ] 3.7 Add a `browser` CI job that runs the player's browser tests in headless Chromium, and add it to the `ci` gate's `needs`; verify the job runs and passes on the pull request
 
 ## 4. Widgets
 
-- [ ] 4.1 Define the widget module contract and readout target predicates; verify with a test widget
+- [x] 4.1 Define the widget module contract and readout target predicates; verify with a test widget
 - [ ] 4.2 Port the catalog widgets from the prototype with parameter schemas and keyboard support; verify each mounts with its defaults and updates its readout when driven by keyboard
 - [ ] 4.3 Port any further widgets the four lessons use; verify the importer reports no unknown widget
 

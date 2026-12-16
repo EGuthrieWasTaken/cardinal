@@ -1,0 +1,715 @@
+{
+  "schema_version": 1,
+  "id": "spread",
+  "title": "Correct answer always written first",
+  "course": {
+    "id": "demo-course",
+    "code": "DEMO 1",
+    "title": "A demonstration course",
+    "acronyms": []
+  },
+  "chapters": [
+    {
+      "id": "all",
+      "title": "All",
+      "cards": [
+        {
+          "id": "spread-q01",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 1",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q02",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 2",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q03",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 3",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q04",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 4",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q05",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 5",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q06",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 6",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q07",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 7",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q08",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 8",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q09",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 9",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q10",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 10",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q11",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 11",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q12",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 12",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q13",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 13",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q14",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 14",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q15",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 15",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q16",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 16",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q17",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 17",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q18",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 18",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q19",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 19",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q20",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 20",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q21",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 21",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q22",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 22",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q23",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 23",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "spread-q24",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Question 24",
+          "body": "Pick the right one.",
+          "options": [
+            {
+              "text": "right"
+            },
+            {
+              "text": "w1"
+            },
+            {
+              "text": "w2"
+            },
+            {
+              "text": "w3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "First option.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
