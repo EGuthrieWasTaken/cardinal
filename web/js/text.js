@@ -58,12 +58,19 @@ function renderMath(span, source, report) {
   }
 }
 
+const STAR = '\ue002'; // a literal asterisk (written \*) while emphasis is matched
+
 function inline(s) {
   return s
+    .replace(/\\\*/g, STAR)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/(^|[^*])\*([^*\s][^*]*)\*(?!\*)/g, '$1<em>$2</em>');
+    .replace(/(^|[^*])\*([^*\s][^*]*)\*(?!\*)/g, '$1<em>$2</em>')
+    .replace(new RegExp(STAR, 'g'), '*');
 }
+
+// A line that ends in one backslash breaks the line (the placeholders hold all TeX, so none is TeX's).
+const hardBreak = (t) => (/(^|[^\\])\\$/.test(t) ? `${t.slice(0, -1)}<br>` : t);
 
 /** Markdown blocks over text that already has TeX replaced by placeholders and HTML escaped. */
 function blocks(text) {
@@ -80,7 +87,8 @@ function blocks(text) {
   const flushQuote = () => { if (quote.length) { out.push(`<div class="eg">${blocks(quote.join('\n'))}</div>`); quote = []; } };
   const flushTable = () => {
     if (!table.length) return;
-    const cells = (row) => row.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+    // A cell may hold a literal pipe, written \|.
+    const cells = (row) => row.replace(/^\||(?<!\\)\|$/g, '').split(/(?<!\\)\|/).map((c) => c.replace(/\\\|/g, '|').trim());
     const sep = table.length >= 2 ? cells(table[1]) : null;
     if (sep && sep.every((c) => /^:?-{3,}:?$/.test(c))) {
       const align = sep.map((c) => (c.startsWith(':') && c.endsWith(':') ? 'center' : c.endsWith(':') ? 'right' : ''));
@@ -102,6 +110,12 @@ function blocks(text) {
     const line = raw.replace(/\s+$/, '');
     if (!line.trim()) { flushAll(); continue; }
     let m;
+    if (list && /^\s{2,}\S/.test(raw) && !/^\s*(?:[-*]\s|\d+[.)]\s)/.test(raw)) {
+      // An indented line continues the list item above it.
+      const last = list.items.length - 1;
+      list.items[last] += (list.items[last].endsWith('<br>') ? '' : ' ') + hardBreak(line.trim());
+      continue;
+    }
     if (/^\|.*\|$/.test(line.trim())) { flushPara(); flushList(); flushQuote(); table.push(line.trim()); continue; }
     flushTable();
     if ((m = /^&gt;\s?(.*)$/.exec(line))) { flushPara(); flushList(); quote.push(m[1]); continue; }
@@ -109,17 +123,17 @@ function blocks(text) {
     if ((m = /^(?:[-*])\s+(.*)$/.exec(line))) {
       flushPara();
       if (!list || list.tag !== 'ul') { flushList(); list = { tag: 'ul', items: [] }; }
-      list.items.push(m[1]);
+      list.items.push(hardBreak(m[1]));
     } else if ((m = /^\d+[.)]\s+(.*)$/.exec(line))) {
       flushPara();
       if (!list || list.tag !== 'ol') { flushList(); list = { tag: 'ol', items: [] }; }
-      list.items.push(m[1]);
+      list.items.push(hardBreak(m[1]));
     } else if ((m = /^###\s+(.*)$/.exec(line))) {
       flushAll();
       out.push(`<h3>${inline(m[1])}</h3>`);
     } else {
       flushList();
-      para.push(line);
+      para.push(hardBreak(line));
     }
   }
   if (fence !== null) out.push(`<pre>${fence.join('\n')}</pre>`);

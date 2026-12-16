@@ -1,0 +1,689 @@
+{
+  "schema_version": 1,
+  "id": "conditioning-layer-by-layer",
+  "title": "Conditioning, layer by layer",
+  "course": {
+    "id": "probability",
+    "title": "Probability",
+    "acronyms": [
+      "CAS",
+      "CDF",
+      "CLT",
+      "EFG",
+      "FALSE",
+      "NOT",
+      "OFF",
+      "ON",
+      "SD",
+      "T7",
+      "XY"
+    ]
+  },
+  "chapters": [
+    {
+      "id": "reading-e-x-y",
+      "title": "Reading E[X | Y]",
+      "cards": [
+        {
+          "id": "reading-e-x-y-read-every-symbol-from-the-inside-out",
+          "type": "concept",
+          "status": "published",
+          "title": "Read every symbol from the inside out",
+          "body": "Nested symbols like \\(E[\\mathrm{Var}(X\\mid Y)]\\) look scary. They're just instructions, and you carry them out from the **innermost** piece outward.\n\nThe picture for this whole lesson: **Y picks a group, and X varies inside that group.**\n\n- Y = which section of a class you're in, X = your score\n- Y = when the train arrives, X = how many passengers board\n- Y = how well you slept, X = cups of coffee",
+          "added": true
+        },
+        {
+          "id": "reading-e-x-y-e-x-y-y-is-just-a-group-average",
+          "type": "concept",
+          "status": "published",
+          "title": "E[X | Y = y] is just a group average",
+          "body": "\\(E[X\\mid Y=y]\\) means: **look only at group y, and average X there.** It's an ordinary number.\n\n| sleep | P | avg coffee |\n| :--- | :---: | :---: |\n| slept badly (Y = 0) | 0.5 | 1.2 cups |\n| slept well (Y = 1) | 0.5 | 0.5 cups |\n\nSo \\(E[X\\mid Y=0]=1.2\\) and \\(E[X\\mid Y=1]=0.5\\).",
+          "added": true
+        },
+        {
+          "id": "reading-e-x-y-leave-the-y-blank-e-x-y-is-random",
+          "type": "concept",
+          "status": "published",
+          "title": "Leave the y blank: E[X | Y] is random",
+          "body": "\\(E[X\\mid Y]\\), with no \"= y\", means: **whichever group you land in, report that group's average.**\n\nSince the group is random, so is the report. In the coffee example:\n\n\\(E[X\\mid Y]=\\begin{cases}1.2 & \\text{if }Y=0\\ (\\text{prob }0.5)\\\\ 0.5 & \\text{if }Y=1\\ (\\text{prob }0.5)\\end{cases}\\)\n\nIt's a random variable built from Y, so it has its own mean and its own variance. Those are the next two big ideas.",
+          "added": true
+        },
+        {
+          "id": "reading-e-x-y-which-of-these-is-a-random-variable-rather-than-a",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Which of these is a random variable rather than a fixed number?",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(E[X\\mid Y=2]\\)"
+            },
+            {
+              "text": "\\(E[X\\mid Y]\\)"
+            },
+            {
+              "text": "\\(E[X]\\)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "\\(E[X\\mid Y=2]\\) is one group's average, a number. \\(E[X]\\) is the overall average, a number. \\(E[X\\mid Y]\\) depends on which group Y lands in, so it's random.",
+          "added": true
+        },
+        {
+          "id": "reading-e-x-y-coffee-example-is-1-2-or-0-5-each-with-probability",
+          "type": "numeric",
+          "status": "published",
+          "title": "Coffee example: \\(E[X\\mid Y]\\) is 1.2 or 0.5, each with probability ½. What is the average of this random variable?",
+          "body": "",
+          "answer": 0.85,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(0.5(1.2)+0.5(0.5)=0.85\\). That's exactly E[X], the overall coffee average. That's the tower property, next.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "the-tower-property",
+      "title": "The tower property",
+      "cards": [
+        {
+          "id": "the-tower-property-the-average-of-the-group-averages",
+          "type": "concept",
+          "status": "published",
+          "title": "The average of the group averages",
+          "body": "\\(E[X]=E\\big[E[X\\mid Y]\\big]\\). Read it inside out:\n\n1. Inside: \\(E[X\\mid Y]\\), each group's average.\n2. Outside: average those group averages, **weighted by how likely each group is**.\n\nA class has section A (30 students, average 80) and section B (10 students, average 90). The overall average is \\(0.75(80)+0.25(90)=82.5\\), not 85, because A is bigger.",
+          "added": true
+        },
+        {
+          "id": "the-tower-property-weights-pull-the-average",
+          "type": "try-it",
+          "status": "published",
+          "title": "Weights pull the average",
+          "body": "",
+          "widget": {
+            "name": "conditioning-groups",
+            "params": {
+              "controls": [
+                "weight-group-3"
+              ]
+            }
+          },
+          "prompt": "Raise P(group 3) to 0.6 or more and watch the dashed overall mean move toward group 3's amber line.",
+          "target": {
+            "w3": {
+              "gte": 0.6
+            }
+          },
+          "reveal": "E[X] = Σ P(Y = y) · E[X | Y = y]. Each group's average counts in proportion to its probability. The column widths show those weights.",
+          "added": true
+        },
+        {
+          "id": "the-tower-property-machine-a-makes-70-of-the-parts-with-an",
+          "type": "numeric",
+          "status": "published",
+          "title": "Machine A makes 70% of the parts, with an average weight of 10 g. Machine B makes 30%, averaging 15 g. Average weight of a random part?",
+          "body": "",
+          "answer": 11.5,
+          "tolerance": {
+            "value": 0.0575,
+            "kind": "absolute"
+          },
+          "explanation": "Tower: \\(0.7(10)+0.3(15)=11.5\\). Here Y is the machine, and \\(E[X\\mid Y]\\) is 10 or 15.",
+          "added": true
+        },
+        {
+          "id": "the-tower-property-tower-with-a-continuous-y-three-steps",
+          "type": "concept",
+          "status": "published",
+          "title": "Tower with a continuous Y: three steps",
+          "body": "1. **Find the group average as a formula in y:** \\(E[X\\mid Y=y]=\\) something with y.\n2. **Replace y by Y:** now it's a random variable, \\(E[X\\mid Y]\\).\n3. **Take its expectation** using Y's distribution.\n\nTrain example: given Y = y, N ~ Poisson(λy), so \\(E[N\\mid Y=y]=\\lambda y\\), then \\(E[N\\mid Y]=\\lambda Y\\), then \\(E[N]=\\lambda E[Y]=\\lambda T/2\\).",
+          "added": true
+        },
+        {
+          "id": "the-tower-property-y-exponential-with-mean-2-given-y-y-x-poisson",
+          "type": "numeric",
+          "status": "published",
+          "title": "Y ~ Exponential with mean 2. Given Y = y, X ~ Poisson(3y). E[X] = ?",
+          "body": "",
+          "answer": 6,
+          "tolerance": {
+            "value": 0.03,
+            "kind": "absolute"
+          },
+          "explanation": "Step 1: \\(E[X\\mid Y=y]=3y\\). Step 2: \\(E[X\\mid Y]=3Y\\). Step 3: \\(E[X]=3E[Y]=3\\cdot2=6\\).",
+          "added": true
+        },
+        {
+          "id": "the-tower-property-practice-final-8-y-exp-1-and-given-y-y-x-is",
+          "type": "numeric",
+          "status": "published",
+          "title": "Practice final 8: Y ~ Exp(1), and given Y = y, X is exponential with mean y. E[X] = ?",
+          "body": "",
+          "answer": 1,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(E[X\\mid Y]=Y\\), so \\(E[X]=E[Y]=1\\). No need for the marginal of X.",
+          "added": true
+        },
+        {
+          "id": "the-tower-property-bonus-move-pull-out-what-s-known",
+          "type": "concept",
+          "status": "published",
+          "title": "Bonus move: pull out what's known",
+          "body": "Inside \\(E[\\,\\cdot\\mid Y]\\), Y is treated as known, a constant, so it slides outside:\n\n\\(E[XY]=E\\big[E[XY\\mid Y]\\big]=E\\big[Y\\cdot E[X\\mid Y]\\big]\\)\n\nPractice final 8: \\(E[X\\mid Y]=Y\\), so \\(E[XY]=E[Y\\cdot Y]=E[Y^2]=2\\), and \\(\\mathrm{Cov}(X,Y)=2-1\\cdot1=1\\).",
+          "added": true
+        },
+        {
+          "id": "the-tower-property-why-the-bonus-move-helps",
+          "type": "concept",
+          "status": "published",
+          "title": "Why the bonus move helps",
+          "body": "Problems like this **give** you \\(E[X\\mid Y]\\) (or the inner distribution, from which you can read it off) and **ask** for \\(E[XY]\\) or \\(\\mathrm{Cov}(X,Y)\\).\n\nThe direct route, \\(\\iint xy\\,f(x,y)\\), needs the joint density, which you may not have.\n\nThe bonus move is a converter. It rewrites what's **asked** in terms of what's **given**:\n\n\\(\\underbrace{E[XY]}_{\\text{asked}}=E\\big[\\,Y\\cdot\\underbrace{E[X\\mid Y]}_{\\text{given}}\\,\\big]\\)\n\nThen plug in the given formula and you're left with a one-variable expectation over Y.",
+          "added": true
+        },
+        {
+          "id": "the-tower-property-build-e-xy-step-by-step",
+          "type": "try-it",
+          "status": "published",
+          "title": "Build E[XY] step by step",
+          "body": "",
+          "widget": {
+            "name": "tower-pull-out",
+            "params": {}
+          },
+          "prompt": "Y ~ U(0, 2) and E[X | Y] = 3Y. Go through 1 → 2 → 3, and slide y in step 2.",
+          "target": {
+            "moved": {
+              "eq": 1
+            },
+            "seen_1": {
+              "eq": 1
+            },
+            "seen_2": {
+              "eq": 1
+            },
+            "seen_3": {
+              "eq": 1
+            }
+          },
+          "reveal": "Three moves: (1) start from the given E[X | Y = y]; (2) freeze Y = y, so Y is a constant and multiplies the group average; (3) average over Y. The answer only needed E[Y²], never the joint density.",
+          "added": true
+        },
+        {
+          "id": "the-tower-property-y-u-0-2-and",
+          "type": "numeric",
+          "status": "published",
+          "title": "Y ~ U(0, 2), and \\(E[X\\mid Y]=3Y\\). \\(E[XY]=\\ ?\\)",
+          "body": "",
+          "answer": 4,
+          "tolerance": {
+            "value": 0.02,
+            "kind": "absolute"
+          },
+          "explanation": "\\(E[XY]=E[Y\\cdot3Y]=3E[Y^2]\\). For U(0, 2), \\(E[Y^2]=\\mathrm{Var}+\\mu^2=\\tfrac{4}{12}+1=\\tfrac43\\), so the answer is \\(3\\cdot\\tfrac43=4\\).",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "within-and-between",
+      "title": "Within and between",
+      "cards": [
+        {
+          "id": "within-and-between-two-reasons-x-varies",
+          "type": "concept",
+          "status": "published",
+          "title": "Two reasons X varies",
+          "body": "Look at any group picture. X differs from case to case for two separate reasons:\n\n- **Within:** inside one group, X still bounces around. That's \\(\\mathrm{Var}(X\\mid Y=y)\\), one number per group.\n- **Between:** the groups have different averages. That's how much \\(E[X\\mid Y]\\) moves as Y changes.",
+          "added": true
+        },
+        {
+          "id": "within-and-between-decode-the-two-nested-symbols",
+          "type": "concept",
+          "status": "published",
+          "title": "Decode the two nested symbols",
+          "body": "**\\(E[\\mathrm{Var}(X\\mid Y)]\\)**, inside out: take each group's variance, then average them, weighted by group probability. \"**The typical within-group spread.**\"\n\n**\\(\\mathrm{Var}(E[X\\mid Y])\\)**, inside out: take each group's mean (the amber lines), then measure how spread out those means are around the overall mean. \"**How far apart the groups sit.**\"\n\nBoth are plain numbers in the end.",
+          "added": true
+        },
+        {
+          "id": "within-and-between-kill-the-between-part",
+          "type": "try-it",
+          "status": "published",
+          "title": "Kill the between part",
+          "body": "",
+          "widget": {
+            "name": "conditioning-groups",
+            "params": {
+              "controls": [
+                "means"
+              ]
+            }
+          },
+          "prompt": "Drag the three group means to the same value. Watch Var(E[X | Y]) drop to 0.",
+          "target": {
+            "between_var": {
+              "lt": 0.01
+            }
+          },
+          "reveal": "When every group has the same average, E[X | Y] doesn't depend on Y: it's a constant, so its variance is 0. All the spread is now within the groups. (That's what happens when X and Y are independent.)",
+          "added": true
+        },
+        {
+          "id": "within-and-between-kill-the-within-part",
+          "type": "try-it",
+          "status": "published",
+          "title": "Kill the within part",
+          "body": "",
+          "widget": {
+            "name": "conditioning-groups",
+            "params": {
+              "controls": [
+                "spreads"
+              ]
+            }
+          },
+          "prompt": "Slide every group's spread to 0. Watch E[Var(X | Y)] drop to 0.",
+          "target": {
+            "within_var": {
+              "lt": 0.001
+            }
+          },
+          "reveal": "Now X is completely decided by the group: knowing Y tells you X exactly. All remaining variance is between the groups.",
+          "added": true
+        },
+        {
+          "id": "within-and-between-total-variance-within-between",
+          "type": "concept",
+          "status": "published",
+          "title": "Total variance: within + between",
+          "body": "\\(\\mathrm{Var}(X)=\\underbrace{E[\\mathrm{Var}(X\\mid Y)]}_{\\text{within}}+\\underbrace{\\mathrm{Var}(E[X\\mid Y])}_{\\text{between}}\\)\n\nThe total spread is the typical spread inside groups plus the spread of the group averages. The bars under the picture always add up, wherever you put the sliders.\n\nA consequence: \\(\\mathrm{Var}(X)\\ge E[\\mathrm{Var}(X\\mid Y)]\\). Knowing Y can only shrink your uncertainty on average.",
+          "added": true
+        },
+        {
+          "id": "within-and-between-section-a-prob-0-75-mean-80-sd-5-section-b",
+          "type": "numeric",
+          "status": "published",
+          "title": "Section A (prob 0.75): mean 80, SD 5. Section B (prob 0.25): mean 90, SD 10. Find the within part, E[Var(X | Y)].",
+          "body": "",
+          "answer": 43.75,
+          "tolerance": {
+            "value": 0.21875,
+            "kind": "absolute"
+          },
+          "explanation": "Average the group variances, weighted: \\(0.75(5^2)+0.25(10^2)=18.75+25=43.75\\). Square the SDs first.",
+          "added": true
+        },
+        {
+          "id": "within-and-between-same-sections-overall-mean-82-5-find-the",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same sections (overall mean 82.5). Find the between part, Var(E[X | Y]).",
+          "body": "",
+          "answer": 18.75,
+          "tolerance": {
+            "value": 0.09375,
+            "kind": "absolute"
+          },
+          "explanation": "The group means 80 and 90 sit 2.5 below and 7.5 above 82.5: \\(0.75(2.5)^2+0.25(7.5)^2=4.6875+14.0625=18.75\\).",
+          "added": true
+        },
+        {
+          "id": "within-and-between-same-sections-var-x",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same sections. Var(X) = ?",
+          "body": "",
+          "answer": 62.5,
+          "tolerance": {
+            "value": 0.3125,
+            "kind": "absolute"
+          },
+          "explanation": "Within + between = 43.75 + 18.75 = 62.5.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "the-two-layer-recipe",
+      "title": "The two-layer recipe",
+      "cards": [
+        {
+          "id": "the-two-layer-recipe-four-steps-for-any-two-layer-problem",
+          "type": "concept",
+          "status": "published",
+          "title": "Four steps for any two-layer problem",
+          "body": "1. **Condition on the outer layer** Y: the thing that, if known, makes the problem easy.\n2. **Write the inner mean and variance as formulas in Y:** \\(E[X\\mid Y]\\) and \\(\\mathrm{Var}(X\\mid Y)\\).\n3. **Mean:** \\(E[X]=E\\big[E[X\\mid Y]\\big]\\).\n4. **Variance:** \\(E[\\mathrm{Var}(X\\mid Y)]+\\mathrm{Var}(E[X\\mid Y])\\).\n\nCommon inner layers to know:\n\n| given Y, X is… | E[X \\| Y] | Var(X \\| Y) |\n| :--- | :---: | :---: |\n| Poisson(λY) | λY | λY |\n| Bin(n, Y) | nY | nY(1 − Y) |\n| Exp with mean Y | Y | Y² |\n| sum of Y i.i.d. (μ, σ²) | μY | σ²Y |",
+          "added": true
+        },
+        {
+          "id": "the-two-layer-recipe-train-y-u-0-3-n-y-poisson-2y-var-n",
+          "type": "numeric",
+          "status": "published",
+          "title": "Train: Y ~ U(0, 3), N | Y ~ Poisson(2Y). Var(N) = ?",
+          "body": "",
+          "answer": 6,
+          "tolerance": {
+            "value": 0.03,
+            "kind": "absolute"
+          },
+          "explanation": "Within: \\(E[2Y]=3\\). Between: \\(\\mathrm{Var}(2Y)=4\\cdot\\tfrac{9}{12}=3\\). Total 6.",
+          "added": true
+        },
+        {
+          "id": "the-two-layer-recipe-practice-final-8-y-exp-1-x-y-exp-mean-y-var",
+          "type": "numeric",
+          "status": "published",
+          "title": "Practice final 8: Y ~ Exp(1), X | Y ~ Exp(mean Y). Var(X) = ?",
+          "body": "",
+          "answer": 3,
+          "tolerance": {
+            "value": 0.015,
+            "kind": "absolute"
+          },
+          "explanation": "Within: \\(E[Y^2]=\\mathrm{Var}(Y)+1^2=2\\). Between: \\(\\mathrm{Var}(Y)=1\\). Total 3.",
+          "added": true
+        },
+        {
+          "id": "the-two-layer-recipe-practice-final-9-n-poisson-4-accidents-each",
+          "type": "numeric",
+          "status": "published",
+          "title": "Practice final 9: N ~ Poisson(4) accidents, each injures i.i.d. Xᵢ with mean 2, variance 1. S = total injured. Var(S) = ?",
+          "body": "",
+          "answer": 20,
+          "tolerance": {
+            "value": 0.1,
+            "kind": "absolute"
+          },
+          "explanation": "Given N: \\(E[S\\mid N]=2N\\), \\(\\mathrm{Var}(S\\mid N)=N\\). Within: \\(E[N]=4\\). Between: \\(\\mathrm{Var}(2N)=4\\cdot4=16\\). Total 20.",
+          "added": true
+        },
+        {
+          "id": "the-two-layer-recipe-free-throws-y-u-0-1-n-y-bin-10-y-the-within",
+          "type": "numeric",
+          "status": "published",
+          "title": "Free throws: Y ~ U(0, 1), N | Y ~ Bin(10, Y). The within part E[Var(N | Y)] = ?",
+          "body": "",
+          "answer": 1.6666666666666667,
+          "tolerance": {
+            "value": 0.008333333333333333,
+            "kind": "absolute"
+          },
+          "explanation": "\\(E[10Y(1-Y)]=10\\big(E[Y]-E[Y^2]\\big)=10(\\tfrac12-\\tfrac13)=\\tfrac53\\). Not 2.5: plugging in E[Y] = ½ only works for linear formulas.",
+          "added": true
+        },
+        {
+          "id": "the-two-layer-recipe-then",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(E[S\\mid N]=2N\\). Then \\(\\mathrm{Var}(E[S\\mid N])=\\)",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(2\\,\\mathrm{Var}(N)\\)"
+            },
+            {
+              "text": "\\(4\\,\\mathrm{Var}(N)\\)"
+            },
+            {
+              "text": "\\(2N\\)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Constants come out of a variance squared: \\(\\mathrm{Var}(2N)=4\\,\\mathrm{Var}(N)\\). And it's a number, not something with N in it.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "final-quiz",
+      "title": "Final quiz",
+      "cards": [
+        {
+          "id": "final-quiz-is",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(E[X\\mid Y=3]\\) is",
+          "body": "",
+          "options": [
+            {
+              "text": "a number: the average of X in group 3"
+            },
+            {
+              "text": "a random variable"
+            },
+            {
+              "text": "the probability that Y = 3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Fixing Y at a value gives one group's average.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-is-2",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(E[X\\mid Y]\\) is",
+          "body": "",
+          "options": [
+            {
+              "text": "a number"
+            },
+            {
+              "text": "a random variable that is a function of Y"
+            },
+            {
+              "text": "always equal to E[X]"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Its value depends on which group Y lands in.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-the-tower-property-says-the-overall-mean-is",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "The tower property \\(E[X]=E[E[X\\mid Y]]\\) says the overall mean is",
+          "body": "",
+          "options": [
+            {
+              "text": "the plain average of the group means"
+            },
+            {
+              "text": "the average of the group means, weighted by P(Y = y)"
+            },
+            {
+              "text": "the largest group mean"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Bigger groups count more.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-measures",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(\\mathrm{Var}(E[X\\mid Y])\\) measures",
+          "body": "",
+          "options": [
+            {
+              "text": "the average spread inside the groups"
+            },
+            {
+              "text": "how spread out the group averages are"
+            },
+            {
+              "text": "the variance of Y"
+            }
+          ],
+          "correct": 1,
+          "explanation": "The between part.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-measures-2",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(E[\\mathrm{Var}(X\\mid Y)]\\) measures",
+          "body": "",
+          "options": [
+            {
+              "text": "the typical (average) spread inside the groups"
+            },
+            {
+              "text": "how far apart the group averages are"
+            },
+            {
+              "text": "Var(X) − Var(Y)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "The within part.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-if-x-and-y-are-independent-then",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "If X and Y are independent, then",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(\\mathrm{Var}(E[X\\mid Y])=0\\)"
+            },
+            {
+              "text": "\\(E[\\mathrm{Var}(X\\mid Y)]=0\\)"
+            },
+            {
+              "text": "both parts are equal"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Knowing Y doesn't change X's average, so \\(E[X\\mid Y]=E[X]\\), a constant with variance 0.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-if-x-g-y-exactly-x-is-decided-by-y-then",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "If X = g(Y) exactly (X is decided by Y), then",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(\\mathrm{Var}(E[X\\mid Y])=0\\)"
+            },
+            {
+              "text": "\\(E[\\mathrm{Var}(X\\mid Y)]=0\\)"
+            },
+            {
+              "text": "\\(\\mathrm{Var}(X)=0\\)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "No spread is left inside a group, so all the variance is between groups.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-which-is-always-true",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Which is always true?",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(\\mathrm{Var}(X)\\ge E[\\mathrm{Var}(X\\mid Y)]\\)"
+            },
+            {
+              "text": "\\(\\mathrm{Var}(X)\\le E[\\mathrm{Var}(X\\mid Y)]\\)"
+            },
+            {
+              "text": "\\(\\mathrm{Var}(X)=\\mathrm{Var}(E[X\\mid Y])\\)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "The between part is ≥ 0, so conditioning can only lower the expected variance.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-to-compute-when-you-know",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "To compute \\(E[XY]\\) when you know \\(E[X\\mid Y]\\):",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(E[X]E[Y]\\)"
+            },
+            {
+              "text": "\\(E\\big[Y\\cdot E[X\\mid Y]\\big]\\)"
+            },
+            {
+              "text": "\\(E[X\\mid Y]\\cdot E[Y]\\)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Condition on Y, pull the known Y out front, then take the outer expectation. The first option needs independence.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-given-n-with-i-i-d-xi-mean-variance-2",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Given N, \\(S=X_1+\\dots+X_N\\) with i.i.d. Xᵢ (mean μ, variance σ²). \\(\\mathrm{Var}(S\\mid N)=\\)",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(N\\sigma^2\\)"
+            },
+            {
+              "text": "\\(N^2\\sigma^2\\)"
+            },
+            {
+              "text": "\\(\\sigma^2\\)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Given N, it's a fixed number of independent terms, so the variances add: Nσ².",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1350 @@
+{
+  "schema_version": 1,
+  "id": "regression-you-can-push",
+  "title": "Regression you can push",
+  "course": {
+    "id": "regression",
+    "title": "Regression",
+    "acronyms": [
+      "A1",
+      "A2",
+      "AIC",
+      "ANCOVA",
+      "ANOVA",
+      "BLUE",
+      "CI",
+      "DF",
+      "DFBETAS",
+      "DFFITS",
+      "GLM",
+      "II",
+      "III",
+      "LINES",
+      "LR",
+      "LRT",
+      "LSD",
+      "MLE",
+      "MODEL",
+      "MS",
+      "MSE",
+      "MSTR",
+      "NLIN",
+      "NOT",
+      "NY",
+      "OLS",
+      "PRESS",
+      "PROC",
+      "SAS",
+      "SBC",
+      "SE",
+      "SS",
+      "SSE",
+      "SSR",
+      "SSTO",
+      "SSTR",
+      "VARCOMP",
+      "VIF",
+      "WLS"
+    ]
+  },
+  "chapters": [
+    {
+      "id": "leverage-and-influence",
+      "title": "Leverage and influence",
+      "cards": [
+        {
+          "id": "leverage-and-influence-leverage-how-unusual-a-case-s-x-is",
+          "type": "concept",
+          "status": "published",
+          "title": "Leverage: how unusual a case's x is",
+          "body": "The fitted values are \\(\\hat{\\vec y}=H\\vec y\\) with the hat matrix \\(H=X(X^\\top X)^{-1}X^\\top\\).\n\nIts diagonal entries \\(h_{ii}\\) are the **leverages**. In simple regression, \\(h_{ii}=\\tfrac1n+\\tfrac{(x_i-\\bar x)^2}{\\sum(x_j-\\bar x)^2}\\). They depend only on x, and \\(\\sum h_{ii}=p\\).\n\nFlag a case when \\(h_{ii}\\gt 2p/n\\).",
+          "added": true
+        },
+        {
+          "id": "leverage-and-influence-high-leverage-alone-isn-t-influence",
+          "type": "try-it",
+          "status": "published",
+          "title": "High leverage alone isn't influence",
+          "body": "",
+          "widget": {
+            "name": "leverage-influence",
+            "params": {
+              "point": 11,
+              "start": [
+                16,
+                18.68
+              ]
+            }
+          },
+          "prompt": "Point 12 sits far to the right, right on the trend: high leverage, small Cook's D. Drag it straight down until Cook's D turns red.",
+          "target": {
+            "cooks_vs_cutoff": {
+              "gt": 1
+            }
+          },
+          "reveal": "The leverage didn't change, because x didn't. Only once the point left the trend did it swing the line (compare the dashed fit without it). Influence needs an unusual x and a large residual together.",
+          "added": true
+        },
+        {
+          "id": "leverage-and-influence-residuals-and-influence-measures",
+          "type": "concept",
+          "status": "published",
+          "title": "Residuals and influence measures",
+          "body": "Studentized: \\(r_i=\\dfrac{e_i}{\\sqrt{MSE(1-h_{ii})}}\\). Deleted studentized: \\(t_i=e_i\\sqrt{\\dfrac{n-p-1}{SSE(1-h_{ii})-e_i^2}}\\). Test outliers with Bonferroni, \\(t(1-\\alpha/2n;\\,n-p-1)\\).\n\nCook's distance: \\(D_i=\\dfrac{e_i^2}{p\\,MSE}\\cdot\\dfrac{h_{ii}}{(1-h_{ii})^2}\\), compared with \\(F(0.5;\\,p,\\,n-p)\\).",
+          "added": true
+        },
+        {
+          "id": "leverage-and-influence-an-outlier-that-doesn-t-matter",
+          "type": "try-it",
+          "status": "published",
+          "title": "An outlier that doesn't matter",
+          "body": "",
+          "widget": {
+            "name": "leverage-influence",
+            "params": {
+              "point": 5
+            }
+          },
+          "prompt": "Drag point 6 (in the middle) up until its deleted t passes the Bonferroni cut, while Cook's D stays below its cutoff.",
+          "target": {
+            "cooks_vs_cutoff": {
+              "lt": 1
+            },
+            "t_vs_cutoff": {
+              "gt": 1
+            }
+          },
+          "reveal": "It's an outlier in Y, but near x̄ its leverage is low, so the line barely tilts. Outlying and influential are different questions.",
+          "added": true
+        },
+        {
+          "id": "leverage-and-influence-n-20-p-3-case-7-has-ei-4-hii-0-42-mse-4",
+          "type": "numeric",
+          "status": "published",
+          "title": "n = 20, p = 3. Case 7 has eᵢ = 4, hᵢᵢ = 0.42, MSE = 4. Cook's Dᵢ = ?",
+          "body": "",
+          "answer": 1.6647,
+          "tolerance": {
+            "value": 0.008323500000000001,
+            "kind": "absolute"
+          },
+          "explanation": "\\(D_i=\\dfrac{16}{3\\cdot4}\\cdot\\dfrac{0.42}{0.58^2}=1.665\\gt F(0.5;3,17)=0.82\\), so it's influential. Its leverage, 0.42 > 2p/n = 0.30, is high too.",
+          "added": true
+        },
+        {
+          "id": "leverage-and-influence-same-case-with-sse-mse-n-p-68-deleted",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same case, with SSE = MSE(n − p) = 68. Deleted studentized residual tᵢ = ?",
+          "body": "",
+          "answer": 3.3048,
+          "tolerance": {
+            "value": 0.016524,
+            "kind": "absolute"
+          },
+          "explanation": "\\(t_i=4\\sqrt{\\dfrac{16}{68(0.58)-16}}=3.30\\), below the Bonferroni cut \\(t(1-0.05/40;16)=3.58\\). Not an outlier by that test, but still influential.",
+          "added": true
+        },
+        {
+          "id": "leverage-and-influence-a-case-has-h-0-6-very-high-leverage-but-a",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "A case has h = 0.6 (very high leverage) but a tiny residual. Most likely:",
+          "body": "",
+          "options": [
+            {
+              "text": "It's an outlier and should be removed"
+            },
+            {
+              "text": "It may sit on the trend: check Cook's D before calling it influential"
+            },
+            {
+              "text": "High leverage proves it's influential"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Leverage depends only on x. A high-leverage point on the trend pulls the fit toward itself, which keeps its raw residual small. Use D, DFFITS or DFBETAS.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "extra-sums-of-squares",
+      "title": "Extra sums of squares",
+      "cards": [
+        {
+          "id": "extra-sums-of-squares-extra-ss-and-the-general-linear-test",
+          "type": "concept",
+          "status": "published",
+          "title": "Extra SS and the general linear test",
+          "body": "\\(SSR(X_2\\mid X_1)=SSE(X_1)-SSE(X_1,X_2)\\): the drop in error from adding X₂.\n\n**Type I** (sequential) depends on the order. **Type II/III** (partial) gives each variable given all the others.\n\nTo test a reduced model nested in a full one: \\(F^*=\\dfrac{(SSE(R)-SSE(F))/(df_R-df_F)}{SSE(F)/df_F}\\).",
+          "added": true
+        },
+        {
+          "id": "extra-sums-of-squares-overlapping-predictors",
+          "type": "try-it",
+          "status": "published",
+          "title": "Overlapping predictors",
+          "body": "",
+          "widget": {
+            "name": "extra-sums-of-squares",
+            "params": {}
+          },
+          "prompt": "Y = 5 + 2X₁ + 2X₂ + ε. Raise the correlation between X₁ and X₂ until VIF > 10.",
+          "target": {
+            "vif": {
+              "gt": 10
+            }
+          },
+          "reveal": "The two Type I orders now disagree, and Type III leaves a big shared chunk to neither variable. The individual p-values weaken while the overall F stays huge, because SEs inflate by √VIF. That's the body-fat pattern from Lec 12.",
+          "added": true
+        },
+        {
+          "id": "extra-sums-of-squares-n-30-full-model-p-4-with-sse-f-120-reduced",
+          "type": "numeric",
+          "status": "published",
+          "title": "n = 30. Full model p = 4 with SSE(F) = 120; reduced model p = 2 with SSE(R) = 180. F\\* = ?",
+          "body": "",
+          "answer": 6.5,
+          "tolerance": {
+            "value": 0.0325,
+            "kind": "absolute"
+          },
+          "explanation": "\\(\\dfrac{60/2}{120/26}=6.50\\gt F(0.95;2,26)=3.37\\): reject, so the two dropped predictors matter jointly.",
+          "added": true
+        },
+        {
+          "id": "extra-sums-of-squares-sas-shows-type-i-ss-for-x2-equal-to-its",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "SAS shows Type I SS for X₂ equal to its Type III SS. Why?",
+          "body": "",
+          "options": [
+            {
+              "text": "Type I and Type III always match"
+            },
+            {
+              "text": "X₂ was entered last in the MODEL statement"
+            },
+            {
+              "text": "X₁ and X₂ are uncorrelated"
+            }
+          ],
+          "correct": 1,
+          "explanation": "The last variable's sequential SS is already SSR(X₂ | everything else).",
+          "added": true
+        },
+        {
+          "id": "extra-sums-of-squares-regressing-x3-on-the-other-predictors",
+          "type": "numeric",
+          "status": "published",
+          "title": "Regressing X₃ on the other predictors gives R²₃ = 0.9. VIF₃ = ?",
+          "body": "",
+          "answer": 10,
+          "tolerance": {
+            "value": 0.05,
+            "kind": "absolute"
+          },
+          "explanation": "\\(1/(1-0.9)=10\\), right at the usual flag.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "model-selection",
+      "title": "Model selection",
+      "cards": [
+        {
+          "id": "model-selection-choosing-among-subsets",
+          "type": "concept",
+          "status": "published",
+          "title": "Choosing among subsets",
+          "body": "- \\(R_a^2=1-\\tfrac{n-1}{n-p}\\tfrac{SSE}{SSTO}\\): largest. Unlike R², it penalizes extra terms.\n- Mallows \\(C_p=\\tfrac{SSE_p}{MSE_{\\text{full}}}-(n-2p)\\): small, and close to p (little bias).\n- PRESS: smallest (leave-one-out prediction error).\n- AIC / SBC: smallest. SBC penalizes size more once \\(n\\ge8\\).",
+          "added": true
+        },
+        {
+          "id": "model-selection-n-25-p-4-sse-200-ssto-800-r2a",
+          "type": "numeric",
+          "status": "published",
+          "title": "n = 25, p = 4, SSE = 200, SSTO = 800. R²ₐ = ?",
+          "body": "",
+          "answer": 0.7142857142857143,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(1-\\tfrac{24}{21}(0.25)=0.714\\), versus \\(R^2=0.75\\).",
+          "added": true
+        },
+        {
+          "id": "model-selection-n-25-full-model-mse-10-a-subset-with-p-3-has-sse",
+          "type": "numeric",
+          "status": "published",
+          "title": "n = 25, full-model MSE = 10. A subset with p = 3 has SSE = 230. Cₚ = ?",
+          "body": "",
+          "answer": 4,
+          "tolerance": {
+            "value": 0.02,
+            "kind": "absolute"
+          },
+          "explanation": "\\(23-(25-6)=4\\). It's a bit above p = 3, so there's some bias.",
+          "added": true
+        },
+        {
+          "id": "model-selection-why-not-just-pick-the-model-with-the-largest-r2",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Why not just pick the model with the largest R²?",
+          "body": "",
+          "options": [
+            {
+              "text": "R² can only go up (or stay the same) when you add a variable"
+            },
+            {
+              "text": "R² is biased downward"
+            },
+            {
+              "text": "R² ignores n"
+            }
+          ],
+          "correct": 0,
+          "explanation": "R² always favors the biggest model. Use R²ₐ, Cₚ, PRESS or AIC/SBC.",
+          "added": true
+        },
+        {
+          "id": "model-selection-unequal-variances-weighted-least-squares",
+          "type": "concept",
+          "status": "published",
+          "title": "Unequal variances: weighted least squares",
+          "body": "Gauss–Markov: with zero-mean, uncorrelated, constant-variance errors, OLS is the best *linear unbiased* estimator. Normality isn't needed.\n\nWhen the residual plot fans out, use WLS with weights \\(w_i=1/\\hat\\sigma_i^2\\), estimated by regressing \\(|e_i|\\) or \\(e_i^2\\) on the predictor. The transformed errors have constant variance, so Gauss–Markov applies again.",
+          "added": true
+        },
+        {
+          "id": "model-selection-can-you-compare-r2-from-an-unweighted-fit-with",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Can you compare R² from an unweighted fit with R² from a weighted fit?",
+          "body": "",
+          "options": [
+            {
+              "text": "Yes, the higher one is better"
+            },
+            {
+              "text": "No: they measure fit on different scales"
+            },
+            {
+              "text": "Only if n is large"
+            }
+          ],
+          "correct": 1,
+          "explanation": "The lecture says this directly: the weighted R² is computed on the transformed scale.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "anova-and-ancova",
+      "title": "ANOVA and ANCOVA",
+      "cards": [
+        {
+          "id": "anova-and-ancova-two-way-anova-and-interaction",
+          "type": "concept",
+          "status": "published",
+          "title": "Two-way ANOVA and interaction",
+          "body": "\\(\\mu_{ij}=\\mu+\\alpha_i+\\beta_j+(\\alpha\\beta)_{ij}\\), with the effects summing to 0.\n\n**No interaction** means parallel lines on the interaction plot: the A difference is the same at every level of B.\n\nTest the interaction first. If it's significant, compare cell means instead of reading main effects.",
+          "added": true
+        },
+        {
+          "id": "anova-and-ancova-make-it-additive",
+          "type": "try-it",
+          "status": "published",
+          "title": "Make it additive",
+          "body": "",
+          "widget": {
+            "name": "anova-means",
+            "params": {}
+          },
+          "prompt": "These cell means are practice 3.2 from your Daily Review. Drag the dots until the lines are parallel (largest |(αβ)| ≤ 0.25).",
+          "target": {
+            "max_interaction": {
+              "lte": 0.25
+            }
+          },
+          "reveal": "With equal gaps, every interaction effect is 0, and each cell mean is μ + αᵢ + βⱼ.",
+          "added": true
+        },
+        {
+          "id": "anova-and-ancova-cell-means-a1-10-14-18-a2-12-16-26-balanced-11",
+          "type": "numeric",
+          "status": "published",
+          "title": "Cell means A1: 10, 14, 18; A2: 12, 16, 26 (balanced). (αβ)₁₁ = ?",
+          "body": "",
+          "answer": 1,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(\\hat\\mu=16\\), \\(\\bar Y_{1\\cdot}=14\\), \\(\\bar Y_{\\cdot1}=11\\), so \\(10-14-11+16=1\\).",
+          "added": true
+        },
+        {
+          "id": "anova-and-ancova-one-way-anova-3-groups-of-6-means-20-24-28-mse",
+          "type": "numeric",
+          "status": "published",
+          "title": "One-way ANOVA: 3 groups of 6, means 20, 24, 28, MSE = 18. F\\* = ?",
+          "body": "",
+          "answer": 5.333333333333333,
+          "tolerance": {
+            "value": 0.026666666666666665,
+            "kind": "absolute"
+          },
+          "explanation": "\\(SSTR=6(16+0+16)=192\\), \\(MSTR=96\\), \\(F^*=96/18=5.33\\gt F(0.95;2,15)=3.68\\).",
+          "added": true
+        },
+        {
+          "id": "anova-and-ancova-you-want-all-3-pairwise-comparisons-among-3",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "You want all 3 pairwise comparisons among 3 means. Which multiplier gives narrower intervals?",
+          "body": "",
+          "options": [
+            {
+              "text": "Bonferroni"
+            },
+            {
+              "text": "Tukey"
+            },
+            {
+              "text": "They are always identical"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Tukey is built for all pairwise comparisons, and Bonferroni is conservative there. Bonferroni can win for a few planned contrasts.",
+          "added": true
+        },
+        {
+          "id": "anova-and-ancova-ancova-compare-at-the-same-x",
+          "type": "concept",
+          "status": "published",
+          "title": "ANCOVA: compare at the same x",
+          "body": "\\(Y=\\beta_0+\\beta_1x+\\tau\\cdot\\text{group}+\\varepsilon\\): parallel lines, one per group.\n\nCompare groups by **adjusted means**, each evaluated at the overall \\(\\bar x\\). Raw means mix the group effect with group differences in x.\n\nCheck parallel slopes by testing the group × x interaction.",
+          "added": true
+        },
+        {
+          "id": "anova-and-ancova-raw-means-point-the-wrong-way",
+          "type": "try-it",
+          "status": "published",
+          "title": "Raw means point the wrong way",
+          "body": "",
+          "widget": {
+            "name": "ancova-adjusted",
+            "params": {}
+          },
+          "prompt": "Increase how much larger B's x values are until the raw difference and the adjusted difference have opposite signs.",
+          "target": {
+            "abs_adjusted_difference": {
+              "gt": 0.3
+            },
+            "signs_differ": {
+              "eq": 1
+            }
+          },
+          "reveal": "B looks better on raw means only because it has larger x. At equal x, A is higher by about τ.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "logistic-and-nonlinear",
+      "title": "Logistic and nonlinear",
+      "cards": [
+        {
+          "id": "logistic-and-nonlinear-logistic-regression",
+          "type": "concept",
+          "status": "published",
+          "title": "Logistic regression",
+          "body": "\\(Y\\sim\\) Bernoulli(π), with \\(\\log\\dfrac{\\pi}{1-\\pi}=\\beta_0+\\beta_1x\\).\n\nA one-unit increase in x multiplies the **odds** by \\(e^{\\beta_1}\\), at every x. The change in π itself depends on where you start.\n\nFit by maximum likelihood. Use Wald or likelihood-ratio tests (deviance drop ~ χ²).",
+          "added": true
+        },
+        {
+          "id": "logistic-and-nonlinear-where-does-a-step-matter-most",
+          "type": "try-it",
+          "status": "published",
+          "title": "Where does a step matter most?",
+          "body": "",
+          "widget": {
+            "name": "logistic-curve",
+            "params": {}
+          },
+          "prompt": "Slide x to find where a one-unit step raises π the most.",
+          "target": {
+            "gap_to_steepest": {
+              "lt": 0.0008
+            }
+          },
+          "reveal": "Around x = 7, where π crosses ½ (at −β₀/β₁ = 7.5). The slope there is β₁/4. The odds ratio stays 1.49 the whole way.",
+          "added": true
+        },
+        {
+          "id": "logistic-and-nonlinear-b1-0-4-with-se-0-15-upper-95-limit-for",
+          "type": "numeric",
+          "status": "published",
+          "title": "b₁ = 0.4 with SE = 0.15. Upper 95% limit for the odds ratio?",
+          "body": "",
+          "answer": 2.0017,
+          "tolerance": {
+            "value": 0.0100085,
+            "kind": "absolute"
+          },
+          "explanation": "\\(e^{0.4+1.96(0.15)}=e^{0.694}=2.00\\). The point estimate is \\(e^{0.4}=1.49\\).",
+          "added": true
+        },
+        {
+          "id": "logistic-and-nonlinear-b0-3-b1-0-4-fitted-at-x-5",
+          "type": "numeric",
+          "status": "published",
+          "title": "b₀ = −3, b₁ = 0.4. Fitted π̂ at x = 5?",
+          "body": "",
+          "answer": 0.2689414213699951,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(\\hat\\eta=-1\\), so \\(\\hat\\pi=1/(1+e)=0.269\\).",
+          "added": true
+        },
+        {
+          "id": "logistic-and-nonlinear-deviance-40-2-for-the-intercept-only",
+          "type": "numeric",
+          "status": "published",
+          "title": "Deviance: 40.2 for the intercept-only model, 28.6 with x added. LRT statistic?",
+          "body": "",
+          "answer": 11.6,
+          "tolerance": {
+            "value": 0.057999999999999996,
+            "kind": "absolute"
+          },
+          "explanation": "\\(G^2=40.2-28.6=11.6\\gt\\chi^2_1(0.95)=3.84\\): reject β₁ = 0.",
+          "added": true
+        },
+        {
+          "id": "logistic-and-nonlinear-nonlinear-regression",
+          "type": "concept",
+          "status": "published",
+          "title": "Nonlinear regression",
+          "body": "\"Nonlinear\" means nonlinear in the **parameters**, as in \\(Y=\\gamma_0e^{\\gamma_1x}+\\varepsilon\\).\n\nThere's no closed form. Solve by Gauss–Newton, which needs starting values, often from a linearized fit (e.g. regress \\(\\log Y\\) on x). Inference is large-sample.",
+          "added": true
+        },
+        {
+          "id": "logistic-and-nonlinear-is-a-nonlinear-regression-model",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Is \\(Y=\\beta_0+\\beta_1x+\\beta_2x^2+\\varepsilon\\) a nonlinear regression model?",
+          "body": "",
+          "options": [
+            {
+              "text": "Yes, because of the x²"
+            },
+            {
+              "text": "No: it's linear in the parameters, so OLS applies"
+            },
+            {
+              "text": "Only if β₂ ≠ 0"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Linear in β, even with curvature in x.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "review-exercises-dr-xie",
+      "title": "Review exercises (Dr. Xie)",
+      "cards": [
+        {
+          "id": "review-exercises-dr-what-the-review-sheet-says",
+          "type": "concept",
+          "status": "published",
+          "title": "What the review sheet says",
+          "body": "The final is **cumulative**: simple and multiple regression, least squares properties, tests, diagnostics, WLS, model selection, ANOVA, ANCOVA, logistic and nonlinear regression, random effects.\n\n\"Simple derivations are required\": \\(E\\hat\\beta=\\beta\\), \\(\\mathrm{var}(\\hat\\beta)=\\sigma^2(X^\\top X)^{-1}\\), the ANOVA F test as a general linear test, Mallows' \\(C_p\\), and the expected mean squares of the random effects model.\n\nPlus: \"Review all SAS examples in the lecture notes.\"",
+          "added": true
+        },
+        {
+          "id": "review-exercises-dr-build-a-one-way-anova-table-from-means",
+          "type": "concept",
+          "status": "published",
+          "title": "Build a one-way ANOVA table from means",
+          "body": "Pressure example: 4 levels, \\(n=4\\) each, means 15, 25, 20, 30, and MSE = 10.\n\n\\(SSTR=\\sum n_i(\\bar Y_{i\\cdot}-\\bar Y_{\\cdot\\cdot})^2\\) needs only the means. \\(SSE=MSE\\cdot(n_T-r)\\) comes from the MSE you're given.\n\ndf: treatment \\(r-1\\), error \\(n_T-r\\), total \\(n_T-1\\).",
+          "added": true
+        },
+        {
+          "id": "review-exercises-dr-pressure-example-sstr",
+          "type": "numeric",
+          "status": "published",
+          "title": "Pressure example: SSTR = ?",
+          "body": "",
+          "answer": 500,
+          "tolerance": {
+            "value": 2.5,
+            "kind": "absolute"
+          },
+          "explanation": "\\(\\bar Y_{\\cdot\\cdot}=22.5\\). \\(SSTR=4[(-7.5)^2+2.5^2+(-2.5)^2+7.5^2]=4(125)=500\\), df 3, so MSTR = 166.7.",
+          "added": true
+        },
+        {
+          "id": "review-exercises-dr-pressure-example-f",
+          "type": "numeric",
+          "status": "published",
+          "title": "Pressure example: F\\* = ?",
+          "body": "",
+          "answer": 16.666666666666664,
+          "tolerance": {
+            "value": 0.08333333333333333,
+            "kind": "absolute"
+          },
+          "explanation": "\\(SSE=10\\times12=120\\), df 12. \\(F^*=166.7/10=16.67\\gt F(0.95;3,12)=3.49\\): pressure affects quality. Total: SS 620, df 15.",
+          "added": true
+        },
+        {
+          "id": "review-exercises-dr-raspberry-regression-incomplete-sas-tables",
+          "type": "concept",
+          "status": "published",
+          "title": "Raspberry regression: incomplete SAS tables",
+          "body": "n = 30 plots, \\(\\texttt{model production = nitrogen potassium phosphorous pH / ss1 ss2;}\\)\n\nGiven: Model SS 10721, Corrected Total 13055. Type I: 5731, 3105, 1301, 584. Type II: 4900, 1935, 476, ?.\n\nKeys: Type I SS add up to the Model SS. The **last** variable's Type I SS equals its Type II SS, because both are \"given all the others\".",
+          "added": true
+        },
+        {
+          "id": "review-exercises-dr-raspberry-error-ss",
+          "type": "numeric",
+          "status": "published",
+          "title": "Raspberry: Error SS = ?",
+          "body": "",
+          "answer": 2334,
+          "tolerance": {
+            "value": 11.67,
+            "kind": "absolute"
+          },
+          "explanation": "\\(13055-10721=2334\\), df \\(30-5=25\\), MSE = 93.36. Model df 4, MS 2680.25, F = 28.71.",
+          "added": true
+        },
+        {
+          "id": "review-exercises-dr-raspberry-type-ii-ss-for-ph",
+          "type": "numeric",
+          "status": "published",
+          "title": "Raspberry: Type II SS for pH = ?",
+          "body": "",
+          "answer": 584,
+          "tolerance": {
+            "value": 2.92,
+            "kind": "absolute"
+          },
+          "explanation": "pH is last in the MODEL statement, so its Type I SS (pH | N, K, P) is already \"given all others\". Type II = 584.",
+          "added": true
+        },
+        {
+          "id": "review-exercises-dr-raspberry-b-f-for-reduced-n-k-vs-full-n-k-p",
+          "type": "numeric",
+          "status": "published",
+          "title": "Raspberry (b): F for reduced = N K vs full = N K P (round to 2 decimals).",
+          "body": "",
+          "answer": 11.59,
+          "tolerance": {
+            "value": 0.02,
+            "kind": "absolute"
+          },
+          "explanation": "Extra SS = Type I SS of phosphorous = 1301 (df 1). The full model here is N K P, without pH: \\(SSE=13055-(5731+3105+1301)=2918\\), df \\(30-4=26\\). \\(F=1301/(2918/26)=11.59\\gt F(0.95;1,26)=4.23\\).",
+          "added": true
+        },
+        {
+          "id": "review-exercises-dr-raspberry-c-backward-elimination-ends-with-3",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Raspberry (c): backward elimination ends with 3 covariates. Which model?",
+          "body": "",
+          "options": [
+            {
+              "text": "nitrogen, potassium, phosphorous"
+            },
+            {
+              "text": "nitrogen, potassium, pH"
+            },
+            {
+              "text": "potassium, phosphorous, pH"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Backward drops the variable with the smallest partial F = Type II SS / MSE. Phosphorous has the smallest Type II SS (476, so \\(F=5.10\\)). That leaves N, K, pH. Its \\(C_p=\\frac{2334+476}{93.36}-(30-8)=8.10\\).",
+          "added": true
+        },
+        {
+          "id": "review-exercises-dr-why-mallows-c-p-works-derivation",
+          "type": "concept",
+          "status": "published",
+          "title": "Why Mallows C_p works (derivation)",
+          "body": "For a subset with p coefficients, \\(E(SSE_p)=(n-p)\\sigma^2+B_p\\), where \\(B_p\\) is the total squared bias of the fitted values.\n\nTotal mean squared error, scaled: \\(\\Gamma_p=\\dfrac{B_p+p\\sigma^2}{\\sigma^2}\\).\n\nPlug in \\(\\hat\\sigma^2=MSE_{\\text{full}}\\) and \\(B_p\\approx SSE_p-(n-p)\\hat\\sigma^2\\): \\(C_p=\\dfrac{SSE_p}{MSE_{\\text{full}}}-(n-2p)\\).\n\nNo bias gives \\(E(C_p)\\approx p\\). Pick small \\(C_p\\) close to p.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "random-effects",
+      "title": "Random effects",
+      "cards": [
+        {
+          "id": "random-effects-fixed-vs-random-effects",
+          "type": "concept",
+          "status": "published",
+          "title": "Fixed vs. random effects",
+          "body": "**Fixed**: the r levels are the ones you care about (10 specific classes). \\(Y_{ij}=\\mu_i+\\varepsilon_{ij}\\), \\(\\mu_i\\) are parameters. \\(H_0:\\mu_1=\\dots=\\mu_r\\).\n\n**Random**: the levels are a random sample from a population (10 classes drawn from all NY classes). \\(\\mu_i\\sim N(\\mu,\\sigma_\\mu^2)\\) independent of \\(\\varepsilon_{ij}\\sim N(0,\\sigma^2)\\). Three parameters: \\(\\mu,\\sigma_\\mu^2,\\sigma^2\\). \\(H_0:\\sigma_\\mu^2=0\\).\n\nSame ANOVA table, same \\(F^*=MSTR/MSE\\). Only the hypothesis and the interpretation change.",
+          "added": true
+        },
+        {
+          "id": "random-effects-derivation-expected-mean-squares",
+          "type": "concept",
+          "status": "published",
+          "title": "Derivation: expected mean squares",
+          "body": "Balanced, n per level. **Within**: \\(Y_{ij}-\\bar Y_{i\\cdot}=\\varepsilon_{ij}-\\bar\\varepsilon_{i\\cdot}\\), so each \\(s_i^2\\) is a sample variance of errors, \\(E s_i^2=\\sigma^2\\), and \\(E(MSE)=\\sigma^2\\).\n\n**Between**: \\(\\bar Y_{i\\cdot}-\\bar Y_{\\cdot\\cdot}=(\\mu_i-\\bar\\mu_\\cdot)+(\\bar\\varepsilon_{i\\cdot}-\\bar\\varepsilon_{\\cdot\\cdot})\\). The cross term has mean 0. Each piece is a sample-variance numerator: \\(E\\sum_i(\\mu_i-\\bar\\mu_\\cdot)^2=(r-1)\\sigma_\\mu^2\\) and \\(E\\sum_i(\\bar\\varepsilon_{i\\cdot}-\\bar\\varepsilon_{\\cdot\\cdot})^2=(r-1)\\sigma^2/n\\).\n\n\\(E(MSTR)=\\frac{n}{r-1}\\big[(r-1)\\sigma_\\mu^2+(r-1)\\tfrac{\\sigma^2}{n}\\big]=\\sigma^2+n\\sigma_\\mu^2\\).",
+          "added": true
+        },
+        {
+          "id": "random-effects-under-h0-2-0-e-mstr-e-mse-equals",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Under H₀: σ²_μ = 0, E(MSTR)/E(MSE) equals",
+          "body": "",
+          "options": [
+            {
+              "text": "n"
+            },
+            {
+              "text": "1"
+            },
+            {
+              "text": "r − 1"
+            }
+          ],
+          "correct": 1,
+          "explanation": "\\(E(MSTR)=\\sigma^2+n\\cdot0=\\sigma^2=E(MSE)\\), so F\\* should be near 1. Large F\\* means \\(\\sigma_\\mu^2\\gt0\\).",
+          "added": true
+        },
+        {
+          "id": "random-effects-other-random-effects-facts",
+          "type": "concept",
+          "status": "published",
+          "title": "Other random-effects facts",
+          "body": "\\(\\mathrm{var}(Y_{ij})=\\sigma_\\mu^2+\\sigma^2\\). \\(\\mathrm{cov}(Y_{ij},Y_{ik})=\\sigma_\\mu^2\\) for \\(j\\ne k\\) (same level). Different levels: 0.\n\nIntraclass correlation: \\(\\rho_{IC}=\\dfrac{\\sigma_\\mu^2}{\\sigma_\\mu^2+\\sigma^2}\\), the share of total variability due to the factor.\n\nEstimates: \\(\\hat\\sigma^2=MSE\\), \\(\\hat\\sigma_\\mu^2=\\dfrac{MSTR-MSE}{n}\\), \\(\\hat\\mu=\\bar Y_{\\cdot\\cdot}\\). SAS: \\(\\texttt{random officer;}\\) in GLM, or \\(\\texttt{proc varcomp method=type1}\\).",
+          "added": true
+        },
+        {
+          "id": "random-effects-officer-example-r-5-n-4-mstr-394-925-mse-73-283-2",
+          "type": "numeric",
+          "status": "published",
+          "title": "Officer example (r = 5, n = 4): MSTR = 394.925, MSE = 73.283. σ̂²_μ = ?",
+          "body": "",
+          "answer": 80.41,
+          "tolerance": {
+            "value": 0.05,
+            "kind": "absolute"
+          },
+          "explanation": "\\((394.925-73.283)/4=80.41\\), matching SAS VARCOMP \"Var(officer)\". F = 5.39, p = 0.0068: reject \\(\\sigma_\\mu^2=0\\).",
+          "added": true
+        },
+        {
+          "id": "random-effects-same-example-estimated-intraclass-correlation-2",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same example: estimated intraclass correlation = ? (2 decimals)",
+          "body": "",
+          "answer": 0.52,
+          "tolerance": {
+            "value": 0.01,
+            "kind": "absolute"
+          },
+          "explanation": "\\(80.41/(80.41+73.28)=0.52\\): about half the rating variance comes from which officer you get.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "sas-outputs-from-lec-1725",
+      "title": "SAS outputs from Lec 17–25",
+      "cards": [
+        {
+          "id": "sas-outputs-from-lec-cereal-r-4-n-t-19-sas-lists-critical-values",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Cereal (r = 4, n_T = 19). SAS lists critical values 2.131, 2.836 (studentized range 4.076), 3.036. Which is Tukey for all 6 pairs?",
+          "body": "",
+          "options": [
+            {
+              "text": "2.131"
+            },
+            {
+              "text": "4.076/√2 = 2.88"
+            },
+            {
+              "text": "3.036"
+            }
+          ],
+          "correct": 1,
+          "explanation": "2.131 is LSD (no adjustment), 3.036 is Bonferroni with g = 6, and Tukey uses q(0.95; 4, 15)/√2 = 2.88. Tukey sits between them, narrower than Bonferroni.",
+          "added": true
+        },
+        {
+          "id": "sas-outputs-from-lec-tukey-lines-output-design-4-gets-a-designs",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Tukey LINES output: design 4 gets A; designs 3, 1, 2 share B. Conclusion?",
+          "body": "",
+          "options": [
+            {
+              "text": "All four designs differ"
+            },
+            {
+              "text": "Design 4 differs from the others; 3, 1, 2 are not significantly different"
+            },
+            {
+              "text": "Only 4 vs 2 differs"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Means with the same letter are not significantly different.",
+          "added": true
+        },
+        {
+          "id": "sas-outputs-from-lec-bakery-two-way-height-f-74-71-p-0001-width",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Bakery two-way: height F = 74.71 (p < .0001), width F = 1.16 (p = .33), height\\*width F = 1.16 (p = .37). Read it as",
+          "body": "",
+          "options": [
+            {
+              "text": "Interaction present; compare cell means"
+            },
+            {
+              "text": "No interaction, so read main effects: height matters, width doesn't"
+            },
+            {
+              "text": "Width matters most"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Check interaction first. p = .37 means no interaction, so main effects are interpretable. Middle shelf sells best.",
+          "added": true
+        },
+        {
+          "id": "sas-outputs-from-lec-ancova-example-2-trt-type-i-ss-p-0017-but",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "ANCOVA example 2: trt Type I SS p = .0017, but Type III SS p = .92. Conclusion?",
+          "body": "",
+          "options": [
+            {
+              "text": "Treatments differ"
+            },
+            {
+              "text": "After adjusting for x, no evidence treatments differ"
+            },
+            {
+              "text": "Type I is the right one to report"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Type I for trt ignores x. The groups have different x values, and x explains the difference. Type III tests trt given x, the ANCOVA question.",
+          "added": true
+        },
+        {
+          "id": "sas-outputs-from-lec-ancova-in-the-course-notation",
+          "type": "concept",
+          "status": "published",
+          "title": "ANCOVA in the course notation",
+          "body": "\\(y_{ij}=\\nu+\\alpha_i+\\beta x_{ij}+e_{ij}\\): one intercept per group, common slope.\n\nAdjusted group mean: \\(\\tau_i=\\nu+\\alpha_i+\\beta\\bar x_{\\cdot\\cdot}\\), estimated by \\(\\hat\\tau_i=\\bar y_{i\\cdot}-\\hat\\beta(\\bar x_{i\\cdot}-\\bar x_{\\cdot\\cdot})\\). \\(\\hat\\tau_1-\\hat\\tau_2\\) is the vertical gap between the parallel lines.\n\nANCOVA table: between (r − 1), slope (1), residual (n − r − 1). Between tests \\(\\alpha_1=\\dots=\\alpha_r\\) **after adjusting for x**.",
+          "added": true
+        },
+        {
+          "id": "sas-outputs-from-lec-logistic-likelihood",
+          "type": "concept",
+          "status": "published",
+          "title": "Logistic likelihood",
+          "body": "\\(L=\\prod\\pi_i^{y_i}(1-\\pi_i)^{1-y_i}\\), so \\(\\log L=\\sum y_i(\\beta_0+\\beta_1x_i)-\\sum\\log(1+e^{\\beta_0+\\beta_1x_i})\\).\n\nMLE maximizes it, by iteratively reweighted least squares (weights \\(1/\\pi_i(1-\\pi_i)\\)). It can't be fit by plain least squares, because Y is 0/1 with \\(\\mathrm{var}=\\pi(1-\\pi)\\).\n\nDeviance \\(=-2\\log L\\). LRT = drop in deviance.",
+          "added": true
+        },
+        {
+          "id": "sas-outputs-from-lec-dues-example-lr-2-3-99-p-046-wald-2-3-51-p",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Dues example: LR χ² = 3.99 (p = .046), Wald χ² = 3.51 (p = .061). At α = .05:",
+          "body": "",
+          "options": [
+            {
+              "text": "Both reject"
+            },
+            {
+              "text": "LRT rejects β₁ = 0, Wald doesn't: they are asymptotic and can disagree"
+            },
+            {
+              "text": "Wald is exact, so don't reject"
+            }
+          ],
+          "correct": 1,
+          "explanation": "LR = 41.455 − 37.465 (the two −2 Log L values). Both tests are large-sample. The course circles the likelihood-ratio result.",
+          "added": true
+        },
+        {
+          "id": "sas-outputs-from-lec-dues-b1-0-1251-odds-ratio-for-a-10-larger",
+          "type": "numeric",
+          "status": "published",
+          "title": "Dues: b₁ = −0.1251. Odds ratio for a $10 larger increase? (3 decimals)",
+          "body": "",
+          "answer": 0.2862184352679895,
+          "tolerance": {
+            "value": 0.002,
+            "kind": "absolute"
+          },
+          "explanation": "\\(e^{10(-0.1251)}=0.286\\): the odds of renewing fall by about 71%. Per $1 it's 0.882, as in SAS.",
+          "added": true
+        },
+        {
+          "id": "sas-outputs-from-lec-dues-b0-4-8075-renew-at-a-40-increase-3",
+          "type": "numeric",
+          "status": "published",
+          "title": "Dues: b₀ = 4.8075. π̂ (renew) at a $40 increase? (3 decimals)",
+          "body": "",
+          "answer": 0.4510324609342773,
+          "tolerance": {
+            "value": 0.002,
+            "kind": "absolute"
+          },
+          "explanation": "\\(\\eta=4.8075-0.1251(40)=-0.1965\\), \\(\\hat\\pi=1/(1+e^{0.1965})=0.451\\).",
+          "added": true
+        },
+        {
+          "id": "sas-outputs-from-lec-poisson-log-link-x4-distance-to-competitor",
+          "type": "numeric",
+          "status": "published",
+          "title": "Poisson (log link), x4 = distance to competitor, b₄ = 0.1684. Multiplier on mean customers per unit of x4? (3 decimals)",
+          "body": "",
+          "answer": 1.183409879939618,
+          "tolerance": {
+            "value": 0.002,
+            "kind": "absolute"
+          },
+          "explanation": "\\(e^{0.1684}=1.183\\): about 18% more customers per extra unit of distance. Deviance/DF = 1.11, near 1, so no overdispersion.",
+          "added": true
+        },
+        {
+          "id": "sas-outputs-from-lec-proc-nlin-sulfate-fit-0-00635-asymptotic-95",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "PROC NLIN sulfate fit: λ̂ = −0.00635, asymptotic 95% CI (−0.00881, −0.00389). Meaning?",
+          "body": "",
+          "options": [
+            {
+              "text": "Exact CI; λ could be 0"
+            },
+            {
+              "text": "Approximate (large-sample) CI that excludes 0, so there is decay"
+            },
+            {
+              "text": "The model is linear in λ"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Nonlinear inference uses \\(\\widehat{\\mathrm{cov}}(\\hat\\theta)\\approx s^2(J^\\top J)^{-1}\\), \\(s^2=S(\\hat\\theta)/(n-p)\\), and \\(\\hat\\theta_j\\pm t\\,SE\\). It's asymptotic.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "final-quiz",
+      "title": "Final quiz",
+      "cards": [
+        {
+          "id": "final-quiz-leverage-hii-depends-on",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Leverage hᵢᵢ depends on",
+          "body": "",
+          "options": [
+            {
+              "text": "the case's y value"
+            },
+            {
+              "text": "the case's x values only"
+            },
+            {
+              "text": "its residual"
+            }
+          ],
+          "correct": 1,
+          "explanation": "H = X(XᵀX)⁻¹Xᵀ contains no y.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-the-sum-of-the-leverages-hii-equals",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "The sum of the leverages Σhᵢᵢ equals",
+          "body": "",
+          "options": [
+            {
+              "text": "n"
+            },
+            {
+              "text": "p, the number of coefficients"
+            },
+            {
+              "text": "1"
+            }
+          ],
+          "correct": 1,
+          "explanation": "trace(H) = p, so the average leverage is p/n.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-to-judge-whether-a-high-leverage-case-is-an-outlier",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "To judge whether a high-leverage case is an outlier, use",
+          "body": "",
+          "options": [
+            {
+              "text": "the raw residual eᵢ"
+            },
+            {
+              "text": "the deleted studentized residual tᵢ"
+            },
+            {
+              "text": "R²"
+            }
+          ],
+          "correct": 1,
+          "explanation": "High-leverage cases have small raw residuals because they pull the fit toward themselves.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-type-i-sums-of-squares",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Type I sums of squares",
+          "body": "",
+          "options": [
+            {
+              "text": "don't depend on the order of the variables"
+            },
+            {
+              "text": "depend on the order and add up to SSR"
+            },
+            {
+              "text": "give each variable given all the others"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Sequential SS sum to SSR. Type III is order-free.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-multicollinearity-typically-causes",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Multicollinearity typically causes",
+          "body": "",
+          "options": [
+            {
+              "text": "biased coefficient estimates"
+            },
+            {
+              "text": "inflated standard errors and unstable signs"
+            },
+            {
+              "text": "a lower overall F"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Estimates stay unbiased, but their variances blow up.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-the-general-linear-test-requires",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "The general linear test requires",
+          "body": "",
+          "options": [
+            {
+              "text": "the reduced model nested in the full model"
+            },
+            {
+              "text": "equal sample sizes"
+            },
+            {
+              "text": "a single predictor"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Nested models, plus normal errors with constant variance.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-a-lack-of-fit-test-needs",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "A lack-of-fit test needs",
+          "body": "",
+          "options": [
+            {
+              "text": "repeated observations at some x levels"
+            },
+            {
+              "text": "a quadratic term"
+            },
+            {
+              "text": "weighted least squares"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Pure error comes from the replicates.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-gaussmarkov-says-ols-is-blue-it-does-not-need",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Gauss–Markov says OLS is BLUE. It does NOT need",
+          "body": "",
+          "options": [
+            {
+              "text": "uncorrelated errors"
+            },
+            {
+              "text": "constant error variance"
+            },
+            {
+              "text": "normal errors"
+            }
+          ],
+          "correct": 2,
+          "explanation": "Normality is for exact t and F inference, not for BLUE.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-in-two-way-anova-with-unbalanced-data-test-factors",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "In two-way ANOVA with unbalanced data, test factors with",
+          "body": "",
+          "options": [
+            {
+              "text": "Type I SS"
+            },
+            {
+              "text": "Type III SS"
+            },
+            {
+              "text": "the raw cell means"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Unbalanced data makes sums of squares order-dependent.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-in-a-one-way-random-effects-model-no-factor-effect",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "In a one-way random effects model, \"no factor effect\" means",
+          "body": "",
+          "options": [
+            {
+              "text": "μ₁ = … = μᵣ"
+            },
+            {
+              "text": "σ²_μ = 0"
+            },
+            {
+              "text": "τᵢ = 0 for the sampled levels only"
+            }
+          ],
+          "correct": 1,
+          "explanation": "The levels are a sample, so the hypothesis is about the population variance of level means. Same F = MSTR/MSE.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-e-mstr-in-the-balanced-one-way-random-effects-model",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "E(MSTR) in the balanced one-way random effects model is",
+          "body": "",
+          "options": [
+            {
+              "text": "σ²"
+            },
+            {
+              "text": "σ² + nσ²_μ"
+            },
+            {
+              "text": "nσ²_μ"
+            }
+          ],
+          "correct": 1,
+          "explanation": "E(MSE) = σ², so σ̂²_μ = (MSTR − MSE)/n.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-likelihood-ratio-and-wald-tests-in-logistic",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Likelihood-ratio and Wald tests in logistic regression are",
+          "body": "",
+          "options": [
+            {
+              "text": "exact for any n"
+            },
+            {
+              "text": "large-sample, and can disagree"
+            },
+            {
+              "text": "identical"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Dues example: LR p = .046, Wald p = .061.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-in-ancova-the-parallel-slopes-assumption-is-checked",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "In ANCOVA, the parallel-slopes assumption is checked by",
+          "body": "",
+          "options": [
+            {
+              "text": "comparing raw means"
+            },
+            {
+              "text": "testing the group × covariate interaction"
+            },
+            {
+              "text": "a normal probability plot"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Separate slopes would mean the group effect depends on x.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-in-logistic-regression-e-is",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "In logistic regression, e\\(^{β₁}\\) is",
+          "body": "",
+          "options": [
+            {
+              "text": "the change in π per unit of x"
+            },
+            {
+              "text": "the odds ratio for a one-unit increase in x"
+            },
+            {
+              "text": "the probability at x = 1"
+            }
+          ],
+          "correct": 1,
+          "explanation": "β₁ is the change in log-odds.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-a-logistic-odds-ratio-confidence-interval-is-formed",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "A logistic odds-ratio confidence interval is formed by",
+          "body": "",
+          "options": [
+            {
+              "text": "b₁ ± 1.96·SE"
+            },
+            {
+              "text": "exponentiating the endpoints of b₁ ± 1.96·SE"
+            },
+            {
+              "text": "e\\(^{b₁}\\) ± 1.96·SE"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Exponentiate the endpoints, which gives an asymmetric interval.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-sbc-vs-aic-sbc",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "SBC vs AIC: SBC",
+          "body": "",
+          "options": [
+            {
+              "text": "penalizes model size more once n ≥ 8"
+            },
+            {
+              "text": "never picks a smaller model"
+            },
+            {
+              "text": "ignores SSE"
+            }
+          ],
+          "correct": 0,
+          "explanation": "The penalty is p·ln n versus 2p.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        }
+      ]
+    }
+  ]
+}

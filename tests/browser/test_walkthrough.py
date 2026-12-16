@@ -93,6 +93,13 @@ def test_numeric_and_widget_cards_pass(tmp_path):
     assert walk(tmp_path, numeric("q-n"), try_it("t-ok", widget={"name": "test-widget", "params": {"n": 4}})) == []
 
 
+def test_catalog_widgets_that_import_the_players_modules_mount_in_the_walkthrough(tmp_path, monkeypatch):
+    # The shipped widgets share `_lib.js`, which imports `../js/text.js` from the player.
+    monkeypatch.setenv("CARDINAL_WIDGETS_DIR", str(ROOT / "web" / "widgets"))
+    cards = [try_it(f"t-{n}", widget={"name": n, "params": {}}) for n in ("distribution-explorer", "leverage-influence")]
+    assert walk(tmp_path, *cards) == []
+
+
 def test_cli_walkthrough_adds_findings_and_sets_the_exit_code(tmp_path):
     p = tmp_path / "l.json"
     content.write_lesson(p, lesson(concept("c-foo", body=r"\(\foo\)")))

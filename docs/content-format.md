@@ -157,7 +157,7 @@ The learner types a number: a decimal, scientific notation (`2e-3`) or a simple 
 
 ## Card text
 
-Text fields use a small Markdown subset: paragraphs, `**bold**`, `*italic*`, `` `code` ``, bullet and numbered lists, `###` headings, fenced code and pipe tables (a header row, a `|---|---|` row that may carry `:` for alignment, then the rows). A line starting with `>` makes an **example box** (use it for a worked example). Display TeX alone in a paragraph becomes a formula block. Raw HTML is shown as text, never run. A TeX expression that fails to render shows its source in place and the rest of the card still works.
+Text fields use a small Markdown subset: paragraphs, `**bold**`, `*italic*`, `` `code` ``, bullet and numbered lists, `###` headings, fenced code and pipe tables (a header row, a `|---|---|` row that may carry `:` for alignment, then the rows). A line ending in a single backslash breaks the line; inside a list item, an indented line continues the item. A literal asterisk is written `\*` (in JSON `\\*`) and a literal pipe inside a table cell `\|`. A line starting with `>` makes an **example box** (use it for a worked example). Display TeX alone in a paragraph becomes a formula block. Raw HTML is shown as text, never run. A TeX expression that fails to render shows its source in place and the rest of the card still works.
 
 ## Lesson folders
 

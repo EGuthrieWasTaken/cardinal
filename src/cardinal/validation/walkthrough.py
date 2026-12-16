@@ -68,7 +68,9 @@ def walk_lesson(page, base: str, lesson: dict, rel: str) -> list[Finding]:
     page.route(re.compile(r"^[^?#]*/__widgets__/[^/?#]+$"), widget_route)
     errors: list[str] = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    url = f"{base}/web/index.html?test=1&widgets=/__widgets__/#/file/{quote('/__lesson__.json', safe='')}"
+    # The widgets are served from beside the player's own files (`/web/__widgets__/`), so that a widget's
+    # `../js/text.js` imports resolve exactly as they do from `web/widgets/`.
+    url = f"{base}/web/index.html?test=1&widgets=/web/__widgets__/#/file/{quote('/__lesson__.json', safe='')}"
     page.goto(url)
     page.wait_for_function("window.__cardinal && window.__cardinal.player", timeout=15000)
     results = page.evaluate("window.__cardinal.walk()")

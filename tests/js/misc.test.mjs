@@ -103,3 +103,19 @@ test('renderText: pipe tables', () => {
   assert.match(renderText('| a | b |\n|---|---|\n| \\(|x|\\) | 1 |'), /<td>.*katex.*<\/td><td>1<\/td>/);
   assert.match(renderText('| just a line |'), /^<p>\| just a line \|<\/p>$/);
 });
+
+test('renderText: a trailing backslash breaks the line, and indented lines continue a list item', () => {
+  assert.match(renderText('one\\\ntwo\nthree'), /<p>one<br> ?two three<\/p>/);
+  const html = renderText('- first\\\n  second\n- other');
+  assert.match(html, /<ul><li>first<br>second<\/li><li>other<\/li><\/ul>/);
+  // TeX that ends in a backslash command is not a break
+  assert.doesNotMatch(renderText('a \\(x\\\\\\)'), /<br>/);
+});
+
+test('renderText: \\* is a literal asterisk, and \\| a literal pipe in a table cell', () => {
+  assert.match(renderText('F\\* = 5 and g\\*h = 2'), /<p>F\* = 5 and g\*h = 2<\/p>/);
+  assert.doesNotMatch(renderText('F\\* and G\\*'), /<em>/); // two of them are not emphasis
+  assert.match(renderText('*real* and F\\*'), /<em>real<\/em> and F\*/);
+  const html = renderText('| a | b |\n|:---|:---:|\n| E[X \\| Y] | 1 |');
+  assert.match(html, /<td>E\[X \| Y\]<\/td><td style="text-align:center">1<\/td>/);
+});
