@@ -32,8 +32,8 @@
 
 ## 5. Packaging
 
-- [ ] 5.1 Add `pyproject.toml` with the `cardinal` entry point; verify `uv tool install .` then `cardinal serve` works on a clean machine
-- [ ] 5.2 Add the Dockerfile with a non-root user, `/data` volume and health check; verify data survives removing and recreating the container
+- [x] 5.1 Add `pyproject.toml` with the `cardinal` entry point; verify `uv tool install .` then `cardinal serve` works on a clean machine
+- [x] 5.2 Add the Dockerfile with a non-root user, `/data` volume and health check; verify data survives removing and recreating the container
 - [ ] 5.3 Extend `.github/workflows/ci.yml` with API tests and a container image build, each added to the `ci` gate's `needs`; verify both jobs run and pass on the pull request
 
 ## 6. Gate

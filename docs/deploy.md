@@ -10,6 +10,18 @@ Cardinal is one service on one port. It serves the player, the app's HTTP API an
 
 Cardinal **refuses to start** on any address other than loopback unless one of the last two is configured (see [Safe by default](#safe-by-default)).
 
+## Installing on a computer
+
+From a checkout of the repository, with [uv](https://docs.astral.sh/uv/) (Python 3.11 or newer):
+
+```bash
+uv tool install .
+cardinal import --bundled
+cardinal serve
+```
+
+`cardinal` is then on your path from any folder; it carries the player, the lesson schema and the four lessons that ship with it, and needs no checkout next to it. `cardinal import --bundled` loads those lessons into the database; your own lessons come in with `cardinal import <file or folder>`. To update, run `uv tool install --reinstall .` from the new checkout. The container image runs the same package (see [Container](#container)).
+
 ## Settings
 
 Everything is an environment variable; the `--host`, `--port` and `--data-dir` flags of `cardinal serve` override the first three.
@@ -108,6 +120,39 @@ CARDINAL_ACCESS_KEYS=<path of the keys file>
 ```
 
 When Access's session ends, the installed app keeps what you have already answered, shows "Sign in again" in its menu and sends the saved answers once you have signed in; nothing is lost.
+
+## Container
+
+The `Dockerfile` in the repository builds the same package into an image that runs as an unprivileged user (uid 10001), keeps everything in the `/data` volume, listens on `0.0.0.0:8765` and has a health check on `/healthz`. Build it from a checkout; the project does not publish a prebuilt image.
+
+```bash
+docker build -t cardinal .
+```
+
+The image listens on all interfaces, so it **does not start without an access mode**: running it with no settings exits with status 2 and the message [below](#safe-by-default). Keep the settings in a file the server alone can read, for example token mode:
+
+```bash
+python3 -c 'import secrets; print("CARDINAL_TOKEN=" + secrets.token_urlsafe(32))' > cardinal.env
+chmod 600 cardinal.env
+```
+
+```bash
+docker run -d --name cardinal --restart unless-stopped \
+  --env-file cardinal.env \
+  -v cardinal-data:/data \
+  -p 127.0.0.1:8765:8765 \
+  cardinal
+docker exec cardinal cardinal import --bundled
+```
+
+For [trusted-proxy mode](#mode-3-trusted-proxy-cloudflare-tunnel-and-access) put `CARDINAL_TRUST_PROXY`, `CARDINAL_ACCESS_TEAM_DOMAIN` and `CARDINAL_ACCESS_AUDIENCE` in that file instead of the token. Publishing the port only on `127.0.0.1` lets a tunnel running on the same host reach cardinal and nothing else on the network; a tunnel in another container can join cardinal's Docker network and the port need not be published at all.
+
+- **Data survives the container.** All state is in the `cardinal-data` volume. `docker rm -f cardinal` and a new `docker run` with the same volume bring back every lesson, answer and place in a lesson. To update, rebuild the image, remove the container and run it again; the database migrates itself on startup.
+- **Bind mounts.** To keep the data in a folder of your choosing, use `-v /srv/cardinal:/data` and make the folder writable by uid 10001 first: `chown 10001 /srv/cardinal`. Keep it on the server's local disk (see [The data directory](#the-data-directory)).
+- **Health.** `docker ps` shows `healthy` once `/healthz` answers; the check needs no token in any mode.
+- **Another base image.** `docker build --build-arg PYTHON_IMAGE=<image> .` builds on a different Python 3.11 or newer image, for instance a mirror of `python:3.12-slim`.
+
+CI builds this image and runs exactly this sequence on every pull request: start, wait for healthy, import, answer, remove the container, start a new one on the same volume and look for the data (`tools/check_container.py`).
 
 ## Safe by default
 

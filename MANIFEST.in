@@ -1,0 +1,6 @@
+# The source distribution carries what the wheel bundles (see setup.py) and the docs it refers to.
+graft web
+graft schema
+graft docs
+prune web/node_modules
+global-exclude __pycache__ *.py[cod] .DS_Store
