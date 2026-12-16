@@ -489,7 +489,8 @@ def dist_body(key: str, data: dict) -> tuple[str, str]:
     head, params, example = about
     lines = [f"**{to_plain(head)}**", ""]
     lines += [f"- **{to_plain(sym)}**: {to_plain(desc)}" for sym, desc in params]
-    lines += ["", f"> **Example.** {to_plain(example)}", "", f"\\[{d['tx'].replace('<', '\\lt ')}\\]"]
+    formula = d["tx"].replace("<", "\\lt ")
+    lines += ["", f"> **Example.** {to_plain(example)}", "", f"\\[{formula}\\]"]
     return d["n"], "\n".join(lines)
 
 

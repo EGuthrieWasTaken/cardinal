@@ -17,7 +17,7 @@
 
 ## 3. Player
 
-- [ ] 3.1 Split the prototype engine into ES modules and vendor KaTeX and Figtree; verify a lesson renders with the network limited to the app's origin
+- [x] 3.1 Split the prototype engine into ES modules and vendor KaTeX and Figtree; verify a lesson renders with the network limited to the app's origin
 - [x] 3.2 Implement card types, answer locking, explanations and the seeded shuffle; verify with browser tests that option order is the same across two page loads and that grading uses written indices
 - [x] 3.3 Implement numeric parsing and tolerance grading, including listed wrong values and their misconception tags; verify with unit tests over decimals, scientific notation, fractions and junk input
 - [x] 3.4 Implement the Contents drawer, chapter and lesson reset, keyboard navigation, resume position and the lesson home; verify with browser tests
@@ -29,7 +29,7 @@
 
 - [x] 4.1 Define the widget module contract and readout target predicates; verify with a test widget
 - [x] 4.2 Port the catalog widgets from the prototype with parameter schemas and keyboard support; verify each mounts with its defaults and updates its readout when driven by keyboard
-- [ ] 4.3 Port any further widgets the four lessons use; verify the importer reports no unknown widget
+- [x] 4.3 Port any further widgets the four lessons use; verify the importer reports no unknown widget
 
 ## 5. Render walk-through
 
@@ -37,5 +37,5 @@
 
 ## 6. Import the finals lessons
 
-- [ ] 6.1 Write the importer in `tools/` and import the four finals lessons; verify the output passes `cardinal validate` with no errors
-- [ ] 6.2 Review the imported cards against the prototype pages; verify the M0 gate: every card renders and grades the same as in the prototype, recorded as a checklist in the change folder
+- [x] 6.1 Write the importer in `tools/` and import the four finals lessons; verify the output passes `cardinal validate` with no errors
+- [x] 6.2 Review the imported cards against the prototype pages; verify the M0 gate: every card renders and grades the same as in the prototype, recorded as a checklist in the change folder

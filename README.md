@@ -6,7 +6,7 @@ Cardinal turns learning material (syllabi, slides, notes, lecture transcripts, t
 
 **Not just statistics.** Cardinal began with graduate statistics and mathematics, and that is its first domain, but nothing in the format or the player is limited to it. It suits any subject where an interactive card helps: a curve to drag, a circuit to rewire, a sorting algorithm to step through, a map to label. Math (TeX) is one thing a card can show, not a requirement. What changes from subject to subject is the widget library, the notation and the sources, never the core. "Course" in this repository means any subject of study: a class, a textbook, a certification or a topic you teach yourself.
 
-> **Status: pre-alpha.** M0 (card format, static player, validator) is partly built: the format, validator and player work and are tested, and the widget library and the import of the prototype's lessons are still to come. There is no server yet. The behavior is specified in [`openspec/`](openspec) as six changes, one per milestone; progress is in each change's `tasks.md`. See the [roadmap](#roadmap).
+> **Status: pre-alpha.** M0 (card format, static player, validator) is built and tested: the format, the validator with its render walk-through, the player, an 18-widget library and the four finals lessons imported from the prototype (286 cards, checked against the prototype pages in [the M0 gate](openspec/changes/add-card-format/m0-gate.md)). Two of its tasks wait on a pull request run in CI and one on the study server. There is no server yet. The behavior is specified in [`openspec/`](openspec) as six changes, one per milestone; progress is in each change's `tasks.md`. See the [roadmap](#roadmap).
 
 ## What it does
 
@@ -84,16 +84,16 @@ node --test 'tests/js/*.test.mjs'
 Validate lesson JSON (a file or a folder), optionally rendering every card in a headless browser:
 
 ```bash
-cardinal validate tests/fixtures/player/main.json --walkthrough
+cardinal validate web/lessons --walkthrough
 ```
 
-Study a lesson in the static player: serve the repository root and open a lesson file. The format is described in [`docs/content-format.md`](docs/content-format.md).
+Study the imported lessons in the static player: serve the repository root and open the lesson home. The format is described in [`docs/content-format.md`](docs/content-format.md).
 
 ```bash
 python -m http.server 8000
 ```
 
-Then open `http://localhost:8000/web/index.html?widgets=/tests/browser/widgets/#/file/%2Ftests%2Ffixtures%2Fplayer%2Fmain.json`.
+Then open `http://localhost:8000/web/index.html`. Any other lesson file opens with `#/file/<encoded path>`.
 
 ## Repository layout
 
