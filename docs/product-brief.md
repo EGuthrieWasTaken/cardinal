@@ -1,16 +1,18 @@
 # Cardinal product brief
 
-Cardinal turns course material into short, interactive card lessons for graduate statistics. Agents write and fix the lessons through MCP. The learner studies them in a browser or as an installed app on a laptop or phone.
+Cardinal turns course material into short, interactive card lessons for any subject where poking at something helps you learn it. Agents write and fix the lessons through MCP. The learner studies them in a browser or as an installed app on a laptop or phone.
 
 This brief carries the intent, the boundaries and the roadmap. The behavior itself is specified in [`openspec/`](../openspec), one change per milestone.
 
 ## Intent
 
-Cardinal is a self-hosted tool for one learner taking grad-level statistics courses. Brilliant has the right feel, but it stops at introductory material and cannot use the learner's own courses. Course material means syllabi, slides, notes, lecture transcripts, homework and statistical software output.
+Cardinal is a self-hosted tool for one learner. Its first use is graduate statistics and mathematics courses, but it is meant for learning in general: any subject where "pokeable" cards (something to drag, slide, step through or label) make an idea easier to grasp, which in principle is nearly any subject. Brilliant has the right feel, but its catalog is fixed and it cannot use the learner's own courses. Course material means syllabi, slides, notes, lecture transcripts, textbook chapters, homework and software output.
+
+In this brief a "course" is any subject of study: a class, a textbook, a certification, a topic the learner teaches themselves. Statistics is the first domain, not a limit. Subject-specific parts (widgets, notation sheets, the TeX-to-text mapping, the allowed functions in recomputed answers) are data and library entries that grow per subject. The core, the card format and the player stay subject-neutral.
 
 The December 2026 finals were a working prototype: four hand-built card lessons (about 290 cards), two crib sheets and a Quizlet export, all made in a chat with Claude. Cardinal turns what worked there into one tool, so the next exam starts from a library instead of a blank page.
 
-**Success:** material for a new course goes in, and within an evening there is a lesson set that follows the instructor's notation and emphasis. It tracks what the learner gets wrong and prints a crib sheet in their format on demand.
+**Success:** material for a new course (in any subject) goes in, and within an evening there is a lesson set that follows the instructor's notation and emphasis. It tracks what the learner gets wrong and prints a crib sheet in their format on demand.
 
 ## Goals
 
@@ -36,6 +38,7 @@ Cardinal fails at any of these even if it works:
 - A cluttered study screen. Every toggle or menu on the card screen is a cost.
 - Lessons that are hard to change once written. If a fix takes more than one MCP call, the format is wrong.
 - Losing progress when cards are added, reordered or edited.
+- A tool that only works for statistics. Subject-specific logic belongs in widgets, notation sheets and mapping tables, not in the card format, the player or the server.
 
 ## What the finals prototype taught us
 
@@ -115,13 +118,13 @@ M0 needs no server: it reuses the four finals lessons. Spring 2027 courses are t
 |---|---|---|---|
 | A. Static lessons in git | Card JSON in a repository, a single-page player, progress in browser storage | Almost no server; content is diffable text | Progress differs per device; no mistake log for agents; edits need a git commit |
 | **B. Web app + MCP, agents author (chosen)** | One service with player, API, SQLite and MCP endpoint; agents write cards through MCP | One progress state everywhere; agents read mistakes and fix cards in one call; the prototype's engine carries over | A server to maintain; content lives in a database (mitigated by the JSON export to git) |
-| C. Web app with a built-in generator | B, plus an in-app pipeline on a small local model | Works without an agent session | Graduate statistics needs correct derivations and arithmetic; a small local model is weak at both, and checking its output costs more than writing it |
+| C. Web app with a built-in generator | B, plus an in-app pipeline on a small local model | Works without an agent session | Graduate-level technical material needs correct derivations and arithmetic; a small local model is weak at both, and checking its output costs more than writing it |
 
 C may return later in a narrow role: a local model could take bulk, checkable jobs such as reformatting or acronym lint. It should not write explanations.
 
 ## Glossary
 
-- **Course:** a class with its sources, course map, notation sheet, exams and lessons.
+- **Course:** a subject of study (a class, a textbook, a self-taught topic) with its sources, course map, notation sheet, exams and lessons.
 - **Lesson (deck):** what the learner opens and studies; an ordered list of chapters.
 - **Chapter:** an ordered list of cards within a lesson.
 - **Card:** one screen of a lesson: concept, try-it, multiple choice, numeric or drill.

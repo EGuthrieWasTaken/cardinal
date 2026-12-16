@@ -1,14 +1,16 @@
 # Cardinal
 
-**Interactive card lessons for graduate statistics, written by agents through MCP and studied in a browser or as an installed app.**
+**Interactive card lessons for learning anything that is easier to grasp by poking at it, written by agents through MCP and studied in a browser or as an installed app.**
 
-Cardinal turns course material (syllabi, slides, notes, lecture transcripts, homework, software output) into short lessons, one idea per screen: a concept, then something to poke, then a question. It tracks every answer, so agents can see what the learner keeps getting wrong and write cards that target it. On exam night, it prints a crib sheet from the same content.
+Cardinal turns learning material (syllabi, slides, notes, lecture transcripts, textbook chapters, homework, software output, or whatever the subject runs on) into short lessons, one idea per screen: a concept, then something to poke, then a question. It tracks every answer, so agents can see what the learner keeps getting wrong and write cards that target it. When there is an exam, it prints a crib sheet from the same content.
+
+**Not just statistics.** Cardinal began with graduate statistics and mathematics, and that is its first domain, but nothing in the format or the player is limited to it. It suits any subject where an interactive card helps: a curve to drag, a circuit to rewire, a sorting algorithm to step through, a map to label. Math (TeX) is one thing a card can show, not a requirement. What changes from subject to subject is the widget library, the notation and the sources, never the core. "Course" in this repository means any subject of study: a class, a textbook, a certification or a topic you teach yourself.
 
 > **Status: pre-alpha, specification only.** There is no code yet. The behavior is specified in [`openspec/`](openspec) as six changes, one per milestone. See the [roadmap](#roadmap).
 
 ## What it does
 
-- **Card lessons with "pokeable" widgets.** Concept cards with worked examples, try-it cards with draggable and sliding widgets (distribution explorers, leverage and influence, ANOVA means, logistic curves), and multiple-choice, numeric and "name that model" drill questions. Each lesson ends in a quiz.
+- **Card lessons with "pokeable" widgets.** Concept cards with worked examples, try-it cards with draggable and sliding widgets (the first widget set is statistical: distribution explorers, leverage and influence, ANOVA means, logistic curves; other subjects add their own), and multiple-choice, numeric and "name that model" drill questions. Each lesson ends in a quiz.
 - **One progress state everywhere.** Answers live on the server, so a phone and a laptop always agree. Progress keys on stable card ids, so edits never scramble it.
 - **Built for agents.** A built-in [MCP](https://modelcontextprotocol.io) server lets agents such as Claude register course sources, map the course lecture by lecture, write and fix cards in one call, validate them, and read the learner's mistakes.
 - **Faithful to the course.** Every card cites its source or is flagged as added. Notation follows the instructor's notation sheet. Ingest reports missing material ("slides after Lec 16").

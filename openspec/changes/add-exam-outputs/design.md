@@ -32,7 +32,7 @@ The exporter compiles once and reads the page count from the log. If the sheet i
 
 ### TeX to plain text for flashcards
 
-`pylatexenc`'s LaTeX-to-text conversion plus a small mapping table for statistics notation (`\bar{x}` → x̄, `\hat` → combining circumflex, `\sim`, `\le`, `\ge`, `\pm`). Anything left with a backslash after conversion is reported as unconverted.
+`pylatexenc`'s LaTeX-to-text conversion plus a small mapping table, starting with statistics notation and extended per subject (`\bar{x}` → x̄, `\hat` → combining circumflex, `\sim`, `\le`, `\ge`, `\pm`). Anything left with a backslash after conversion is reported as unconverted.
 
 ### Deterministic weighted quiz selection
 

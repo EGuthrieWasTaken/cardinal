@@ -13,6 +13,8 @@ The December 2026 finals prototype was four hand-built lessons (about 290 cards)
 - Add a validator: schema, TeX safety, acronyms, sources, numeric answers recomputed in code, and a headless walk through every card.
 - Import the four finals lessons into the format.
 
+The format, player and validator assume no subject. Statistics is the first domain: the prototype's lessons, its widget catalog and its allowed recomputation functions are the starting set, and other subjects extend them (custom widgets arrive in M2).
+
 **Milestone:** M0. **Gate:** every imported card renders and grades the same as it did in the prototype.
 
 **Out of scope:** the server, progress shared between devices, MCP, ingest, exam exports and offline sync. Those come in M1 to M5. Until M1, the player keeps progress in the browser, keyed by card id.
