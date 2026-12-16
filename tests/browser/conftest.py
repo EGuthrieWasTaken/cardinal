@@ -47,18 +47,40 @@ def chromium_path() -> str | None:
     return str(pre) if pre.exists() else None
 
 
+def _launch_args() -> dict:
+    kwargs = {"args": ["--no-sandbox"]}
+    exe = chromium_path()
+    if exe:
+        kwargs["executable_path"] = exe
+    return kwargs
+
+
 @pytest.fixture(scope="session")
-def browser():
+def playwright_instance():
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as p:
-        kwargs = {"args": ["--no-sandbox"]}
-        exe = chromium_path()
-        if exe:
-            kwargs["executable_path"] = exe
-        b = p.chromium.launch(**kwargs)
-        yield b
-        b.close()
+        yield p
+
+
+@pytest.fixture(scope="session")
+def browser(playwright_instance):
+    b = playwright_instance.chromium.launch(**_launch_args())
+    yield b
+    b.close()
+
+
+@pytest.fixture
+def regular_page(playwright_instance, tmp_path):
+    """A page in a normal (not private) browser profile. Chromium only reports an app as
+    installable outside a private window, so installability checks need this one."""
+    ctx = playwright_instance.chromium.launch_persistent_context(str(tmp_path / "profile"), **_launch_args(), **LAPTOP)
+    page = ctx.new_page()
+    page.set_default_timeout(10000)
+    page.errors = []
+    page.on("pageerror", lambda e: page.errors.append(str(e)))
+    yield page
+    ctx.close()
 
 
 @pytest.fixture
@@ -126,3 +148,20 @@ def pytest_collection_modifyitems(items):
     for item in items:
         if "tests/browser" in str(item.fspath).replace("\\", "/"):
             item.add_marker(pytest.mark.browser)
+
+
+@pytest.fixture
+def access_proxy():
+    """A stand-in access proxy in front of a live server: `make(server)` returns it."""
+    from serverkit import AccessProxy
+
+    made: list[AccessProxy] = []
+
+    def make(server) -> AccessProxy:
+        proxy = AccessProxy(server.url).start()
+        made.append(proxy)
+        return proxy
+
+    yield make
+    for proxy in made:
+        proxy.stop()

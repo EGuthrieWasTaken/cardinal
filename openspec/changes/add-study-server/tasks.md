@@ -24,11 +24,11 @@
 
 ## 4. Installable app
 
-- [ ] 4.1 Add the manifest and regular and maskable icons; verify the app passes the browser's installability check
-- [ ] 4.2 Add the service worker with the versioned app-shell cache and the "cannot reach server" state; verify with a browser test that blocks the server after first load
-- [ ] 4.3 Add the next-launch update flow and the "Update ready" notice in the drawer; verify that a deployed version change takes effect on reload and never mid-lesson
-- [ ] 4.4 Add credentialed manifest loading and the "Sign in again" notice for expired proxy sessions; verify with a test proxy that returns sign-in redirects
-- [ ] 4.5 Verify that a full lesson run makes same-origin requests only
+- [x] 4.1 Add the manifest and regular and maskable icons; verify the app passes the browser's installability check
+- [x] 4.2 Add the service worker with the versioned app-shell cache and the "cannot reach server" state; verify with a browser test that blocks the server after first load
+- [x] 4.3 Add the next-launch update flow and the "Update ready" notice in the drawer; verify that a deployed version change takes effect on reload and never mid-lesson
+- [x] 4.4 Add credentialed manifest loading and the "Sign in again" notice for expired proxy sessions; verify with a test proxy that returns sign-in redirects
+- [x] 4.5 Verify that a full lesson run makes same-origin requests only
 
 ## 5. Packaging
 

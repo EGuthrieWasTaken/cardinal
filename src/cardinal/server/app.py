@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import mimetypes
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
@@ -16,6 +17,14 @@ from .access import PAIR_PAGE, AccessMiddleware, make_verifier, pair_response
 from ..paths import web_dir
 from .db import Database
 from .settings import Settings
+from .shell import Shell
+
+# Module scripts and fonts need the right types, whatever the host's mime.types says.
+for _type, _suffix in (
+    ("text/javascript", ".js"), ("text/javascript", ".mjs"), ("font/woff2", ".woff2"),
+    ("application/manifest+json", ".webmanifest"), ("application/json", ".json"), ("image/svg+xml", ".svg"),
+):
+    mimetypes.add_type(_type, _suffix)
 
 NO_STORE = {"Cache-Control": "no-store"}
 
@@ -205,8 +214,16 @@ def create_app(settings: Settings, *, check_settings: bool = True) -> FastAPI:
         def pair(body: PairIn, request: Request) -> Response:
             return pair_response(settings, body.token, _is_https(request, settings))
 
+    web = web_dir()
+    shell = Shell(web)
+
+    @app.get("/sw.js", include_in_schema=False)
+    def service_worker() -> Response:
+        # Rendered per request (cheap: unchanged files are not re-hashed) so a redeploy is seen at once.
+        return Response(shell.service_worker(), media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
     app.include_router(build_api(db))
-    app.mount("/", PlayerFiles(directory=web_dir(), html=True), name="player")
+    app.mount("/", PlayerFiles(directory=web, html=True), name="player")
     app.add_middleware(AccessMiddleware, settings=settings, verifier=verifier)
     return app
 

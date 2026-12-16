@@ -130,3 +130,137 @@ def server_lesson(lesson_id: str = "study-lesson", course_id: str = "study-cours
         lesson_id=lesson_id,
         course_id=course_id,
     )
+
+
+class AccessProxy:
+    """A stand-in for an authenticating reverse proxy such as Cloudflare Access.
+
+    It forwards to the real service, but only for requests that carry its session cookie.
+    Anything else is redirected to a sign-in page on a *different origin* (a different port), as
+    a real proxy redirects to its identity provider. Signing in sends the browser back through
+    `/__proxy/callback` on the proxy's own origin, which sets the cookie there.
+
+    `sessions` holds the valid session ids; `expire()` empties it, which is what "the proxy's
+    sign-in has expired" looks like to the app.
+    """
+
+    COOKIE = "proxy_session"
+
+    def __init__(self, upstream: str):
+        import http.server
+        import secrets
+
+        self.upstream = upstream
+        self.sessions: set[str] = set()
+        self.log: list[dict] = []  # one entry per request: method, path, cookie sent?, session valid?
+        proxy = self
+
+        class App(http.server.BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, *a):
+                pass
+
+            def _session(self) -> str | None:
+                for part in self.headers.get("Cookie", "").split(";"):
+                    name, _, value = part.strip().partition("=")
+                    if name == proxy.COOKIE:
+                        return value
+                return None
+
+            def _redirect(self, location: str, cookie: str | None = None):
+                self.send_response(302)
+                self.send_header("Location", location)
+                if cookie:
+                    self.send_header("Set-Cookie", cookie)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+            def _handle(self):
+                import http.client
+                import urllib.parse
+
+                length = int(self.headers.get("Content-Length") or 0)
+                body = self.rfile.read(length) if length else None  # always, or the next request on this connection breaks
+                url = urllib.parse.urlsplit(self.path)
+                query = urllib.parse.parse_qs(url.query)
+                if url.path == "/__proxy/callback":
+                    sid = secrets.token_hex(8)
+                    proxy.sessions.add(sid)
+                    return self._redirect(query.get("return", ["/"])[0], f"{proxy.COOKIE}={sid}; Path=/; HttpOnly")
+                sid = self._session()
+                proxy.log.append({"method": self.command, "path": self.path, "cookie": sid is not None, "valid": sid in proxy.sessions,
+                                  "mode": self.headers.get("Sec-Fetch-Mode"), "dest": self.headers.get("Sec-Fetch-Dest")})
+                if sid not in proxy.sessions:
+                    back = f"{proxy.url}{self.path}"
+                    return self._redirect(f"{proxy.signin_url}/login?return={urllib.parse.quote(back, safe='')}")
+                host, port = proxy.upstream.removeprefix("http://").split(":")
+                conn = http.client.HTTPConnection(host, int(port), timeout=30)
+                headers = {k: v for k, v in self.headers.items() if k.lower() not in ("host", "connection", "accept-encoding")}
+                conn.request(self.command, self.path, body=body, headers=headers)
+                r = conn.getresponse()
+                data = r.read()
+                self.send_response(r.status)
+                for k, v in r.getheaders():
+                    if k.lower() not in ("transfer-encoding", "connection", "content-length", "date", "server"):
+                        self.send_header(k, v)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(data)
+                conn.close()
+
+            do_GET = do_POST = do_PUT = do_HEAD = _handle
+
+        class SignIn(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                import urllib.parse
+
+                if self.headers.get("Sec-Fetch-Dest", "document") != "document":
+                    # Signing in needs the learner at a page; an icon or an API call cannot do it.
+                    self.send_response(403)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                back = query.get("return", ["/"])[0]
+                origin = "/".join(back.split("/", 3)[:3])
+                self.send_response(302)  # "signed in": hand the browser back to the proxy to set its cookie
+                self.send_header("Location", f"{origin}/__proxy/callback?return={urllib.parse.quote(back, safe='')}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+
+        class Quiet(http.server.ThreadingHTTPServer):
+            daemon_threads = True
+
+            def handle_error(self, request, client_address):  # a browser hanging up mid-request is not news
+                pass
+
+        self._app = Quiet(("127.0.0.1", 0), App)
+        self._signin = Quiet(("127.0.0.1", 0), SignIn)
+        self.url = f"http://127.0.0.1:{self._app.server_address[1]}"
+        self.signin_url = f"http://127.0.0.1:{self._signin.server_address[1]}"
+        self._threads = [threading.Thread(target=s.serve_forever, daemon=True) for s in (self._app, self._signin)]
+
+    def start(self) -> "AccessProxy":
+        for t in self._threads:
+            t.start()
+        return self
+
+    def stop(self) -> None:
+        for s in (self._app, self._signin):
+            s.shutdown()
+            s.server_close()
+
+    def expire(self) -> None:
+        """The proxy's sign-in has expired: every session cookie stops working."""
+        self.sessions.clear()
+
+    def sign_in(self, context) -> None:
+        """Do what the learner does at the proxy's sign-in page, for a Playwright context."""
+        page = context.new_page()
+        page.goto(f"{self.url}/__proxy/callback?return={self.url}/healthz")
+        page.close()

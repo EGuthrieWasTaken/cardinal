@@ -14,6 +14,7 @@ import { Outbox } from './outbox.js';
 import { Player, isQuestion, publishedCards } from './player.js';
 import { ServerStore, sendOp } from './server-store.js';
 import { Store } from './store.js';
+import { startUpdates, updates } from './updates.js';
 
 const root = document.getElementById('app');
 const params = new URLSearchParams(location.search);
@@ -28,7 +29,14 @@ let mode = null; // 'server' | 'static'
 let catalog = null; // static mode: [{path, lesson}]
 let lessonList = null; // server mode: the rows of GET api/lessons
 const outbox = new Outbox({ send: sendOp });
-const hooks = { notices: () => [], onStart: () => {} }; // the app shell's update flow plugs in here (updates.js)
+
+/** "Update ready": shown on the lesson home and in the Contents drawer, never on a card. */
+function updateNotice() {
+  return h('p', { class: 'notice', role: 'status', 'data-notice': 'update' },
+    'An update is ready. ',
+    h('button', { id: 'apply-update', onclick: () => updates.apply() }, 'Update now'));
+}
+const hooks = { notices: () => (updates.ready ? [updateNotice()] : []) };
 
 const h = (tag, attrs = {}, ...kids) => {
   const el = document.createElement(tag);
@@ -254,6 +262,7 @@ if (TEST) {
     player: null,
     errors: [],
     outbox,
+    updates,
     get mode() { return mode; },
     walk: async () => (await import('./walkthrough.js')).walkAll(window.__cardinal.player),
   };
@@ -261,4 +270,21 @@ if (TEST) {
   window.addEventListener('unhandledrejection', (e) => window.__cardinal.errors.push(String(e.reason?.message ?? e.reason)));
 }
 window.addEventListener('hashchange', route);
-route();
+
+// An update that arrives while the lesson home is showing appears there; mid-lesson it waits in the drawer.
+updates.onChange(() => {
+  const home = document.querySelector('main.home .lesson-link') && document.querySelector('main.home');
+  if (home && !home.querySelector('[data-notice="update"]')) home.querySelector('h1')?.after(...hooks.notices());
+});
+
+/** Start up. The service worker is only used when a cardinal server is behind the page. */
+async function boot() {
+  try {
+    await detectMode();
+    if (mode === 'server' && 'serviceWorker' in navigator && (!TEST || params.get('sw') === '1')) await startUpdates();
+  } catch {
+    /* route() shows the unreachable or sign-in state */
+  }
+  route();
+}
+boot();
