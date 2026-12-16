@@ -53,7 +53,8 @@ pre.printout,.body pre{background:var(--panel);border-radius:14px;padding:12px 1
 .goal{display:flex;gap:10px;align-items:flex-start;border:2px dashed var(--amber);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-weight:600}
 .goal.hit{border-style:solid;border-color:var(--green);background:var(--greenp)}
 .goal b{flex:none}
-.goal .reached{color:var(--green);font-weight:800}
+.reached{color:var(--green);font-weight:800}
+.reached:not(:empty){margin:0 0 12px}
 .widget{margin:8px 0 14px}
 .after{margin:10px 0 0;padding:10px 14px;border-radius:14px;background:var(--greenp)}
 .widget-error{color:var(--mute);font-style:italic}

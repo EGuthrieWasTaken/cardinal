@@ -388,8 +388,9 @@ export class Player {
         : h('div', { class: 'body stimulus', html: this.#text(card.stimulus) }));
     }
     root.append(h('div', { class: 'body', html: this.#text(card.body) }));
+    this.goalEl = null;
     if (card.type === 'try-it' && card.prompt) {
-      this.goalEl = h('div', { class: 'goal', id: 'goal', 'aria-live': 'polite' },
+      this.goalEl = h('div', { class: 'goal', id: 'goal' },
         h('b', { text: 'Try it' }), h('span', { class: 'goal-text', html: this.#text(card.prompt, { inlineOnly: true }) }));
       root.append(this.goalEl);
     }
@@ -410,6 +411,14 @@ export class Player {
         else handle.destroy();
       });
     }
+    this.reachedEl = null;
+    if (card.type === 'try-it' && card.target) {
+      // Confirmation that the target was met. It sits under the widget, not in the goal box above it: text added up
+      // there can wrap and push the widget away mid-drag. It starts empty (a live region, so the text is announced)
+      // and takes no room until it has text, so appearing only moves what is below the widget.
+      this.reachedEl = h('div', { class: 'reached', id: 'reached', role: 'status' });
+      root.append(this.reachedEl);
+    }
     if (this.revealEl) root.append(this.revealEl);
     if (isQuestion(card)) root.append(this.#renderQuestion(card, quiz));
     return root;
@@ -421,7 +430,7 @@ export class Player {
     if (targetMet(readout, card.target)) {
       this.targetReached = true;
       this.goalEl?.classList.add('hit');
-      this.goalEl?.querySelector('.goal-text')?.append(h('span', { class: 'reached', text: ' ✓ You got there.' }));
+      if (this.reachedEl) this.reachedEl.textContent = '✓ You got there.';
       if (this.revealEl) this.revealEl.hidden = false;
     }
   }

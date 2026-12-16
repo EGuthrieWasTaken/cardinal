@@ -221,7 +221,7 @@ def test_try_it_confirms_the_target_and_never_blocks_next(new_page, site):
     assert page.locator("#next").is_enabled()
     page.locator("#tw-slider").fill("8")
     assert "hit" in page.locator("#goal").get_attribute("class")
-    assert "got there" in page.locator("#goal").inner_text()
+    assert "got there" in page.locator("#reached").inner_text()
     assert page.locator("#reveal").is_visible() and "Seven is the line" in page.locator("#reveal").inner_text()
     assert page.locator("#reveal .katex").count() == 1
     # skipping is allowed
