@@ -404,7 +404,7 @@ def all_summaries(con: sqlite3.Connection) -> list[dict[str, Any]]:
         st = lesson_state(con, r["course_id"], r["id"])
         out.append(
             {"course": r["course_id"], "lesson": r["id"], "title": r["title"], "position": st["position"],
-             "stale": st["stale"], **st["summary"]}
+             "stale": st["stale"], "summary": st["summary"]}
         )
     return out
 
