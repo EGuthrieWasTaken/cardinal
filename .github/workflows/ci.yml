@@ -46,13 +46,30 @@ jobs:
         with:
           args: -color
 
+  python:
+    name: Python tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the package and test tools
+        run: |
+          python3 --version
+          python3 -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -e ".[dev]"
+      - name: Run the tests that need no browser
+        run: .venv/bin/python -m pytest -q -m "not browser"
+
   # The one required status check. Branch protection requires `ci` alone, so
   # adding a job means adding it to `needs` below, not changing repo settings.
   # A skipped job counts as passing, which lets path-filtered jobs skip cleanly.
   ci:
     name: ci
     if: ${{ always() }}
-    needs: [specs, workflows]
+    needs: [specs, workflows, python]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

@@ -1,0 +1,544 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cardinal.invalid/schema/lesson.schema.json",
+  "title": "Cardinal lesson document",
+  "description": "One lesson: its course record, chapters and cards. Read by the player, the validator and the server.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "title",
+    "course",
+    "chapters"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/slug"
+    },
+    "title": {
+      "$ref": "#/$defs/text"
+    },
+    "course": {
+      "$ref": "#/$defs/course"
+    },
+    "chapters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/chapter"
+      }
+    }
+  },
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64,
+      "description": "Kebab-case id, at most 64 characters."
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "course": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "acronyms"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "code": {
+          "$ref": "#/$defs/text",
+          "description": "Course code; optional, since a self-taught subject has none."
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "acronyms": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Za-z0-9]*$"
+          },
+          "uniqueItems": true,
+          "description": "Acronyms that need no expansion in this course's lessons."
+        }
+      }
+    },
+    "chapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "cards"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "cards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/card"
+          }
+        }
+      }
+    },
+    "tolerance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "kind"
+      ],
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "kind": {
+          "enum": [
+            "absolute",
+            "relative"
+          ]
+        }
+      }
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/text"
+        },
+        "misconception": {
+          "$ref": "#/$defs/slug"
+        }
+      }
+    },
+    "wrongValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "tolerance"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "tolerance": {
+          "$ref": "#/$defs/tolerance"
+        },
+        "misconception": {
+          "$ref": "#/$defs/slug"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "location",
+        "page"
+      ],
+      "properties": {
+        "location": {
+          "$ref": "#/$defs/text"
+        },
+        "page": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "$ref": "#/$defs/text"
+            }
+          ],
+          "description": "A page, slide or timestamp within the source file."
+        }
+      }
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*(:[a-z0-9][a-z0-9-]*)?$",
+      "description": "A flag (`formula`, `quiz`) or a namespaced tag (`topic:`, `exam:`, `misconception:`)."
+    },
+    "widget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/slug"
+        },
+        "params": {
+          "type": "object"
+        }
+      }
+    },
+    "predicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "gte": {
+          "type": "number"
+        },
+        "gt": {
+          "type": "number"
+        },
+        "lte": {
+          "type": "number"
+        },
+        "lt": {
+          "type": "number"
+        },
+        "eq": {
+          "type": [
+            "number",
+            "string"
+          ]
+        },
+        "tol": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Tolerance for a numeric `eq`."
+        }
+      }
+    },
+    "flashcard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "term",
+        "definition"
+      ],
+      "properties": {
+        "term": {
+          "$ref": "#/$defs/text"
+        },
+        "definition": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "card": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "status",
+        "title",
+        "body"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/slug"
+        },
+        "type": {
+          "enum": [
+            "concept",
+            "try-it",
+            "multiple-choice",
+            "numeric",
+            "drill"
+          ]
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "published"
+          ]
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "body": {
+          "type": "string",
+          "description": "Markdown with \\( \\) inline and \\[ \\] display TeX."
+        },
+        "widget": {
+          "$ref": "#/$defs/widget"
+        },
+        "prompt": {
+          "$ref": "#/$defs/text"
+        },
+        "target": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/predicate"
+          },
+          "description": "Readout name to predicate; the try-it is reached when all hold."
+        },
+        "stimulus_kind": {
+          "enum": [
+            "story",
+            "printout"
+          ]
+        },
+        "stimulus": {
+          "$ref": "#/$defs/text"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "correct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "Index into `options` in written order."
+        },
+        "answer": {
+          "type": "number"
+        },
+        "tolerance": {
+          "$ref": "#/$defs/tolerance"
+        },
+        "wrong_values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/wrongValue"
+          }
+        },
+        "computation": {
+          "$ref": "#/$defs/text"
+        },
+        "explanation": {
+          "$ref": "#/$defs/text"
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "added": {
+          "type": "boolean"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tag"
+          },
+          "uniqueItems": true
+        },
+        "spoken_summary": {
+          "$ref": "#/$defs/text"
+        },
+        "flashcard": {
+          "$ref": "#/$defs/flashcard"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "concept"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [],
+            "propertyNames": {
+              "enum": [
+                "id",
+                "type",
+                "status",
+                "title",
+                "body",
+                "widget",
+                "sources",
+                "added",
+                "tags",
+                "spoken_summary",
+                "flashcard"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "try-it"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "widget",
+              "prompt"
+            ],
+            "propertyNames": {
+              "enum": [
+                "id",
+                "type",
+                "status",
+                "title",
+                "body",
+                "widget",
+                "sources",
+                "added",
+                "tags",
+                "spoken_summary",
+                "flashcard",
+                "prompt",
+                "target"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "multiple-choice"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "options",
+              "correct",
+              "explanation"
+            ],
+            "propertyNames": {
+              "enum": [
+                "id",
+                "type",
+                "status",
+                "title",
+                "body",
+                "widget",
+                "sources",
+                "added",
+                "tags",
+                "spoken_summary",
+                "flashcard",
+                "options",
+                "correct",
+                "explanation"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "numeric"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "answer",
+              "tolerance",
+              "explanation"
+            ],
+            "propertyNames": {
+              "enum": [
+                "id",
+                "type",
+                "status",
+                "title",
+                "body",
+                "widget",
+                "sources",
+                "added",
+                "tags",
+                "spoken_summary",
+                "flashcard",
+                "answer",
+                "tolerance",
+                "wrong_values",
+                "computation",
+                "explanation"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "drill"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "stimulus",
+              "options",
+              "correct",
+              "explanation"
+            ],
+            "propertyNames": {
+              "enum": [
+                "id",
+                "type",
+                "status",
+                "title",
+                "body",
+                "widget",
+                "sources",
+                "added",
+                "tags",
+                "spoken_summary",
+                "flashcard",
+                "stimulus_kind",
+                "stimulus",
+                "options",
+                "correct",
+                "explanation"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

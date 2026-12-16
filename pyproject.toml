@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cardinal"
+version = "0.1.0"
+description = "Interactive card lessons for learning anything that is easier to grasp by poking at it, written by agents through MCP."
+readme = "README.md"
+license = { text = "GPL-3.0-only" }
+requires-python = ">=3.11"
+dependencies = [
+  "jsonschema>=4.21",
+  "scipy>=1.11",
+]
+
+[project.optional-dependencies]
+walkthrough = ["playwright>=1.44"]
+dev = ["pytest>=8", "playwright>=1.44"]
+
+[project.scripts]
+cardinal = "cardinal.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["browser: needs headless Chromium (run in the browser CI job)"]

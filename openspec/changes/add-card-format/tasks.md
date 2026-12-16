@@ -2,18 +2,18 @@
 
 ## 1. Content format
 
-- [ ] 1.1 Write `schema/lesson.schema.json` covering courses, lessons, chapters, all five card types, widgets, sources, `added`, tags, spoken summary, flashcard pair and status; verify with schema tests over valid and invalid fixtures
-- [ ] 1.2 Add the fixed-order JSON writer and reader in the Python package; verify that a round-trip test produces byte-identical output and that TeX backslashes survive
-- [ ] 1.3 Document the format with one example per card type in `docs/content-format.md`; verify every example passes the schema test
+- [x] 1.1 Write `schema/lesson.schema.json` covering courses, lessons, chapters, all five card types, widgets, sources, `added`, tags, spoken summary, flashcard pair and status; verify with schema tests over valid and invalid fixtures
+- [x] 1.2 Add the fixed-order JSON writer and reader in the Python package; verify that a round-trip test produces byte-identical output and that TeX backslashes survive
+- [x] 1.3 Document the format with one example per card type in `docs/content-format.md`; verify every example passes the schema test
 - [ ] 1.4 Add a `python` job to `.github/workflows/ci.yml` that runs the package's tests, and add it to the `ci` gate's `needs`; verify the job runs and passes on the pull request
 
 ## 2. Validator
 
-- [ ] 2.1 Create the Python package and the `cardinal validate <path>` command that prints findings as JSON or text; verify with a fixture that has one error and one warning
-- [ ] 2.2 Add schema, control-character, TeX parse and `<` checks; verify each with a failing and a passing fixture
-- [ ] 2.3 Add acronym and source checks; verify first-use order across chapters with a fixture
-- [ ] 2.4 Add the restricted computation evaluator; verify that correct, wrong and disallowed-function computations each produce the expected finding
-- [ ] 2.5 Add the spoken-summary symbol check and the draft gate; verify that publishing a card with an error is refused and one with only warnings is allowed
+- [x] 2.1 Create the Python package and the `cardinal validate <path>` command that prints findings as JSON or text; verify with a fixture that has one error and one warning
+- [x] 2.2 Add schema, control-character, TeX parse and `<` checks; verify each with a failing and a passing fixture
+- [x] 2.3 Add acronym and source checks; verify first-use order across chapters with a fixture
+- [x] 2.4 Add the restricted computation evaluator; verify that correct, wrong and disallowed-function computations each produce the expected finding
+- [x] 2.5 Add the spoken-summary symbol check and the draft gate; verify that publishing a card with an error is refused and one with only warnings is allowed
 
 ## 3. Player
 
