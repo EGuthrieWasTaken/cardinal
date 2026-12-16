@@ -12,7 +12,7 @@
 - [x] 2.1 Refuse non-loopback binding without an access mode; verify with a startup test
 - [x] 2.2 Implement token mode with bearer headers and the `/pair` cookie flow; verify requests with no token, a wrong token and a rotated token get 401
 - [x] 2.3 Implement trusted-proxy mode verifying access assertions against configured keys; verify with signed test assertions that valid ones pass and expired or wrong-audience ones get 401
-- [ ] 2.4 Document all three modes in `docs/deploy.md`; verify each documented configuration starts as described
+- [x] 2.4 Document all three modes in `docs/deploy.md`; verify each documented configuration starts as described
 
 ## 3. Progress on the server
 

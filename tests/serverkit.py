@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import os
+import re
 import socket
+import subprocess
+import sys
 import threading
 import time
 import urllib.request
@@ -15,6 +19,8 @@ from cardinal.server import catalog
 from cardinal.server.app import create_app
 from cardinal.server.db import Database
 from cardinal.server.settings import Settings
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def make_lesson(cards_by_chapter: dict[str, list[dict]], *, lesson_id="a-lesson", course_id="a-course") -> dict:
@@ -264,3 +270,36 @@ class AccessProxy:
         page = context.new_page()
         page.goto(f"{self.url}/__proxy/callback?return={self.url}/healthz")
         page.close()
+
+
+# -- `cardinal serve` as a real process ----------------------------------------------------------
+
+def clean_env(extra: dict[str, str] | None = None) -> dict[str, str]:
+    """The environment for a `cardinal` subprocess: no CARDINAL_* settings except those given."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("CARDINAL_")}
+    env.update(extra or {})
+    return env
+
+
+def spawn_serve(args: list[str], env_extra: dict[str, str] | None = None) -> subprocess.Popen:
+    return subprocess.Popen(
+        [sys.executable, "-m", "cardinal.cli", "serve", *args],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=clean_env(env_extra), cwd=ROOT,
+    )
+
+
+def wait_for_address(proc: subprocess.Popen, timeout: float = 20.0) -> tuple[str, list[str]]:
+    """The address `cardinal serve` prints, and every line it printed up to then."""
+    deadline = time.time() + timeout
+    seen: list[str] = []
+    while time.time() < deadline:
+        line = proc.stdout.readline()
+        if not line:
+            if proc.poll() is not None:
+                break
+            continue
+        seen.append(line)
+        m = re.search(r"is running at (http://\S+)", line)
+        if m:
+            return m.group(1), seen
+    raise AssertionError("cardinal serve did not print its address:\n" + "".join(seen))

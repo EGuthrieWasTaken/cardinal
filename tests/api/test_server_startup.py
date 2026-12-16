@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 import helpers
+from serverkit import clean_env, spawn_serve, wait_for_address
 from cardinal import content
 from cardinal.server import catalog
 from cardinal.server.db import Database, migration_files
@@ -24,41 +25,17 @@ SHIPPED = ROOT / "web" / "lessons"
 
 # -- 1.1 serve ------------------------------------------------------------------------------
 
-def clean_env(extra: dict[str, str] | None = None) -> dict[str, str]:
-    """The environment for a `cardinal` subprocess: no CARDINAL_* settings except those given."""
-    import os
-
-    env = {k: v for k, v in os.environ.items() if not k.startswith("CARDINAL_")}
-    env.update(extra or {})
-    return env
-
-
 def cardinal(*args: str, extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, "-m", "cardinal.cli", *args], capture_output=True, text=True,
                           cwd=ROOT, env=clean_env(extra_env))
 
 
-def _spawn(args: list[str], env_extra: dict[str, str] | None = None):
-    return subprocess.Popen(
-        [sys.executable, "-m", "cardinal.cli", "serve", *args],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=clean_env(env_extra), cwd=ROOT,
-    )
+def _spawn(args, env_extra=None):
+    return spawn_serve(args, env_extra)
 
 
-def _wait_for_address(proc: subprocess.Popen, timeout: float = 20.0) -> str:
-    deadline = time.time() + timeout
-    seen = []
-    while time.time() < deadline:
-        line = proc.stdout.readline()
-        if not line:
-            if proc.poll() is not None:
-                break
-            continue
-        seen.append(line)
-        m = re.search(r"is running at (http://\S+)", line)
-        if m:
-            return m.group(1)
-    raise AssertionError("cardinal serve did not print its address:\n" + "".join(seen))
+def _wait_for_address(proc, timeout: float = 20.0) -> str:
+    return wait_for_address(proc, timeout)[0]
 
 
 def test_serve_answers_on_loopback_and_prints_its_address(tmp_path):
