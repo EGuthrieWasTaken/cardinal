@@ -31,6 +31,17 @@ Every change to a card SHALL be stored as a new revision, with the time and the 
 - **WHEN** an agent rolls back a deleted card to its last revision before deletion
 - **THEN** the card is back in its lesson with its id, and its attempts count again
 
+### Requirement: Learners see the last published revision
+The player and the study API SHALL serve each card's latest published revision. A card with changes that are not published SHALL show as it was last published, and a card that was never published SHALL stay hidden and SHALL NOT count toward progress.
+
+#### Scenario: Pending edit not shown
+- **WHEN** a published card has a newer revision that is a draft, because the edit has not been published or was held back by validation
+- **THEN** the player shows the card as it was last published, and it counts toward progress as before
+
+#### Scenario: Published edit shown
+- **WHEN** the held-back edit is fixed and published
+- **THEN** the learner sees the new content the next time the card is shown
+
 ### Requirement: Ids never reused
 The id of a deleted card SHALL stay reserved in its course.
 

@@ -22,7 +22,7 @@
 - [x] 3.3 Implement numeric parsing and tolerance grading, including listed wrong values and their misconception tags; verify with unit tests over decimals, scientific notation, fractions and junk input
 - [x] 3.4 Implement the Contents drawer, chapter and lesson reset, keyboard navigation, resume position and the lesson home; verify with browser tests
 - [x] 3.5 Implement the lesson-end quiz with held-back feedback and the score review; verify with a browser test
-- [ ] 3.6 Implement the dagger marker, published-only filtering, themes, reduced motion and touch targets; verify with browser tests at 320 px and in dark mode
+- [x] 3.6 Implement the dagger marker, published-only filtering, themes, reduced motion and touch targets; verify with browser tests at 320 px and in dark mode (showing a card with a pending edit as last published needs revisions, so it moved to M2, `add-mcp-server` task 2.4)
 - [x] 3.7 Add a `browser` CI job that runs the player's browser tests in headless Chromium, and add it to the `ci` gate's `needs`; verify the job runs and passes on the pull request
 
 ## 4. Widgets
