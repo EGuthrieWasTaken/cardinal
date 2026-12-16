@@ -143,5 +143,5 @@ These are decisions, not drift.
 ## Left open
 
 - Progress saved by the prototype pages in a browser is not carried over (it keys on card position, not ids).
-- Task 3.6's "pending edit shows the last published version" scenario needs the revision storage that
-  arrives with the study server and the MCP tools; it is not part of this gate.
+- Showing a card with a pending edit as it was last published needs revision storage, which arrives with the
+  MCP tools. The requirement and its scenario moved to M2 (`add-mcp-server`, task 2.4), so it is not part of this gate.

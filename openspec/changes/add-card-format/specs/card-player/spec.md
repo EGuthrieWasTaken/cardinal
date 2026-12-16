@@ -141,15 +141,11 @@ The player SHALL offer a home screen that lists courses and their lessons, each 
 - **THEN** the player opens it at its resume position
 
 ### Requirement: Published content only
-The player SHALL show only published content. A card with unpublished changes SHALL show as last published. A card that was never published SHALL be hidden and SHALL NOT count toward progress.
+The player SHALL show only published content. A card that was never published SHALL be hidden and SHALL NOT count toward progress.
 
 #### Scenario: Never-published card hidden
 - **WHEN** a chapter holds four published cards and one card that was never published
 - **THEN** the player shows four cards for that chapter
-
-#### Scenario: Pending edit not shown
-- **WHEN** a published card has a draft edit that has not been published
-- **THEN** the player shows the card as it was last published
 
 ### Requirement: Comfortable on any device
 The player SHALL follow the system's light or dark preference, honor reduced-motion settings, keep touch targets at least 44 CSS pixels, and work from a 320-pixel-wide phone screen to a desktop.
