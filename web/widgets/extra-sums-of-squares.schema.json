@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Extra sums of squares",
+  "description": "Y = 5 + 2X₁ + 2X₂ + ε: Type I (either order) and Type III sums of squares as bars, as the correlation of X₁ and X₂ grows.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "x-readouts": [
+    "correlation",
+    "vif"
+  ],
+  "x-readout-notes": {
+    "correlation": "corr(X₁, X₂) as set by the slider",
+    "vif": "variance inflation factor"
+  }
+}

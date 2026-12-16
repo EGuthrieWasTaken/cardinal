@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Logistic curve",
+  "description": "π(x) with β₀ = −3 and β₁ = 0.4: the change in π for a one-unit step in x, and the odds ratio.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "x-readouts": [
+    "x",
+    "pi",
+    "delta_pi",
+    "delta_pi_max",
+    "gap_to_steepest",
+    "odds_ratio"
+  ],
+  "x-readout-notes": {
+    "x": "where the step starts",
+    "pi": "π(x)",
+    "delta_pi": "π(x + 1) − π(x)",
+    "delta_pi_max": "the largest possible step (at the steepest point)",
+    "gap_to_steepest": "delta_pi_max − delta_pi",
+    "odds_ratio": "e^β₁"
+  }
+}

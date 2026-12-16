@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Grouping picture",
+  "description": "Three groups of X values, side by side, column width = P(Y = group): the picture behind E[X], E[X | Y] and the split of the variance into within and between parts.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "controls": {
+      "type": "array",
+      "uniqueItems": true,
+      "default": [],
+      "items": {
+        "enum": [
+          "means",
+          "spreads",
+          "weight-group-3"
+        ]
+      },
+      "description": "Which sliders to offer."
+    },
+    "means": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [
+        6,
+        10,
+        16
+      ],
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 20
+      },
+      "description": "Starting group means."
+    },
+    "spreads": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "default": [
+        1.5,
+        2,
+        1
+      ],
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 4
+      },
+      "description": "Starting group SDs."
+    },
+    "weight_group_3": {
+      "type": "number",
+      "description": "Starting P(group 3); the other two share the rest equally.",
+      "minimum": 0.05,
+      "maximum": 0.9
+    }
+  },
+  "x-readouts": [
+    "w1",
+    "w2",
+    "w3",
+    "mean1",
+    "mean2",
+    "mean3",
+    "sd1",
+    "sd2",
+    "sd3",
+    "mean",
+    "within_var",
+    "between_var",
+    "total_var"
+  ],
+  "x-readout-notes": {
+    "w1, w2, w3": "P(Y = group)",
+    "mean1, mean2, mean3": "E[X | Y = group]",
+    "sd1, sd2, sd3": "SD of X within each group",
+    "mean": "E[X]",
+    "within_var": "E[Var(X | Y)]",
+    "between_var": "Var(E[X | Y])",
+    "total_var": "Var(X)"
+  }
+}

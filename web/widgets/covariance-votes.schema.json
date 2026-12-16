@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Covariance votes",
+  "description": "Each point votes (x − x̄)(y − ȳ): blue for positive, red for negative. Three relationships to switch between.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "x-readouts": [
+    "shape",
+    "rho",
+    "cov",
+    "sample_rho"
+  ],
+  "x-readout-notes": {
+    "shape": "'bvn' (correlated normal), 'sq' (Y = X²) or 'lin' (Y = 3 − 2X + noise)",
+    "rho": "the correlation slider (correlated normal)",
+    "cov": "sample covariance",
+    "sample_rho": "sample correlation"
+  }
+}

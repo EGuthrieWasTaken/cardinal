@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Central limit theorem",
+  "description": "Histograms of standardized sums of n draws from three populations, against the standard normal curve.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "x-readouts": [
+    "population",
+    "n",
+    "p_le_1"
+  ],
+  "x-readout-notes": {
+    "population": "0 = Exp(1), 1 = Bernoulli(0.1), 2 = Exp(1)³ (very skewed)",
+    "n": "terms in each sum",
+    "p_le_1": "simulated P(Z ≤ 1)"
+  }
+}

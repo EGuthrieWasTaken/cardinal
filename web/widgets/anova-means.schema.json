@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Two-way ANOVA means",
+  "description": "Cell means of a 2 × 3 layout as dots on lines; drag a dot (or move it with the up and down arrow keys) to make the lines parallel.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "x-readouts": [
+    "max_interaction",
+    "gap_b1",
+    "gap_b2",
+    "gap_b3"
+  ],
+  "x-readout-notes": {
+    "max_interaction": "largest |(αβ)ᵢⱼ|",
+    "gap_b1, gap_b2, gap_b3": "A2 − A1 at each level of B"
+  }
+}

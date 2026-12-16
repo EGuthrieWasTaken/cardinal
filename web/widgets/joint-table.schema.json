@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Joint table",
+  "description": "A joint pmf of coffee drunk (X) and sleep (Y): tap a row to see the conditional distribution of X against the marginal.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "x-readouts": [
+    "selected",
+    "seen_row_0",
+    "seen_row_1",
+    "mean"
+  ],
+  "x-readout-notes": {
+    "selected": "the row showing (0 = slept badly, 1 = slept well, −1 = everyone)",
+    "seen_row_0, seen_row_1": "1 once that row was shown",
+    "mean": "E[X] for the row showing"
+  }
+}

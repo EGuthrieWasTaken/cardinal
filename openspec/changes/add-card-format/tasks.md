@@ -28,7 +28,7 @@
 ## 4. Widgets
 
 - [x] 4.1 Define the widget module contract and readout target predicates; verify with a test widget
-- [ ] 4.2 Port the catalog widgets from the prototype with parameter schemas and keyboard support; verify each mounts with its defaults and updates its readout when driven by keyboard
+- [x] 4.2 Port the catalog widgets from the prototype with parameter schemas and keyboard support; verify each mounts with its defaults and updates its readout when driven by keyboard
 - [ ] 4.3 Port any further widgets the four lessons use; verify the importer reports no unknown widget
 
 ## 5. Render walk-through

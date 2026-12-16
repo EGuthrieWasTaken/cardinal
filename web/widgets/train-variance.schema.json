@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Train example",
+  "description": "Passengers N | Y ~ Poisson(λY) with the train time Y ~ U(0, T): the within and between parts of Var(N).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "x-readouts": [
+    "lambda",
+    "T",
+    "within",
+    "between",
+    "total",
+    "lambda_t"
+  ],
+  "x-readout-notes": {
+    "lambda": "passengers per minute",
+    "T": "the latest arrival time",
+    "within": "E[Var(N | Y)]",
+    "between": "Var(E[N | Y])",
+    "total": "Var(N)",
+    "lambda_t": "λ·T (the between part is bigger once it passes 6)"
+  }
+}
