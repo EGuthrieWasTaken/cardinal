@@ -74,7 +74,13 @@ def browser(playwright_instance):
 def regular_page(playwright_instance, tmp_path):
     """A page in a normal (not private) browser profile. Chromium only reports an app as
     installable outside a private window, so installability checks need this one."""
-    ctx = playwright_instance.chromium.launch_persistent_context(str(tmp_path / "profile"), **_launch_args(), **LAPTOP)
+    launch = _launch_args()
+    if "executable_path" not in launch:
+        # Playwright's default headless browser is the stripped-down headless shell, which has no
+        # installability check: it reports no errors for any page, even one with no manifest. The
+        # full Chromium (in its new headless mode) does the real check.
+        launch["channel"] = "chromium"
+    ctx = playwright_instance.chromium.launch_persistent_context(str(tmp_path / "profile"), **launch, **LAPTOP)
     page = ctx.new_page()
     page.set_default_timeout(10000)
     page.errors = []
