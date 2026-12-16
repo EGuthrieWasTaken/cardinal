@@ -61,10 +61,13 @@ def _dedupe(findings: list[Finding]) -> list[Finding]:
     return out
 
 
+CATALOG_NAME = "index.json"  # the player's list of lessons, not a lesson
+
+
 def lesson_files(path: Path) -> list[Path]:
     if path.is_file():
         return [path]
-    return sorted(p for p in path.rglob("*.json") if p.is_file())
+    return sorted(p for p in path.rglob("*.json") if p.is_file() and p.name != CATALOG_NAME)
 
 
 def validate_path(path: str | Path) -> Report:

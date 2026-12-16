@@ -33,7 +33,7 @@
 
 ## 5. Render walk-through
 
-- [ ] 5.1 Add the player's test mode and the Playwright walk-through to `cardinal validate`, and run it over the fixtures in the `browser` CI job; verify it reports a card whose stored answer grades wrong
+- [x] 5.1 Add the player's test mode and the Playwright walk-through to `cardinal validate`, and run it over the fixtures in the `browser` CI job; verify it reports a card whose stored answer grades wrong
 
 ## 6. Import the finals lessons
 

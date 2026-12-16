@@ -154,6 +154,14 @@ The learner types a number: a decimal, scientific notation (`2e-3`) or a simple 
 }
 ```
 
+## Card text
+
+Text fields use a small Markdown subset: paragraphs, `**bold**`, `*italic*`, `` `code` ``, bullet and numbered lists, `###` headings and fenced code. A line starting with `>` makes an **example box** (use it for a worked example). Display TeX alone in a paragraph becomes a formula block. Raw HTML is shown as text, never run. A TeX expression that fails to render shows its source in place and the rest of the card still works.
+
+## Lesson folders
+
+The player's home reads `lessons/index.json`, `{ "lessons": ["path/to/lesson.json", ...] }`, with paths relative to that file. `index.json` is a catalog, not a lesson, so `cardinal validate` skips it.
+
 ## The lesson-end quiz
 
 Question cards tagged `quiz` form the quiz at the end of the lesson. A lesson with no `quiz` cards ends without one.

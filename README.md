@@ -6,7 +6,7 @@ Cardinal turns learning material (syllabi, slides, notes, lecture transcripts, t
 
 **Not just statistics.** Cardinal began with graduate statistics and mathematics, and that is its first domain, but nothing in the format or the player is limited to it. It suits any subject where an interactive card helps: a curve to drag, a circuit to rewire, a sorting algorithm to step through, a map to label. Math (TeX) is one thing a card can show, not a requirement. What changes from subject to subject is the widget library, the notation and the sources, never the core. "Course" in this repository means any subject of study: a class, a textbook, a certification or a topic you teach yourself.
 
-> **Status: pre-alpha, specification only.** There is no code yet. The behavior is specified in [`openspec/`](openspec) as six changes, one per milestone. See the [roadmap](#roadmap).
+> **Status: pre-alpha.** M0 (card format, static player, validator) is partly built: the format, validator and player work and are tested, and the widget library and the import of the prototype's lessons are still to come. There is no server yet. The behavior is specified in [`openspec/`](openspec) as six changes, one per milestone; progress is in each change's `tasks.md`. See the [roadmap](#roadmap).
 
 ## What it does
 
@@ -59,9 +59,51 @@ The full intent, goals, anti-goals, decisions and the preferences learned from t
 
 Python with FastAPI, SQLite and the official MCP Python SDK in one service; the prototype's plain-JS card engine with KaTeX for math; a hand-written service worker for the PWA; XeLaTeX for crib sheets. These are the builder's calls recorded in each change's `design.md`, and they are open to change.
 
+## Try it
+
+Install the package and run the checks:
+
+```bash
+pip install -e ".[dev]"
+```
+
+```bash
+python -m pytest -m "not browser"
+```
+
+The browser tests and the render walk-through need headless Chromium (`playwright install chromium`):
+
+```bash
+python -m pytest -m browser
+```
+
+```bash
+node --test 'tests/js/*.test.mjs'
+```
+
+Validate lesson JSON (a file or a folder), optionally rendering every card in a headless browser:
+
+```bash
+cardinal validate tests/fixtures/player/main.json --walkthrough
+```
+
+Study a lesson in the static player: serve the repository root and open a lesson file. The format is described in [`docs/content-format.md`](docs/content-format.md).
+
+```bash
+python -m http.server 8000
+```
+
+Then open `http://localhost:8000/web/index.html?widgets=/tests/browser/widgets/#/file/%2Ftests%2Ffixtures%2Fplayer%2Fmain.json`.
+
 ## Repository layout
 
 ```text
+schema/
+  lesson.schema.json     the lesson JSON Schema, read by the player and the validator
+src/cardinal/            Python package: JSON reader/writer, validator, `cardinal` command
+web/                     the static player (ES modules, vendored KaTeX and Figtree)
+tests/                   Python, Node and browser tests, plus fixtures
+tools/                   one-off tools (the prototype importer)
 openspec/
   config.yaml            project constraints every spec and change follows
   specs/                 the current truth (filled as changes are archived)
@@ -107,9 +149,11 @@ In Claude Code, the OpenSpec skills are available in this repository: `/openspec
 |---|---|
 | OpenSpec validation | `openspec validate --all --strict` over every spec and change |
 | Workflow lint | `actionlint` over the GitHub Actions workflows |
+| Python tests | `pytest` over the validator, schema and writer (no browser) |
+| Browser tests | Node unit tests, then the player's tests and the render walk-through in headless Chromium |
 | `ci` | The gate: fails if any job above failed or was cancelled |
 
-`ci` is the only required status check on `main`. Each milestone adds its own jobs (Python tests in M0, browser tests and the render walk-through in M0, API tests and the container build in M1) to the workflow and to the gate's `needs` list, so the merge rule never has to change.
+`ci` is the only required status check on `main`. Each milestone adds its own jobs (API tests and the container build in M1, and so on) to the workflow and to the gate's `needs` list, so the merge rule never has to change.
 
 ## License
 

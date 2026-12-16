@@ -12,9 +12,13 @@ from .validation import validate_path
 def _validate(args: argparse.Namespace) -> int:
     report = validate_path(args.path)
     if args.walkthrough:
-        from .validation.walkthrough import walk_path
+        from .validation.walkthrough import WalkthroughUnavailable, walk_path
 
-        report.findings.extend(walk_path(args.path))
+        try:
+            report.findings.extend(walk_path(args.path))
+        except WalkthroughUnavailable as exc:
+            print(f"cardinal: {exc}", file=sys.stderr)
+            return 2
     if args.format == "json":
         json.dump([f.to_dict() for f in report.findings], sys.stdout, indent=2, ensure_ascii=False)
         sys.stdout.write("\n")

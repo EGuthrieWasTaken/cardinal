@@ -120,7 +120,7 @@ async function route() {
 }
 
 if (TEST) {
-  window.__cardinal = { player: null, errors: [] };
+  window.__cardinal = { player: null, errors: [], walk: async () => (await import('./walkthrough.js')).walkAll(window.__cardinal.player) };
   window.addEventListener('error', (e) => window.__cardinal.errors.push(String(e.message)));
   window.addEventListener('unhandledrejection', (e) => window.__cardinal.errors.push(String(e.reason?.message ?? e.reason)));
 }
