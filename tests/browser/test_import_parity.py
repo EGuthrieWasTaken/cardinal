@@ -421,10 +421,19 @@ def test_pointing_at_the_widget_the_prototypes_check_and_the_cards_target_agree(
     target = next(m["target"] for _ch, m in flow_and_quiz(rel)[1] if m["id"] == card_id)
     now = "async (t) => { const { targetMet } = await import('/web/js/targets.js'); return targetMet(window.__cardinal.player.lastReadout, t); }"
     element = TARGET_ELEMENT[kind]
-    boxes = (proto.locator(f"#wid {element}").first.bounding_box(), app.locator(f".widget {element}").first.bounding_box())
+
+    def boxes():
+        return proto.locator(f"#wid {element}").first.bounding_box(), app.locator(f".widget {element}").first.bounding_box()
+
     seen = {True: 0, False: 0}
     disagreements = []
-    for (px, py), (ax, ay) in zip(positions(kind, boxes[0]), positions(kind, boxes[1])):
+    for n in range(len(positions(kind, boxes()[0]))):
+        # Measure again before every click. Reaching the goal adds a line of text to a card (the player's
+        # "✓ You got there.", the prototype's "Done") and, depending on the fonts and the width, that
+        # wraps and pushes the widget down. A position worked out beforehand would then land elsewhere,
+        # on one page and not the other.
+        box_p, box_a = boxes()
+        (px, py), (ax, ay) = positions(kind, box_p)[n], positions(kind, box_a)[n]
         point(proto, "#wid", kind, px, py)
         point(app, ".widget", kind, ax, ay)
         a, b = proto.evaluate("window.__hit"), app.evaluate(now, target)

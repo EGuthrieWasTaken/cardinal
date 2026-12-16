@@ -91,26 +91,37 @@ def test_the_page_links_the_manifest_with_credentials_and_the_touch_icon(server)
 
 
 def installability(page) -> list[str]:
+    """What the browser's own installability check reports for the open page (empty: installable)."""
     cdp = page.context.new_cdp_session(page)
-    manifest = cdp.send("Page.getAppManifest")
-    assert manifest["errors"] == [] and json.loads(manifest["data"])["name"] == "Cardinal"
     return [e["errorId"] for e in cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]]
+
+
+def app_manifest(page) -> dict:
+    manifest = page.context.new_cdp_session(page).send("Page.getAppManifest")
+    assert manifest["errors"] == []
+    return json.loads(manifest["data"])
 
 
 def test_the_browser_finds_the_app_installable(regular_page, server):
     open_app(regular_page, server.url)
     regular_page.evaluate("navigator.serviceWorker.ready")
+    assert app_manifest(regular_page)["name"] == "Cardinal"
     assert installability(regular_page) == []
 
 
-def test_the_installability_check_does_notice_a_broken_manifest(regular_page, deployable):
-    """A control for the test above: the same check fails when the manifest has no usable icon."""
-    manifest = Path(__import__("os").environ["CARDINAL_ROOT"]) / "web" / "manifest.webmanifest"
-    data = json.loads(manifest.read_text())
-    data["icons"] = []
-    manifest.write_text(json.dumps(data))
+def test_the_installability_check_does_notice_a_page_with_no_manifest(regular_page, deployable):
+    """A control for the test above: the same check reports a problem when the page links no manifest.
+
+    (An empty icon list is not used for this: recent Chromium builds no longer treat it as an error.)
+    """
+    page_file = Path(__import__("os").environ["CARDINAL_ROOT"]) / "web" / "index.html"
+    html = page_file.read_text(encoding="utf-8")
+    without, n = re.subn(r'<link rel="manifest"[^>]*>', "", html)
+    assert n == 1
+    page_file.write_text(without, encoding="utf-8")
     open_app(regular_page, deployable.url)
-    assert "manifest-missing-suitable-icon" in installability(regular_page)
+    regular_page.evaluate("navigator.serviceWorker.ready")
+    assert "no-manifest" in installability(regular_page)
 
 
 # -- 4.2 the cached shell and the "cannot reach" state --------------------------------------
@@ -283,6 +294,7 @@ def test_the_manifest_request_carries_the_proxys_cookie_so_the_app_stays_install
     proxy.sign_in(page.context)
     open_app(page, proxy.url)
     page.evaluate("navigator.serviceWorker.ready")
+    assert app_manifest(page)["name"] == "Cardinal"  # fetched with the cookie, not bounced to sign-in
     assert installability(page) == []
     manifests = [r for r in proxy.log if r["path"] == "/manifest.webmanifest"]
     assert manifests and all(r["cookie"] for r in manifests), "an anonymous manifest request would be bounced to sign-in"
