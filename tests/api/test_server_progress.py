@@ -8,7 +8,7 @@ import re
 import pytest
 
 import helpers
-from conftest import make_lesson
+from serverkit import make_lesson
 
 COURSE, LESSON = "a-course", "a-lesson"
 PHONE = {"id": "dev-phone", "label": "Android phone"}

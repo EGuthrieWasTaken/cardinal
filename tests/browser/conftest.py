@@ -81,6 +81,35 @@ def new_page(browser, site):
         c.close()
 
 
+@pytest.fixture
+def live_server(tmp_path):
+    """Start the real cardinal service on a free port. Call it with Settings overrides."""
+    from serverkit import LiveServer
+
+    started: list[LiveServer] = []
+
+    def make(**settings) -> LiveServer:
+        server = LiveServer(tmp_path / f"data{len(started)}", **settings).start()
+        started.append(server)
+        return server
+
+    yield make
+    for server in started:
+        server.stop()
+
+
+PHONE_UA = ("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/130.0.0.0 Mobile Safari/537.36")
+LAPTOP_UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
+             "Chrome/130.0.0.0 Safari/537.36")
+PHONE = dict(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, user_agent=PHONE_UA)
+LAPTOP = dict(viewport={"width": 1280, "height": 800}, user_agent=LAPTOP_UA)
+
+
+def server_lesson_url(server, course: str = "study-course", lesson: str = "study-lesson", query: str = "?test=1") -> str:
+    return f"{server.url}/{query}#/lesson/{course}/{lesson}"
+
+
 def lesson_url(site: str, name: str = "main", widgets: bool = True) -> str:
     path = quote(f"/tests/fixtures/player/{name}.json", safe="")
     q = "?test=1" + ("&widgets=/tests/browser/widgets/" if widgets else "")

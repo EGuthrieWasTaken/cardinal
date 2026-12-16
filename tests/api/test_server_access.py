@@ -12,7 +12,7 @@ from cardinal.server import access
 from cardinal.server.app import create_app
 from cardinal.server.settings import Settings, SettingsError
 
-from conftest import AUDIENCE, TEAM, Signer
+from serverkit import AUDIENCE, TEAM, Signer
 from test_server_startup import ROOT, cardinal, clean_env  # noqa: F401  (shared subprocess helpers)
 
 TOKEN = "t0ken-" + "x" * 30

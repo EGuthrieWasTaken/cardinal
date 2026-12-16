@@ -20,7 +20,7 @@
 - [x] 3.2 Record attempts with card id, answer-key fingerprint, answer, correctness, misconception, mode, time and device; verify with an API test for each card type
 - [x] 3.3 Implement resets that hide answers and keep history; verify that a reset chapter shows unanswered while its attempts remain queryable
 - [x] 3.4 Implement progress summaries and stale-answer detection on answer-key changes; verify with tests that insert, move and edit cards around answered ones
-- [ ] 3.5 Swap the player's progress store to the server-backed one and add the one-time M0 progress upload; verify with a browser test
+- [x] 3.5 Swap the player's progress store to the server-backed one and add the one-time M0 progress upload; verify with a browser test
 
 ## 4. Installable app
 

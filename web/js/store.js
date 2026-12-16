@@ -1,6 +1,6 @@
-// Progress kept in the browser until the server arrives (M1).
-// Everything keys on stable card ids, never on a card's position. M1 replaces
-// this module's backend behind the same methods.
+// Progress kept in the browser: what the player uses when no cardinal server is behind it
+// (a static folder, the test pages). With a server, server-store.js has the same methods.
+// Everything keys on stable card ids, never on a card's position.
 
 const VERSION = 1;
 
@@ -119,9 +119,19 @@ export class Store {
     this.#save();
   }
 
+  /** Clear one chapter's cards (the server store also needs the chapter's id). */
+  resetChapter(_chapterId, cardIds) {
+    this.resetCards(cardIds);
+  }
+
   /** Clear everything for the lesson, including the quiz and the resume position. */
   resetLesson() {
     this.data = empty();
     this.#save();
+  }
+
+  /** Always null here: the browser store has no server to fall behind. */
+  get problem() {
+    return null;
   }
 }

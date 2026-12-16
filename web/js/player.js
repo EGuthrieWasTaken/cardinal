@@ -63,7 +63,10 @@ export class Player {
    * @param {HTMLElement} root
    * @param {object} lesson a lesson document
    * @param {{store: import('./store.js').Store, widgetBase?: string, onHome?: () => void,
-   *          confirm?: (msg: string) => boolean}} opts
+   *          confirm?: (msg: string) => boolean, saveNote?: string, signInUrl?: string,
+   *          notices?: () => Node[]}} opts
+   *   `saveNote` says where progress is kept; `notices` are extra drawer notices (the app adds
+   *   "Update ready"); `signInUrl` is where the "Sign in again" link goes.
    */
   constructor(root, lesson, opts) {
     this.root = root;
@@ -72,6 +75,9 @@ export class Player {
     this.widgetBase = opts.widgetBase;
     this.onHome = opts.onHome ?? (() => {});
     this.confirm = opts.confirm ?? ((m) => window.confirm(m));
+    this.saveNote = opts.saveNote ?? 'Your place is saved in this browser.';
+    this.signInUrl = opts.signInUrl ?? './';
+    this.extraNotices = opts.notices ?? (() => []);
     const { cards, chapters, quizCards } = publishedCards(lesson);
     this.cards = cards;
     this.chapters = chapters;
@@ -329,14 +335,31 @@ export class Player {
     this.drawerEl.replaceChildren(h('div', { class: 'in', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Contents' },
       h('h2', { text: 'Contents' }),
       toc,
-      h('p', { class: 'tagline', text: 'Your place is saved in this browser. Reset clears answers so you can redo them. Arrow keys work too: → next, ← back.' }),
+      ...this.#notices(),
+      h('p', { class: 'tagline', text: `${this.saveNote} Reset clears answers so you can redo them. Arrow keys work too: → next, ← back.` }),
       h('button', { id: 'resetLesson', onclick: () => this.resetLesson() }, 'Reset lesson'),
       h('button', { id: 'homeBtn', onclick: () => this.onHome() }, 'All lessons')));
   }
 
+  /** Things the learner should know, shown in the drawer only (never on the card screen). */
+  #notices() {
+    const out = [];
+    const problem = this.store.problem;
+    if (problem === 'offline') {
+      out.push(h('p', { class: 'notice', role: 'status', 'data-notice': 'offline',
+        text: 'Cannot reach the cardinal server. Your latest answers are kept here and will be saved when it is back.' }));
+    } else if (problem === 'signin') {
+      out.push(h('p', { class: 'notice', role: 'status', 'data-notice': 'signin' },
+        'Your sign-in has expired, so your latest answers are not saved yet. ',
+        h('a', { href: this.signInUrl, text: 'Sign in again' })));
+    }
+    out.push(...this.extraNotices());
+    return out;
+  }
+
   resetChapter(chapter) {
     if (!this.confirm(`Reset “${chapter.title}”? Your answers in this chapter will be cleared.`)) return;
-    this.store.resetCards(chapter.indices.map((i) => this.cards[i].card.id));
+    this.store.resetChapter(chapter.id, chapter.indices.map((i) => this.cards[i].card.id));
     this.closeDrawer();
     this.show(chapter.indices[0]);
   }

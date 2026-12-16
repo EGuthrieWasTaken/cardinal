@@ -102,3 +102,10 @@ pre.printout,.body pre{background:var(--panel);border-radius:14px;padding:12px 1
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media (max-width:420px){.top .row{gap:8px}.res b{font-size:24px}}
+
+/* notices: shown on the lesson home and in the Contents drawer, never on a card */
+.notice{border:1.5px solid var(--amber);border-radius:14px;padding:10px 14px;margin:12px 0;font-size:15px}
+.notice p{margin:0 0 8px}
+.notice .row{display:flex;gap:8px;flex-wrap:wrap}
+.drawer .notice{font-size:14px;margin:10px 0}
+a.button{display:inline-block;padding:10px 18px;border-radius:12px;border:1.5px solid var(--line);color:var(--ink);font-weight:700;text-decoration:none}
