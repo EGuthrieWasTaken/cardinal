@@ -2,16 +2,16 @@
 
 ## 1. Service skeleton
 
-- [ ] 1.1 Add the FastAPI app, settings (port, data directory, access mode) and the `cardinal serve` command; verify `cardinal serve` answers on loopback and prints its address
-- [ ] 1.2 Add SQLite with WAL, numbered migrations and the courses, lessons, chapters, cards and attempts tables; verify migrations apply to an empty data directory and are idempotent on restart
-- [ ] 1.3 Add `cardinal import <path>` loading M0 lesson JSON into the database; verify that importing the four finals lessons and exporting them again is byte-identical to the input
-- [ ] 1.4 Add `/healthz`; verify it answers 200 with status and version and reveals no content
+- [x] 1.1 Add the FastAPI app, settings (port, data directory, access mode) and the `cardinal serve` command; verify `cardinal serve` answers on loopback and prints its address
+- [x] 1.2 Add SQLite with WAL, numbered migrations and the courses, lessons, chapters, cards and attempts tables; verify migrations apply to an empty data directory and are idempotent on restart
+- [x] 1.3 Add `cardinal import <path>` loading M0 lesson JSON into the database; verify that importing the four finals lessons and exporting them again is byte-identical to the input
+- [x] 1.4 Add `/healthz`; verify it answers 200 with status and version and reveals no content
 
 ## 2. Access modes
 
-- [ ] 2.1 Refuse non-loopback binding without an access mode; verify with a startup test
-- [ ] 2.2 Implement token mode with bearer headers and the `/pair` cookie flow; verify requests with no token, a wrong token and a rotated token get 401
-- [ ] 2.3 Implement trusted-proxy mode verifying access assertions against configured keys; verify with signed test assertions that valid ones pass and expired or wrong-audience ones get 401
+- [x] 2.1 Refuse non-loopback binding without an access mode; verify with a startup test
+- [x] 2.2 Implement token mode with bearer headers and the `/pair` cookie flow; verify requests with no token, a wrong token and a rotated token get 401
+- [x] 2.3 Implement trusted-proxy mode verifying access assertions against configured keys; verify with signed test assertions that valid ones pass and expired or wrong-audience ones get 401
 - [ ] 2.4 Document all three modes in `docs/deploy.md`; verify each documented configuration starts as described
 
 ## 3. Progress on the server
