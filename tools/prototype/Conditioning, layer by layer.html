@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conditioning, layer by layer</title>
+<meta name="claude:search" content="A step-by-step probability lesson on conditional expectation, one card at a time: read nested symbols like E[Var(X|Y)] from the inside out, drag group means and spreads to see the tower property and the within and between parts of total variance, build E[XY] by pulling out what is known, and practice two-layer problems, ending with a scored quiz. Brilliant or Duolingo style cards with colored groups of dots.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#5a6270,#9aa4b2);--line:light-dark(#e2e5ea,#2a313b);--panel:light-dark(#f3f5f8,#161b22);--blue:light-dark(#0a5cff,#4d8bff);--bluep:light-dark(#c9dbff,#1d3566);--red:light-dark(#e6261f,#ff5a52);--amber:#ffb400;--green:light-dark(#00a05a,#2bd17f);--greenp:light-dark(#d4f3e2,#123d29);--redp:light-dark(#ffe1df,#4a1714)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+input[type=range]{display:block;width:100%;accent-color:var(--blue);min-height:34px}
+input[type=text]{min-height:48px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);width:100%;font-size:18px}
+svg{display:block;width:100%;touch-action:none;user-select:none}
+svg text{font:13px Figtree,system-ui,sans-serif;fill:var(--mute)}
+.ax{stroke:var(--line)}.grid{stroke:var(--line);stroke-dasharray:2 4}
+.bar{fill:var(--blue)}.barp{fill:var(--bluep)}.area{fill:var(--blue);opacity:.85}.areap{fill:var(--bluep)}.curve{fill:none;stroke:var(--blue);stroke-width:2.5}
+.cdf{fill:none;stroke:var(--red);stroke-width:2.5}.cdfdot{fill:var(--red)}.cdfopen{fill:var(--bg);stroke:var(--red);stroke-width:2}
+.mean{fill:var(--amber);stroke:var(--ink);stroke-width:1}.sd{stroke:var(--green);stroke-width:4;stroke-linecap:round}
+.lens{fill:var(--green);opacity:.8}.cur{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3}.gd{stroke:var(--red);stroke-width:1.2;stroke-dasharray:3 3}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(4vw,16px)}
+.top .row{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.top .ch{font-weight:700;font-size:15px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .n{font-size:14px;color:var(--mute);white-space:nowrap}
+.top button{min-height:38px;padding:0 12px;font-size:14px}
+.prog{max-width:760px;margin:8px auto 0;height:8px;border-radius:4px;background:var(--panel);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--blue);width:0;transition:width .25s}
+</style>
+<div class="top">
+<div class="row"><button id="menuBtn" aria-label="contents">☰ Contents</button><span class="ch" id="chap"></span><span class="n" id="cnt"></span></div>
+<div class="prog"><i id="bar"></i></div>
+</div>
+
+<style>
+main{flex:1;padding:22px max(4vw,16px) 120px}
+.card{max-width:760px;margin:0 auto}
+.kind{font-size:14px;font-weight:700;color:var(--blue);margin-bottom:4px}
+.kind.poke{color:#b57f00}.kind.q{color:var(--green)}.kind.quiz{color:var(--red)}
+h1{font-size:clamp(28px,4.5vw,40px);line-height:1.08;margin:0 0 12px;font-weight:800}
+.body p{margin:0 0 12px;max-width:65ch}
+.body ul{margin:0 0 12px;padding-left:20px}.body li{margin:4px 0}
+.eg{background:var(--panel);border-radius:14px;padding:12px 16px;margin:12px 0}
+.fml{background:var(--panel);border-radius:14px;padding:12px 16px;margin:12px 0;overflow-x:auto;font-size:16px}
+.tagline{font-size:14px;color:var(--mute)}
+.goal{display:flex;gap:10px;align-items:flex-start;border:2px dashed var(--amber);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-weight:600}
+.goal.hit{border-style:solid;border-color:var(--green);background:var(--greenp)}
+.goal b{flex:none}
+.after{margin:10px 0 0;padding:10px 14px;border-radius:14px;background:var(--greenp)}
+.sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 16px;margin:6px 0}
+.sl label{font-weight:700}.sl label span{color:var(--blue);margin-left:6px}
+.read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--mute);margin:6px 0}
+.read b{color:var(--ink);font-size:17px}
+.pt{font-size:14px;font-weight:700;margin:8px 0 0;color:var(--mute)}
+.opts{display:grid;gap:8px;margin:12px 0}
+.opts button{text-align:left;font-weight:600;padding:12px 16px;height:auto;line-height:1.4}
+.opts button.right{border-color:var(--green);background:var(--greenp)}
+.opts button.wrong{border-color:var(--red);background:var(--redp)}
+.fb{margin-top:12px;padding:12px 16px;border-radius:14px}
+.fb.ok{background:var(--greenp)}.fb.no{background:var(--redp)}
+.fb b{display:block;margin-bottom:2px}
+.numrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px;max-width:420px}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.res div{background:var(--panel);border-radius:14px;padding:12px}.res b{display:block;font-size:30px;line-height:1.1}.res span{font-size:14px;color:var(--mute)}
+.miss{border-top:1px solid var(--line);padding:12px 0}
+</style>
+<main><div class="card" id="card"></div></main>
+
+<style>
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom,0px));z-index:5}
+.foot .row{max-width:760px;margin:0 auto;display:flex;gap:10px}
+#next{flex:1;background:var(--blue);border-color:var(--blue);color:#fff;font-size:18px;min-height:52px}
+#next:disabled{background:var(--panel);border-color:var(--line);color:var(--mute);cursor:default}
+#back{min-height:52px}
+.drawer{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.35);display:flex;justify-content:flex-start}
+.drawer .in{background:var(--bg);width:min(360px,88vw);height:100%;overflow:auto;padding:18px}
+.drawer h2{font-size:22px;margin:0 0 10px}
+.drawer button{display:block;width:100%;text-align:left;margin:6px 0;font-weight:600}
+.drawer button small{display:block;color:var(--mute);font-weight:500}
+.drawer .tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}.drawer .tr .rs{width:auto;margin:6px 0;font-size:14px;padding:0 12px;white-space:nowrap}.drawer .tr .rs:disabled{opacity:.4;cursor:default}
+</style>
+<div class="foot"><div class="row"><button id="back" aria-label="back">←</button><button id="next">Continue</button></div></div>
+<div class="drawer" id="drawer" hidden><div class="in"><h2>Contents</h2><div id="toc"></div><p class="tagline" style="margin-top:16px">Your place is saved in this browser. ↺ Reset clears one chapter's answers so you can redo it. Arrow keys work too: → continue, ← back.</p><button id="reset">Start over</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);const R=String.raw;
+const tex=el=>{try{renderMathInElement(el,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}],throwOnError:false})}catch(e){}};
+const fmt=(v,d=4)=>{if(!isFinite(v))return '—';const a=Math.abs(v);if(a!==0&&(a<1e-4||a>=1e5))return v.toExponential(2);return (+v.toFixed(d)).toString()};
+const range=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i);return r};
+/* ---------- special functions ---------- */
+const LC=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+const lg=x=>{if(x<0.5)return Math.log(Math.PI/Math.abs(Math.sin(Math.PI*x)))-lg(1-x);x-=1;let a=LC[0];const t=x+7.5;for(let i=1;i<9;i++)a+=LC[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)};
+const lC=(n,k)=>lg(n+1)-lg(k+1)-lg(n-k+1);
+const erf=x=>{const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x))};
+const Phi=z=>0.5*(1+erf(z/Math.SQRT2));
+const T=1e-300;
+const gammp=(a,x)=>{if(x<=0)return 0;const ln=-x+a*Math.log(x)-lg(a);if(x<a+1){let ap=a,s=1/a,d=s;for(let n=0;n<600;n++){ap++;d*=x/ap;s+=d;if(Math.abs(d)<Math.abs(s)*1e-13)break}return s*Math.exp(ln)}let b=x+1-a,c=1/T,d=1/b,h=d;for(let i=1;i<600;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<T)d=T;c=b+an/c;if(Math.abs(c)<T)c=T;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-13)break}return 1-Math.exp(ln)*h};
+const bcf=(a,b,x)=>{const qab=a+b,qap=a+1,qam=a-1;let c=1,d=1-qab*x/qap;if(Math.abs(d)<T)d=T;d=1/d;let h=d;for(let m=1;m<=400;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<T)d=T;c=1+aa/c;if(Math.abs(c)<T)c=T;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<T)d=T;c=1+aa/c;if(Math.abs(c)<T)c=T;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-13)break}return h};
+const ibeta=(a,b,x)=>{if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lg(a+b)-lg(a)-lg(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*bcf(a,b,x)/a:1-bt*bcf(b,a,1-x)/b};
+
+/* ---------- distributions ---------- */
+// P: [label, key, min, max, step, init]
+const DIST={
+bern:{n:'Bernoulli(p)',d:1,P:[['p','p',.05,.95,.01,.3]],sup:q=>[0,1],f:(x,q)=>x===1?q.p:1-q.p,m:q=>q.p,v:q=>q.p*(1-q.p),
+ tx:R`p(1)=p,\ p(0)=1-p.\ \ E[X]=p,\ \mathrm{Var}(X)=p(1-p).\ \text{Not on the sheet.}`},
+bin:{n:'Binomial(n, p)',d:1,P:[['n','n',1,60,1,12],['p','p',.02,.98,.01,.35]],sup:q=>range(0,q.n),f:(x,q)=>Math.exp(lC(q.n,x)+x*Math.log(q.p)+(q.n-x)*Math.log(1-q.p)),m:q=>q.n*q.p,v:q=>q.n*q.p*(1-q.p),
+ tx:R`p(i)=\binom{n}{i}p^i(1-p)^{n-i},\ i=0,\dots,n.\ \ E[X]=np,\ \mathrm{Var}(X)=np(1-p).\ \text{Sheet T7.1.}`},
+pois:{n:'Poisson(λ)',d:1,P:[['λ','l',.2,20,.1,3]],sup:q=>range(0,Math.ceil(q.l+6*Math.sqrt(q.l)+4)),f:(x,q)=>Math.exp(-q.l+x*Math.log(q.l)-lg(x+1)),m:q=>q.l,v:q=>q.l,
+ tx:R`p(i)=e^{-\lambda}\frac{\lambda^i}{i!},\ i=0,1,\dots\ \ E[X]=\mathrm{Var}(X)=\lambda.\ \text{Sheet T7.1.}`},
+geom:{n:'Geometric(p)',d:1,P:[['p','p',.05,.95,.01,.3]],sup:q=>range(1,Math.min(200,Math.ceil(Math.log(1e-7)/Math.log(1-q.p))+1)),f:(x,q)=>Math.pow(1-q.p,x-1)*q.p,m:q=>1/q.p,v:q=>(1-q.p)/q.p**2,
+ tx:R`P(X=n)=(1-p)^{n-1}p,\ n=1,2,\dots\ \text{(trials until first success)}.\ \ E[X]=\tfrac1p,\ \mathrm{Var}(X)=\tfrac{1-p}{p^2}.`},
+nbin:{n:'Negative binomial(r, p)',d:1,P:[['r','r',1,10,1,3],['p','p',.1,.95,.01,.4]],sup:q=>range(q.r,Math.ceil(q.r/q.p+11*Math.sqrt(q.r*(1-q.p))/q.p+12)),f:(x,q)=>Math.exp(lC(x-1,q.r-1)+q.r*Math.log(q.p)+(x-q.r)*Math.log(1-q.p)),m:q=>q.r/q.p,v:q=>q.r*(1-q.p)/q.p**2,
+ tx:R`P(X=n)=\binom{n-1}{r-1}p^r(1-p)^{n-r},\ n\ge r\ \text{(trials until the }r\text{th success)}.\ \ E[X]=\tfrac rp,\ \mathrm{Var}(X)=\tfrac{r(1-p)}{p^2}.`},
+hyp:{n:'Hypergeometric(n, N, m)',d:1,P:[['N (balls)','N',4,60,1,20],['m (white)','m',1,60,1,8],['n (drawn)','n',1,60,1,6]],
+ fix:q=>{q.m=Math.min(q.m,q.N);q.n=Math.min(q.n,q.N)},
+ sup:q=>range(Math.max(0,q.n-(q.N-q.m)),Math.min(q.n,q.m)),f:(i,q)=>Math.exp(lC(q.m,i)+lC(q.N-q.m,q.n-i)-lC(q.N,q.n)),m:q=>q.n*q.m/q.N,v:q=>q.N>1?q.n*(q.m/q.N)*(1-q.m/q.N)*(q.N-q.n)/(q.N-1):0,
+ tx:R`P(X=i)=\frac{\binom{m}{i}\binom{N-m}{n-i}}{\binom{N}{n}}.\ \ E[X]=\tfrac{nm}{N},\ \mathrm{Var}(X)=n\tfrac mN\big(1-\tfrac mN\big)\tfrac{N-n}{N-1}.\ \text{Not on the sheet.}`},
+unif:{n:'Uniform(α, β)',d:0,P:[['α','a',-5,4,.1,0],['β','b',-4,6,.1,2]],fix:q=>{if(q.b<q.a+.2)q.b=+(q.a+.2).toFixed(1)},
+ dom:q=>{const w=q.b-q.a;return[q.a-.3*w,q.b+.3*w]},f:(x,q)=>x>=q.a&&x<=q.b?1/(q.b-q.a):0,F:(x,q)=>Math.min(1,Math.max(0,(x-q.a)/(q.b-q.a))),m:q=>(q.a+q.b)/2,v:q=>(q.b-q.a)**2/12,
+ tx:R`f(x)=\frac{1}{\beta-\alpha},\ \alpha\lt x\lt\beta.\ \ E[X]=\tfrac{\alpha+\beta}2,\ \mathrm{Var}(X)=\tfrac{(\beta-\alpha)^2}{12}.\ \text{Sheet T7.2.}`},
+norm:{n:'Normal(μ, σ²)',d:0,P:[['μ','mu',-5,5,.1,0],['σ','s',.2,4,.05,1]],dom:q=>[q.mu-4*q.s,q.mu+4*q.s],f:(x,q)=>Math.exp(-((x-q.mu)**2)/(2*q.s*q.s))/(q.s*Math.sqrt(2*Math.PI)),F:(x,q)=>Phi((x-q.mu)/q.s),m:q=>q.mu,v:q=>q.s*q.s,
+ tx:R`f(x)=\frac{1}{\sqrt{2\pi}\sigma}e^{-(x-\mu)^2/2\sigma^2}.\ \ F(x)=\Phi\!\big(\tfrac{x-\mu}{\sigma}\big),\ \Phi(-x)=1-\Phi(x).`},
+expo:{n:'Exponential(λ)',d:0,P:[['λ','l',.1,5,.05,1.5]],dom:q=>{const r=6.9/q.l;return[-.06*r,r]},f:(x,q)=>x<0?0:q.l*Math.exp(-q.l*x),F:(x,q)=>x<0?0:1-Math.exp(-q.l*x),m:q=>1/q.l,v:q=>1/q.l**2,
+ tx:R`f(x)=\lambda e^{-\lambda x},\ x\ge0;\ \ F(x)=1-e^{-\lambda x}.\ \ E[X]=\tfrac1\lambda,\ \mathrm{Var}(X)=\tfrac1{\lambda^2}.\ \text{Memoryless.}`},
+gam:{n:'Gamma(α, λ)',d:0,P:[['α','a',.5,12,.1,2.5],['λ','l',.2,5,.05,1]],dom:q=>[0,(q.a+6*Math.sqrt(q.a)+2)/q.l],f:(x,q)=>x<=0?0:Math.exp(Math.log(q.l)-q.l*x+(q.a-1)*Math.log(q.l*x)-lg(q.a)),F:(x,q)=>gammp(q.a,q.l*Math.max(0,x)),m:q=>q.a/q.l,v:q=>q.a/q.l**2,
+ tx:R`f(x)=\frac{\lambda e^{-\lambda x}(\lambda x)^{\alpha-1}}{\Gamma(\alpha)},\ x\ge0.\ \ E[X]=\tfrac\alpha\lambda,\ \mathrm{Var}(X)=\tfrac{\alpha}{\lambda^2}.\ \text{Sheet T7.2 (as } (s,\lambda)).`},
+beta:{n:'Beta(a, b)',d:0,P:[['a','a',.5,8,.1,2],['b','b',.5,8,.1,5]],dom:q=>[-.05,1.05],f:(x,q)=>x<=0||x>=1?0:Math.exp((q.a-1)*Math.log(x)+(q.b-1)*Math.log(1-x)+lg(q.a+q.b)-lg(q.a)-lg(q.b)),F:(x,q)=>ibeta(q.a,q.b,x),m:q=>q.a/(q.a+q.b),v:q=>q.a*q.b/((q.a+q.b)**2*(q.a+q.b+1)),
+ tx:R`f(x)=\frac{x^{a-1}(1-x)^{b-1}}{B(a,b)},\ 0\lt x<1,\ B(a,b)=\tfrac{\Gamma(a)\Gamma(b)}{\Gamma(a+b)}.\ \ E[X]=\tfrac{a}{a+b}.\ \text{Not on the sheet.}`}
+};
+const ABOUT={
+bern:['X = 1 if a single yes/no trial succeeds, 0 if it fails.',[['p','the probability that the one trial is a success']],'One free throw by a 70% shooter: X = 1 if it goes in, so p = 0.7. Every Binomial is a sum of n independent Bernoullis.'],
+bin:['X = the number of successes in n independent trials that all have the same success probability.',[['n','the number of trials'],['p','the success probability on each trial']],'Guessing on 12 four-option multiple-choice questions: the number right is Bin(12, 0.25). Slide example: 2 of 5 children showing a dominant gene from Aa × Aa parents is Bin(5, ¾).'],
+pois:['X = the number of events in a fixed stretch of time or space, when events happen independently at a steady average rate.',[['λ','the average number of events in that stretch (it is also the variance)']],'Typos per page, calls per hour. Slide example: earthquakes are Poisson(3t) in t weeks. It also approximates Bin(n, p) when n is large and p small, with λ = np.'],
+geom:['X = the number of trials up to and including the first success.',[['p','the success probability on each trial']],'Rolling a die until the first 6: p = 1/6, so you wait E[X] = 6 rolls on average. Ross counts the success itself, so X starts at 1.'],
+nbin:['X = the number of trials up to and including the r-th success.',[['r','how many successes you are waiting for'],['p','the success probability on each trial']],'At-bats until a .300 hitter gets 3 hits: r = 3, p = 0.3. With r = 1 it is the geometric, and it is a sum of r independent geometrics.'],
+hyp:['X = the number of "special" items in a sample of n drawn without replacement from a population of N, of which m are special.',[['N','the population size'],['m','how many in the population are special (white balls, defectives)'],['n','the sample size']],'Hearts in a 5-card hand: N = 52, m = 13, n = 5. It is like a binomial with p = m/N, but drawing without replacement shrinks the variance by the factor (N − n)/(N − 1).'],
+unif:['X is equally likely to land anywhere between α and β: the density is flat.',[['α','the lower end'],['β','the upper end']],'A bus comes at a completely random moment in the next 10 minutes: U(0, 10). Slide example: breaking a stick at a uniform point on [0, 1].'],
+norm:['The bell curve. It shows up for sums and averages of many small independent effects (that is the central limit theorem, or CLT).',[['μ','the center: the mean, median and mode'],['σ','the spread: the standard deviation (σ² is the variance)'],['Φ','not a parameter: the standard normal CDF, Φ(z) = P(Z ≤ z) for Z ~ N(0, 1), the area to the left of z under the bell curve. It has no closed form, so you look it up in a table. Standardize with z = (x − μ)/σ, and use Φ(−z) = 1 − Φ(z). Key values: Φ(1) = 0.8413, Φ(1.645) = 0.95, Φ(1.96) = 0.975, Φ(2) = 0.9772.']],'Measurement error and heights. It approximates Bin(n, p) for large n with μ = np and σ² = np(1 − p) (DeMoivre–Laplace).'],
+expo:['X = the waiting time until the first event, when events arrive at a constant rate (a Poisson process).',[['λ','the rate: the average number of events per unit time, so the mean wait is 1/λ']],'Slide example: earthquakes at 3 per week means the wait for the next one is Exp(3), with a mean of ⅓ week. It is memoryless: having already waited doesn\'t shorten the remaining wait.'],
+gam:['X = the waiting time until the α-th event in a Poisson process (for whole-number α); equivalently, a sum of α independent Exp(λ) waits.',[['α','the shape: how many events you wait for (any α > 0 is allowed)'],['λ','the rate of events per unit time']],'Slide example: 100 light bulbs, each lasting Exp(mean 5), used one after another, have a total lifetime of Gamma(100, 1/5). With α = 1 it is the exponential.'],
+beta:['X is a proportion or probability between 0 and 1. It is very flexible in shape.',[['a','the shape: think of it as "successes + 1"'],['b','the shape: think of it as "failures + 1"; the mean is a/(a + b)']],'Slide example (§6): an unknown success rate starts out U(0, 1). After n successes in n + m trials, it is Beta(n + 1, m + 1). Beta(1, 1) is U(0, 1).']};
+const discF=(x,q,D)=>{let s=0;for(const k of D.sup(q)){if(k<=x+1e-9)s+=D.f(k,q);else break}return Math.min(1,s)};
+const Fv=(D,q,x)=>D.d?discF(x,q,D):D.F(x,q);
+const ticks=(lo,hi,n=6)=>{const span=hi-lo,st=Math.pow(10,Math.floor(Math.log10(span/n)));const err=n/span*st;const m=err<=.15?10:err<=.35?5:err<=.75?2:1;const s=st*m;const r=[];for(let v=Math.ceil(lo/s)*s;v<=hi+1e-9;v+=s)r.push(+v.toFixed(10));return r};
+const L=40,Rm=14;
+const parse=s=>{s=String(s).trim().replace(/,/g,'');if(s.includes('/')){const[a,b]=s.split('/').map(Number);return a/b}return Number(s)};
+
+
+/* ================= widgets: Part 3 ================= */
+const ZQ=[-1.73,-1.28,-1.0,-.76,-.55,-.36,-.18,0,.18,.36,.55,.76,1.0,1.28,1.73];
+const GC=['var(--blue)','var(--red)','#0a9b6a'];
+function mountGroups(el,cfg,onC){
+ const S={w:[1/3,1/3,1/3],m:[...(cfg.m||[6,10,16])],s:[...(cfg.s||[1.5,2,1])]};if(cfg.w3!=null){S.w=[(1-cfg.w3)/2,(1-cfg.w3)/2,cfg.w3]}
+ const ctl=cfg.controls||[];let h='<div class="sl">';
+ if(ctl.includes('means'))h+=[0,1,2].map(k=>`<label>group ${k+1} mean<span id="mv${k}"></span><input type="range" data-t="m" data-k="${k}" min="0" max="20" step="0.5" value="${S.m[k]}"></label>`).join('');
+ if(ctl.includes('spreads'))h+=[0,1,2].map(k=>`<label>group ${k+1} spread (SD)<span id="sv${k}"></span><input type="range" data-t="s" data-k="${k}" min="0" max="4" step="0.25" value="${S.s[k]}"></label>`).join('');
+ if(ctl.includes('w3'))h+=`<label>P(group 3)<span id="wv"></span><input type="range" data-t="w3" min="0.05" max="0.9" step="0.05" value="${S.w[2]}"></label>`;
+ h+='</div><div class="pt">X values in each group (column width = P(Y = group))</div><svg id="gs" height="250"></svg><div id="gt" style="overflow-x:auto"></div><div id="gb"></div>';
+ el.innerHTML=h;
+ const draw=()=>{const{w,m,s}=S,mu=w.reduce((a,v,k)=>a+v*m[k],0),EV=w.reduce((a,v,k)=>a+v*s[k]**2,0),VE=w.reduce((a,v,k)=>a+v*(m[k]-mu)**2,0);Object.assign(S,{mu,EV,VE});
+  const sv=el.querySelector('#gs'),W=sv.clientWidth||360,Y=y=>225-y/24*215,inner=W-L-Rm;let x0=L,s2=[0,5,10,15,20].map(t=>`<line class="grid" x1="${L}" x2="${W-Rm}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`).join('');
+  w.forEach((wk,k)=>{const cw=inner*wk,cx=x0+cw/2;s2+=`<rect x="${x0+2}" y="${Y(Math.min(24,m[k]+s[k]))}" width="${Math.max(2,cw-4)}" height="${Math.max(1,Y(Math.max(0,m[k]-s[k]))-Y(Math.min(24,m[k]+s[k])))}" style="fill:${GC[k]};opacity:.12"/>`;
+   ZQ.forEach((z,i)=>{const jx=x0+cw*(.15+.7*((i*7)%15)/14);s2+=`<circle cx="${jx}" cy="${Y(Math.max(0,Math.min(24,m[k]+z*s[k])))}" r="3.2" style="fill:${GC[k]};opacity:.75"/>`});
+   s2+=`<line x1="${x0+4}" x2="${x0+cw-4}" y1="${Y(m[k])}" y2="${Y(m[k])}" style="stroke:var(--amber);stroke-width:4"/><text x="${cx}" y="243" text-anchor="middle" style="fill:${GC[k]};font-weight:700">Y = ${k+1}</text>`;
+   if(k<2)s2+=`<line x1="${x0+cw}" x2="${x0+cw}" y1="8" y2="225" style="stroke:var(--line)"/>`;x0+=cw});
+  s2+=`<line x1="${L}" x2="${W-Rm}" y1="${Y(mu)}" y2="${Y(mu)}" style="stroke:var(--ink);stroke-width:1.5;stroke-dasharray:6 4"/><text x="${W-Rm}" y="${Y(mu)-5}" text-anchor="end" style="fill:var(--ink)">E[X] = ${fmt(mu,2)}</text>`;
+  sv.innerHTML=s2+`<line class="ax" x1="${L}" x2="${W-Rm}" y1="225" y2="225"/>`;
+  el.querySelector('#gt').innerHTML=`<table style="border-collapse:collapse;width:100%;font-size:14px;text-align:center;margin-top:6px"><tr><th style="text-align:left;padding:4px">Y</th><th>P(Y = y)</th><th>E[X | Y = y] <span style="color:#b57f00">(amber)</span></th><th>Var(X | Y = y)</th></tr>${[0,1,2].map(k=>`<tr style="border-top:1px solid var(--line)"><td style="text-align:left;padding:4px;color:${GC[k]};font-weight:700">${k+1}</td><td>${fmt(w[k],3)}</td><td>${fmt(m[k],2)}</td><td>${fmt(s[k]**2,3)}</td></tr>`).join('')}</table>`;
+  const mx=Math.max(EV+VE,.01),bar=(lab,v,c)=>`<div style="display:grid;grid-template-columns:150px minmax(0,1fr) 54px;gap:8px;align-items:center;font-size:14px;margin:5px 0"><span>${lab}</span><i style="display:block;height:14px;border-radius:4px;width:${v/mx*100}%;background:${c}"></i><b>${fmt(v,2)}</b></div>`;
+  el.querySelector('#gb').innerHTML=`<div style="margin-top:8px">`+bar('within: E[Var(X | Y)]',EV,'var(--blue)')+bar('between: Var(E[X | Y])',VE,'var(--amber)')+bar('total: Var(X)',EV+VE,'var(--ink)')+`</div>`;
+  [0,1,2].forEach(k=>{const a=el.querySelector('#mv'+k),b=el.querySelector('#sv'+k);if(a)a.textContent=m[k];if(b)b.textContent=s[k]});const wv=el.querySelector('#wv');if(wv)wv.textContent=fmt(w[2],2);onC&&onC(S)};
+ el.querySelectorAll('input[type=range]').forEach(i=>i.addEventListener('input',e=>{const t=e.target.dataset.t,v=+e.target.value;if(t==='m')S.m[+e.target.dataset.k]=v;else if(t==='s')S.s[+e.target.dataset.k]=v;else{S.w=[(1-v)/2,(1-v)/2,v]}draw()}));
+ S.redraw=draw;draw();return S}
+
+/* pull out the known: E[XY] = E[Y E[X|Y]] */
+function mountPull(el,onC){const S={stage:1,y:1.2,moved:false,seen:{}};const g=y=>3*y,h=y=>3*y*y;
+ el.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${['1 · Use what\'s given','2 · Freeze Y = y','3 · Average over Y'].map((t,i)=>`<button data-s="${i+1}">${t}</button>`).join('')}</div><div class="sl" id="pyw"><label>y<span id="pyv"></span><input type="range" id="py" min="0.05" max="2" step="0.05" value="1.2"></label></div><svg id="ps" height="230"></svg><div class="eg" id="pcap" style="font-size:16px"></div>`;
+ const draw=()=>{S.seen[S.stage]=true;el.querySelectorAll('[data-s]').forEach(b=>b.style.cssText=+b.dataset.s===S.stage?'background:var(--ink);color:var(--bg);border-color:var(--ink)':'');
+  el.querySelector('#pyw').hidden=S.stage===3;el.querySelector('#pyv').textContent=S.y;
+  const sv=el.querySelector('#ps'),W=sv.clientWidth||360,X=y=>L+y/2*(W-L-Rm),Y=v=>200-v/12.5*190;let s=[0,4,8,12].map(t=>`<line class="grid" x1="${L}" x2="${W-Rm}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`).join('');
+  const path=(f)=>{let d='';for(let k=0;k<=80;k++){const y=2*k/80;d+=(k?'L':'M')+X(y)+','+Y(f(y))}return d};
+  if(S.stage===3){let a=`M${X(0)},200`;for(let k=0;k<=80;k++){const y=2*k/80;a+=`L${X(y)},${Y(h(y)/2)}`}s+=`<path d="${a}L${X(2)},200Z" style="fill:var(--blue);opacity:.25"/><path d="${path(y=>h(y)/2)}" style="fill:none;stroke:var(--blue);stroke-width:2;stroke-dasharray:6 4"/>`}
+  s+=`<path d="${path(g)}" style="fill:none;stroke:var(--amber);stroke-width:3"/><text x="${X(2)-4}" y="${Y(6)-6}" text-anchor="end" style="fill:#b57f00;font-weight:700">E[X | Y=y] = 3y</text>`;
+  if(S.stage>=2)s+=`<path d="${path(h)}" style="fill:none;stroke:var(--blue);stroke-width:3"/><text x="${X(1.75)}" y="${Y(h(1.75))-8}" text-anchor="end" style="fill:var(--blue);font-weight:700">E[XY | Y=y] = y·3y</text>`;
+  if(S.stage<3){s+=`<line class="cur" x1="${X(S.y)}" x2="${X(S.y)}" y1="8" y2="200"/><circle cx="${X(S.y)}" cy="${Y(g(S.y))}" r="6" style="fill:var(--amber);stroke:var(--ink)"/>`;if(S.stage===2)s+=`<circle cx="${X(S.y)}" cy="${Y(h(S.y))}" r="6" style="fill:var(--blue)"/>`}
+  s+=`<line class="ax" x1="${L}" x2="${W-Rm}" y1="200" y2="200"/>`+[0,.5,1,1.5,2].map(t=>`<text x="${X(t)}" y="216" text-anchor="middle">${t}</text>`).join('')+`<text x="${W-Rm}" y="229" text-anchor="end">y  (Y ~ U(0, 2), density ½)</text>`;sv.innerHTML=s;
+  const cap=el.querySelector('#pcap'),y=S.y;
+  cap.innerHTML=S.stage===1?R`<b>What the problem gives you:</b> the group average \(E[X\mid Y=y]=3y\), the amber line. <b>What it asks:</b> \(E[XY]\). There's no joint density, so you can't integrate \(xy\,f(x,y)\). You need a way to turn "E[XY]" into something built from the amber line.`
+   :S.stage===2?R`<b>Freeze Y at y = ${y}.</b> Inside that group, Y isn't random any more: it's the number ${y}. So the average of XY in that group is ${y} × (average of X in that group) \(= ${y}\times3(${y}) = ${fmt(h(y),3)}\), the blue point. Slide y: the blue curve \(y\cdot3y=3y^2\) is the amber line multiplied by y. That's \(E[XY\mid Y=y]=y\cdot E[X\mid Y=y]\), and it uses only the given formula.`
+   :R`<b>Average the blue curve over Y</b> (the tower property). Weight it by Y's density ½: the shaded area is \(\int_0^2 3y^2\cdot\tfrac12\,dy=4\). In symbols, \(E[XY]=E\big[Y\cdot E[X\mid Y]\big]=E[3Y^2]=3E[Y^2]=3\cdot\tfrac43=4\).`;
+  tex(cap);onC&&onC(S)};
+ el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.stage=+b.dataset.s;draw()});el.querySelector('#py').oninput=e=>{S.y=+e.target.value;if(S.stage===2)S.moved=true;draw()};
+ S.redraw=draw;draw();return S}
+
+/* ================= content: Part 3 ================= */
+const LKEY='p3-lesson-v1',LINKS=`<p style="margin-top:18px"><a href="https://claude.ai/artifact/V2zseKvtTmEHmhVua9rrKF">Part 1</a> &nbsp; <a href="https://claude.ai/artifact/Ag5jQXSrkLMPLz4dyCVFyx">Part 2</a></p>`;
+const C=[];const ch=(name,cards)=>cards.forEach(c=>C.push({ch:name,...c}));
+const TBL=R`<table style="border-collapse:collapse;font-size:15px;text-align:center;margin:8px 0"><tr><th style="padding:4px 10px;text-align:left">sleep</th><th style="padding:4px 10px">P</th><th style="padding:4px 10px">avg coffee</th></tr><tr style="border-top:1px solid var(--line)"><td style="text-align:left;padding:4px 10px">slept badly (Y = 0)</td><td>0.5</td><td>1.2 cups</td></tr><tr style="border-top:1px solid var(--line)"><td style="text-align:left;padding:4px 10px">slept well (Y = 1)</td><td>0.5</td><td>0.5 cups</td></tr></table>`;
+ch('Reading E[X | Y]',[
+ {t:'concept',title:'Read every symbol from the inside out',body:R`<p>Nested symbols like \(E[\mathrm{Var}(X\mid Y)]\) look scary. They're just instructions, and you carry them out from the <b>innermost</b> piece outward.</p><p>The picture for this whole lesson: <b>Y picks a group, and X varies inside that group.</b></p><ul><li>Y = which section of a class you're in, X = your score</li><li>Y = when the train arrives, X = how many passengers board</li><li>Y = how well you slept, X = cups of coffee</li></ul>`},
+ {t:'concept',title:'E[X | Y = y] is just a group average',body:R`<p>\(E[X\mid Y=y]\) means: <b>look only at group y, and average X there.</b> It's an ordinary number.</p>`+TBL+R`<p>So \(E[X\mid Y=0]=1.2\) and \(E[X\mid Y=1]=0.5\).</p>`},
+ {t:'concept',title:'Leave the y blank: E[X | Y] is random',body:R`<p>\(E[X\mid Y]\), with no "= y", means: <b>whichever group you land in, report that group's average.</b></p><p>Since the group is random, so is the report. In the coffee example:</p><p style="text-align:center;font-size:18px">\(E[X\mid Y]=\begin{cases}1.2 & \text{if }Y=0\ (\text{prob }0.5)\\ 0.5 & \text{if }Y=1\ (\text{prob }0.5)\end{cases}\)</p><p>It's a random variable built from Y, so it has its own mean and its own variance. Those are the next two big ideas.</p>`},
+ {t:'q',q:'Which of these is a random variable rather than a fixed number?',opts:[R`\(E[X\mid Y=2]\)`,R`\(E[X\mid Y]\)`,R`\(E[X]\)`],a:1,why:R`\(E[X\mid Y=2]\) is one group's average, a number. \(E[X]\) is the overall average, a number. \(E[X\mid Y]\) depends on which group Y lands in, so it's random.`},
+ {t:'q',num:true,q:R`Coffee example: \(E[X\mid Y]\) is 1.2 or 0.5, each with probability ½. What is the average of this random variable?`,a:.85,why:R`\(0.5(1.2)+0.5(0.5)=0.85\). That's exactly E[X], the overall coffee average. That's the tower property, next.`}]);
+ch('The tower property',[
+ {t:'concept',title:'The average of the group averages',body:R`<p>\(E[X]=E\big[E[X\mid Y]\big]\). Read it inside out:</p><ol><li>Inside: \(E[X\mid Y]\), each group's average.</li><li>Outside: average those group averages, <b>weighted by how likely each group is</b>.</li></ol><p>A class has section A (30 students, average 80) and section B (10 students, average 90). The overall average is \(0.75(80)+0.25(90)=82.5\), not 85, because A is bigger.</p>`},
+ {t:'poke',title:'Weights pull the average',goal:'Raise P(group 3) to 0.6 or more and watch the dashed overall mean move toward group 3\'s amber line.',w:(el,on)=>mountGroups(el,{controls:['w3']},on),check:s=>s.w[2]>=.6-1e-9,after:'E[X] = Σ P(Y = y) · E[X | Y = y]. Each group\'s average counts in proportion to its probability. The column widths show those weights.'},
+ {t:'q',num:true,q:'Machine A makes 70% of the parts, with an average weight of 10 g. Machine B makes 30%, averaging 15 g. Average weight of a random part?',a:11.5,why:R`Tower: \(0.7(10)+0.3(15)=11.5\). Here Y is the machine, and \(E[X\mid Y]\) is 10 or 15.`},
+ {t:'concept',title:'Tower with a continuous Y: three steps',body:R`<ol><li><b>Find the group average as a formula in y:</b> \(E[X\mid Y=y]=\) something with y.</li><li><b>Replace y by Y:</b> now it's a random variable, \(E[X\mid Y]\).</li><li><b>Take its expectation</b> using Y's distribution.</li></ol><p>Train example: given Y = y, N ~ Poisson(λy), so \(E[N\mid Y=y]=\lambda y\), then \(E[N\mid Y]=\lambda Y\), then \(E[N]=\lambda E[Y]=\lambda T/2\).</p>`},
+ {t:'q',num:true,q:'Y ~ Exponential with mean 2. Given Y = y, X ~ Poisson(3y). E[X] = ?',a:6,why:R`Step 1: \(E[X\mid Y=y]=3y\). Step 2: \(E[X\mid Y]=3Y\). Step 3: \(E[X]=3E[Y]=3\cdot2=6\).`},
+ {t:'q',num:true,q:'Practice final 8: Y ~ Exp(1), and given Y = y, X is exponential with mean y. E[X] = ?',a:1,why:R`\(E[X\mid Y]=Y\), so \(E[X]=E[Y]=1\). No need for the marginal of X.`},
+ {t:'concept',title:'Bonus move: pull out what\'s known',body:R`<p>Inside \(E[\,\cdot\mid Y]\), Y is treated as known, a constant, so it slides outside:</p><p style="text-align:center">\(E[XY]=E\big[E[XY\mid Y]\big]=E\big[Y\cdot E[X\mid Y]\big]\)</p><p>Practice final 8: \(E[X\mid Y]=Y\), so \(E[XY]=E[Y\cdot Y]=E[Y^2]=2\), and \(\mathrm{Cov}(X,Y)=2-1\cdot1=1\).</p>`},
+ {t:'concept',title:'Why the bonus move helps',body:R`<p>Problems like this <b>give</b> you \(E[X\mid Y]\) (or the inner distribution, from which you can read it off) and <b>ask</b> for \(E[XY]\) or \(\mathrm{Cov}(X,Y)\).</p><p>The direct route, \(\iint xy\,f(x,y)\), needs the joint density, which you may not have.</p><p>The bonus move is a converter. It rewrites what's <b>asked</b> in terms of what's <b>given</b>:</p><p style="text-align:center">\(\underbrace{E[XY]}_{\text{asked}}=E\big[\,Y\cdot\underbrace{E[X\mid Y]}_{\text{given}}\,\big]\)</p><p>Then plug in the given formula and you're left with a one-variable expectation over Y.</p>`},
+ {t:'poke',title:'Build E[XY] step by step',goal:'Y ~ U(0, 2) and E[X | Y] = 3Y. Go through 1 → 2 → 3, and slide y in step 2.',w:(el,on)=>mountPull(el,on),check:s=>s.seen[1]&&s.seen[2]&&s.seen[3]&&s.moved,after:'Three moves: (1) start from the given E[X | Y = y]; (2) freeze Y = y, so Y is a constant and multiplies the group average; (3) average over Y. The answer only needed E[Y²], never the joint density.'},
+ {t:'q',num:true,q:R`Y ~ U(0, 2), and \(E[X\mid Y]=3Y\). \(E[XY]=\ ?\)`,a:4,why:R`\(E[XY]=E[Y\cdot3Y]=3E[Y^2]\). For U(0, 2), \(E[Y^2]=\mathrm{Var}+\mu^2=\tfrac{4}{12}+1=\tfrac43\), so the answer is \(3\cdot\tfrac43=4\).`}]);
+ch('Within and between',[
+ {t:'concept',title:'Two reasons X varies',body:R`<p>Look at any group picture. X differs from case to case for two separate reasons:</p><ul><li><b>Within:</b> inside one group, X still bounces around. That's \(\mathrm{Var}(X\mid Y=y)\), one number per group.</li><li><b>Between:</b> the groups have different averages. That's how much \(E[X\mid Y]\) moves as Y changes.</li></ul>`},
+ {t:'concept',title:'Decode the two nested symbols',body:R`<p><b>\(E[\mathrm{Var}(X\mid Y)]\)</b>, inside out: take each group's variance, then average them, weighted by group probability. "<b>The typical within-group spread.</b>"</p><p><b>\(\mathrm{Var}(E[X\mid Y])\)</b>, inside out: take each group's mean (the amber lines), then measure how spread out those means are around the overall mean. "<b>How far apart the groups sit.</b>"</p><p>Both are plain numbers in the end.</p>`},
+ {t:'poke',title:'Kill the between part',goal:'Drag the three group means to the same value. Watch Var(E[X | Y]) drop to 0.',w:(el,on)=>mountGroups(el,{controls:['means']},on),check:s=>s.VE<.01,after:'When every group has the same average, E[X | Y] doesn\'t depend on Y: it\'s a constant, so its variance is 0. All the spread is now within the groups. (That\'s what happens when X and Y are independent.)'},
+ {t:'poke',title:'Kill the within part',goal:'Slide every group\'s spread to 0. Watch E[Var(X | Y)] drop to 0.',w:(el,on)=>mountGroups(el,{controls:['spreads']},on),check:s=>s.EV<.001,after:'Now X is completely decided by the group: knowing Y tells you X exactly. All remaining variance is between the groups.'},
+ {t:'concept',title:'Total variance: within + between',body:R`<p style="text-align:center;font-size:18px">\(\mathrm{Var}(X)=\underbrace{E[\mathrm{Var}(X\mid Y)]}_{\text{within}}+\underbrace{\mathrm{Var}(E[X\mid Y])}_{\text{between}}\)</p><p>The total spread is the typical spread inside groups plus the spread of the group averages. The bars under the picture always add up, wherever you put the sliders.</p><p>A consequence: \(\mathrm{Var}(X)\ge E[\mathrm{Var}(X\mid Y)]\). Knowing Y can only shrink your uncertainty on average.</p>`},
+ {t:'q',num:true,q:'Section A (prob 0.75): mean 80, SD 5. Section B (prob 0.25): mean 90, SD 10. Find the within part, E[Var(X | Y)].',a:43.75,why:R`Average the group variances, weighted: \(0.75(5^2)+0.25(10^2)=18.75+25=43.75\). Square the SDs first.`},
+ {t:'q',num:true,q:'Same sections (overall mean 82.5). Find the between part, Var(E[X | Y]).',a:18.75,why:R`The group means 80 and 90 sit 2.5 below and 7.5 above 82.5: \(0.75(2.5)^2+0.25(7.5)^2=4.6875+14.0625=18.75\).`},
+ {t:'q',num:true,q:'Same sections. Var(X) = ?',a:62.5,why:'Within + between = 43.75 + 18.75 = 62.5.'}]);
+ch('The two-layer recipe',[
+ {t:'concept',title:'Four steps for any two-layer problem',body:R`<ol><li><b>Condition on the outer layer</b> Y: the thing that, if known, makes the problem easy.</li><li><b>Write the inner mean and variance as formulas in Y:</b> \(E[X\mid Y]\) and \(\mathrm{Var}(X\mid Y)\).</li><li><b>Mean:</b> \(E[X]=E\big[E[X\mid Y]\big]\).</li><li><b>Variance:</b> \(E[\mathrm{Var}(X\mid Y)]+\mathrm{Var}(E[X\mid Y])\).</li></ol><p>Common inner layers to know:</p><table style="border-collapse:collapse;font-size:15px;margin:4px 0"><tr><th style="text-align:left;padding:4px 8px">given Y, X is…</th><th style="padding:4px 8px">E[X | Y]</th><th style="padding:4px 8px">Var(X | Y)</th></tr><tr style="border-top:1px solid var(--line)"><td style="padding:4px 8px">Poisson(λY)</td><td style="text-align:center">λY</td><td style="text-align:center">λY</td></tr><tr style="border-top:1px solid var(--line)"><td style="padding:4px 8px">Bin(n, Y)</td><td style="text-align:center">nY</td><td style="text-align:center">nY(1 − Y)</td></tr><tr style="border-top:1px solid var(--line)"><td style="padding:4px 8px">Exp with mean Y</td><td style="text-align:center">Y</td><td style="text-align:center">Y²</td></tr><tr style="border-top:1px solid var(--line)"><td style="padding:4px 8px">sum of Y i.i.d. (μ, σ²)</td><td style="text-align:center">μY</td><td style="text-align:center">σ²Y</td></tr></table>`},
+ {t:'q',num:true,q:'Train: Y ~ U(0, 3), N | Y ~ Poisson(2Y). Var(N) = ?',a:6,why:R`Within: \(E[2Y]=3\). Between: \(\mathrm{Var}(2Y)=4\cdot\tfrac{9}{12}=3\). Total 6.`},
+ {t:'q',num:true,q:'Practice final 8: Y ~ Exp(1), X | Y ~ Exp(mean Y). Var(X) = ?',a:3,why:R`Within: \(E[Y^2]=\mathrm{Var}(Y)+1^2=2\). Between: \(\mathrm{Var}(Y)=1\). Total 3.`},
+ {t:'q',num:true,q:'Practice final 9: N ~ Poisson(4) accidents, each injures i.i.d. Xᵢ with mean 2, variance 1. S = total injured. Var(S) = ?',a:20,why:R`Given N: \(E[S\mid N]=2N\), \(\mathrm{Var}(S\mid N)=N\). Within: \(E[N]=4\). Between: \(\mathrm{Var}(2N)=4\cdot4=16\). Total 20.`},
+ {t:'q',num:true,q:'Free throws: Y ~ U(0, 1), N | Y ~ Bin(10, Y). The within part E[Var(N | Y)] = ?',a:5/3,why:R`\(E[10Y(1-Y)]=10\big(E[Y]-E[Y^2]\big)=10(\tfrac12-\tfrac13)=\tfrac53\). Not 2.5: plugging in E[Y] = ½ only works for linear formulas.`},
+ {t:'q',q:R`\(E[S\mid N]=2N\). Then \(\mathrm{Var}(E[S\mid N])=\)`,opts:[R`\(2\,\mathrm{Var}(N)\)`,R`\(4\,\mathrm{Var}(N)\)`,R`\(2N\)`],a:1,why:R`Constants come out of a variance squared: \(\mathrm{Var}(2N)=4\,\mathrm{Var}(N)\). And it's a number, not something with N in it.`}]);
+const QZ=[
+ [R`\(E[X\mid Y=3]\) is`,['a number: the average of X in group 3','a random variable','the probability that Y = 3'],0,'Fixing Y at a value gives one group\'s average.'],
+ [R`\(E[X\mid Y]\) is`,['a number','a random variable that is a function of Y','always equal to E[X]'],1,'Its value depends on which group Y lands in.'],
+ [R`The tower property \(E[X]=E[E[X\mid Y]]\) says the overall mean is`,['the plain average of the group means','the average of the group means, weighted by P(Y = y)','the largest group mean'],1,'Bigger groups count more.'],
+ [R`\(\mathrm{Var}(E[X\mid Y])\) measures`,['the average spread inside the groups','how spread out the group averages are','the variance of Y'],1,'The between part.'],
+ [R`\(E[\mathrm{Var}(X\mid Y)]\) measures`,['the typical (average) spread inside the groups','how far apart the group averages are','Var(X) − Var(Y)'],0,'The within part.'],
+ ['If X and Y are independent, then',[R`\(\mathrm{Var}(E[X\mid Y])=0\)`,R`\(E[\mathrm{Var}(X\mid Y)]=0\)`,'both parts are equal'],0,R`Knowing Y doesn't change X's average, so \(E[X\mid Y]=E[X]\), a constant with variance 0.`],
+ ['If X = g(Y) exactly (X is decided by Y), then',[R`\(\mathrm{Var}(E[X\mid Y])=0\)`,R`\(E[\mathrm{Var}(X\mid Y)]=0\)`,R`\(\mathrm{Var}(X)=0\)`],1,'No spread is left inside a group, so all the variance is between groups.'],
+ ['Which is always true?',[R`\(\mathrm{Var}(X)\ge E[\mathrm{Var}(X\mid Y)]\)`,R`\(\mathrm{Var}(X)\le E[\mathrm{Var}(X\mid Y)]\)`,R`\(\mathrm{Var}(X)=\mathrm{Var}(E[X\mid Y])\)`],0,'The between part is ≥ 0, so conditioning can only lower the expected variance.'],
+ [R`To compute \(E[XY]\) when you know \(E[X\mid Y]\):`,[R`\(E[X]E[Y]\)`,R`\(E\big[Y\cdot E[X\mid Y]\big]\)`,R`\(E[X\mid Y]\cdot E[Y]\)`],1,'Condition on Y, pull the known Y out front, then take the outer expectation. The first option needs independence.'],
+ [R`Given N, \(S=X_1+\dots+X_N\) with i.i.d. Xᵢ (mean μ, variance σ²). \(\mathrm{Var}(S\mid N)=\)`,[R`\(N\sigma^2\)`,R`\(N^2\sigma^2\)`,R`\(\sigma^2\)`],0,'Given N, it\'s a fixed number of independent terms, so the variances add: Nσ².']];
+ch('Final quiz',[{t:'concept',title:'Final quiz: conditioning',body:R`<p>${QZ.length} quick questions on reading nested symbols. Scored at the end, and you can retry the ones you miss.</p>`}]);
+QZ.forEach((z,i)=>C.push({ch:'Final quiz',t:'quiz',qi:i,q:z[0],opts:z[1],a:z[2],why:z[3]}));
+C.push({ch:'Final quiz',t:'results'});
+
+/* ================= engine ================= */
+const KEY=LKEY;const K=i=>{const c=C[i];return c.ch+'|'+c.t+'|'+(c.title||c.q||c.dist||i)};let S={i:0,done:{},quiz:{}};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let W=null,retry=null;
+const KIND={concept:'Concept',poke:'Try it',q:'Question',quiz:'Final quiz',results:'Results'};
+function render(){const i=S.i=Math.max(0,Math.min(C.length-1,S.i));save();const c=C[i],el=$('#card');W=null;
+ $('#chap').textContent=c.ch;$('#cnt').textContent=`${i+1} / ${C.length}`;$('#bar').style.width=((i+1)/C.length*100)+'%';$('#back').disabled=i===0;
+ let h=`<div class="kind ${c.t==='poke'?'poke':c.t==='q'?'q':c.t==='quiz'||c.t==='results'?'quiz':''}">${KIND[c.t]}${c.t==='quiz'?` ${c.qi+1} of ${QZ.length}`:''}</div>`;
+ if(c.t==='concept'&&c.dist){const D=DIST[c.dist],a=ABOUT[c.dist];h+=`<h1>${D.n}</h1><div class="body"><p><b>${a[0]}</b></p><ul>${a[1].map(([s,d])=>`<li><b>${s}</b>: ${d}</li>`).join('')}</ul><div class="eg"><b>Example.</b> ${a[2]}</div><div class="fml">\\(${D.tx}\\)</div></div>`}
+ else if(c.t==='concept')h+=`<h1>${c.title}</h1><div class="body">${c.body}</div>${c.fig?'<div id="wid"></div>':''}`;
+ else if(c.t==='poke')h+=`<h1>${c.title}</h1><div class="goal" id="goal"><b>Goal</b><span>${c.goal}</span></div><div id="wid"></div><div class="after" id="after" hidden>${c.after}</div>`;
+ else if(c.t==='q'||c.t==='quiz'){h+=`<h1 style="font-size:clamp(22px,3.4vw,28px)">${c.q}</h1>${c.fig?'<div id="wid"></div>':''}`;
+  if(c.num)h+=`<div class="numrow"><input type="text" id="ans" inputmode="decimal" placeholder="fraction or decimal" aria-label="your answer"><button id="chk" style="background:var(--green);border-color:var(--green);color:#fff">Check</button></div>`;
+  else{const n=c.opts.length;let ord=[...Array(n).keys()],s=i*2654435761+77;const rnd=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};for(let k=n-1;k>0;k--){const r=Math.floor(rnd()*(k+1));[ord[k],ord[r]]=[ord[r],ord[k]]}h+=`<div class="opts">${ord.map(j=>`<button data-j="${j}">${c.opts[j]}</button>`).join('')}</div>`}h+=`<div id="fb"></div>`}
+ else if(c.t==='results'){const n=QZ.length,got=QZ.filter((_,k)=>S.quiz[k]===true).length,ans=QZ.filter((_,k)=>k in S.quiz).length,miss=QZ.map((z,k)=>[z,k]).filter(([,k])=>S.quiz[k]===false);
+  h+=`<h1>${got} / ${n}</h1><div class="res"><div><b>${Math.round(got/n*100)}%</b><span>score</span></div><div><b>${miss.length}</b><span>missed</span></div><div><b>${n-ans}</b><span>skipped</span></div></div>`+(miss.length?`<button id="retry" style="background:var(--red);border-color:var(--red);color:#fff;width:100%;min-height:52px">Retry the ${miss.length} I missed</button><h2 style="font-size:20px;margin:18px 0 4px">What to review</h2>`+miss.map(([z])=>`<div class="miss"><div>${z[0]}</div><div style="margin-top:4px"><b style="color:var(--green)">${z[1][z[2]]}</b>: ${z[3]}</div></div>`).join(''):`<p>Everything right. Go back through any "Try it" card, or move on.</p>`)+`${LINKS}`}
+ el.innerHTML=h;tex(el);window.scrollTo(0,0);
+ const nx=$('#next');nx.textContent=i===C.length-1?'Back to start':'Continue';
+ const answered=(c.t==='q'&&S.done[K(i)]!==undefined)||(c.t==='quiz'&&c.qi in S.quiz);
+ nx.disabled=(c.t==='q'||c.t==='quiz')&&!answered;
+ if(c.t==='q'||c.t==='quiz'){nx.textContent=answered?'Continue':'Answer to continue';if(c.t==='quiz')nx.disabled=false,nx.textContent=answered?'Continue':'Skip'}
+ const wid=$('#wid');
+ if(c.t==='poke'){const onC=s=>{const hit=c.check(s);if(hit&&!S.done[K(i)]){S.done[K(i)]=1;save()}$('#goal').classList.toggle('hit',!!(hit||S.done[K(i)]));$('#after').hidden=!(hit||S.done[K(i)]);if(hit||S.done[K(i)])$('#goal b').textContent='✓ Done'};
+  W=c.w(wid,onC);onC(W)}
+ if(c.fig)W=c.fig(wid);
+ if(c.t==='q'||c.t==='quiz'){const show=(ok,pick)=>{const fb=$('#fb');fb.innerHTML=`<div class="fb ${ok?'ok':'no'}"><b>${ok?'Correct.':'Not quite.'}</b>${c.num&&!ok?`The answer is ${fmt(c.a)}. `:''}${c.why}</div>`;tex(fb);
+   if(!c.num)el.querySelectorAll('.opts button').forEach(b=>{const j=+b.dataset.j;b.disabled=true;if(j===c.a)b.classList.add('right');else if(j===pick)b.classList.add('wrong')});nx.disabled=false;nx.textContent='Continue'};
+  const prev=c.t==='q'?S.done[K(i)]:S.quiz[c.qi];
+  if(prev!==undefined&&!(c.t==='quiz'&&retry)){const p=typeof prev==='object'?prev:{ok:prev};show(p.ok,p.pick);if(c.num&&p.v!=null)$('#ans').value=p.v}
+  if(c.num){const go=()=>{const v=parse($('#ans').value);if(!isFinite(v))return;const ok=Math.abs(v-c.a)<=Math.max(.006,Math.abs(c.a)*.005);if(c.t==='q')S.done[K(i)]={ok,v:$('#ans').value};save();show(ok)};$('#chk').onclick=go;$('#ans').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();go()}})}
+  else el.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{const j=+b.dataset.j,ok=j===c.a;if(c.t==='q')S.done[K(i)]={ok,pick:j};else S.quiz[c.qi]=ok;save();show(ok,j)})}
+ if(c.t==='results'&&$('#retry'))$('#retry').onclick=()=>{retry=QZ.map((_,k)=>k).filter(k=>S.quiz[k]===false);retry.forEach(k=>delete S.quiz[k]);goQuiz()};
+}
+const goQuiz=()=>{const k=retry&&retry.length?retry.shift():null;if(k===null){retry=null;S.i=C.length-1}else S.i=C.findIndex(c=>c.t==='quiz'&&c.qi===k);render()};
+const next=()=>{const c=C[S.i];if($('#next').disabled)return;if(c.t==='quiz'&&retry){goQuiz();return}if(S.i===C.length-1){S.i=0}else S.i++;render()};
+$('#next').onclick=next;$('#back').onclick=()=>{if(S.i>0){S.i--;render()}};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft'&&S.i>0){S.i--;render()}});
+// contents
+const chs=[...new Set(C.map(c=>c.ch))];
+const idxOf=n=>C.map((c,k)=>[c,k]).filter(([c])=>c.ch===n);
+const isAns=([c,k])=>c.t==='quiz'?(c.qi in S.quiz):S.done[K(k)]!==undefined;
+const drawToc=()=>{$('#toc').innerHTML=chs.map(n=>{const ix=idxOf(n),i=ix[0][1],act=ix.filter(([c])=>c.t==='q'||c.t==='poke'||c.t==='quiz'),got=act.filter(isAns).length;return `<div class="tr"><button data-i="${i}">${n}<small>${ix.length} cards${act.length?` · ${got}/${act.length} done`:''}</small></button>${act.length?`<button class="rs" data-r="${n}" ${got?'':'disabled'} aria-label="reset ${n}">↺ Reset</button>`:''}</div>`}).join('')};
+$('#toc').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.r){const n=b.dataset.r,ix=idxOf(n);ix.forEach(([c,k])=>{delete S.done[K(k)];if(c.t==='quiz')delete S.quiz[c.qi]});retry=null;S.i=ix[0][1];save();$('#drawer').hidden=true;render();return}S.i=+b.dataset.i;retry=null;$('#drawer').hidden=true;render()};
+$('#menuBtn').onclick=()=>{drawToc();$('#drawer').hidden=false};$('#drawer').onclick=e=>{if(e.target.id==='drawer')$('#drawer').hidden=true};
+$('#reset').onclick=()=>{S={i:0,done:{},quiz:{}};retry=null;save();$('#drawer').hidden=true;render()};
+render();
+let lw=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w===lw)return;lw=w;W&&W.redraw&&W.redraw()});ro.observe(document.body);
+}
+</script>
+</body>
+</html>

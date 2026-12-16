@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joint, sums and limits</title>
+<meta name="claude:search" content="A step-by-step probability lesson on joint and conditional distributions, one card at a time: start from a two-way table, reduce a joint density to one variable, slice a joint density heatmap, slide a convolution, color a scatter plot by covariance sign, simulate a two-stage variable for total variance, and watch the central limit theorem, each with a goal and a question, ending with a scored quiz. Brilliant or Duolingo style cards with a progress bar.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#5a6270,#9aa4b2);--line:light-dark(#e2e5ea,#2a313b);--panel:light-dark(#f3f5f8,#161b22);--blue:light-dark(#0a5cff,#4d8bff);--bluep:light-dark(#c9dbff,#1d3566);--red:light-dark(#e6261f,#ff5a52);--amber:#ffb400;--green:light-dark(#00a05a,#2bd17f);--greenp:light-dark(#d4f3e2,#123d29);--redp:light-dark(#ffe1df,#4a1714)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+input[type=range]{display:block;width:100%;accent-color:var(--blue);min-height:34px}
+input[type=text]{min-height:48px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);width:100%;font-size:18px}
+svg{display:block;width:100%;touch-action:none;user-select:none}
+svg text{font:13px Figtree,system-ui,sans-serif;fill:var(--mute)}
+.ax{stroke:var(--line)}.grid{stroke:var(--line);stroke-dasharray:2 4}
+.bar{fill:var(--blue)}.barp{fill:var(--bluep)}.area{fill:var(--blue);opacity:.85}.areap{fill:var(--bluep)}.curve{fill:none;stroke:var(--blue);stroke-width:2.5}
+.cdf{fill:none;stroke:var(--red);stroke-width:2.5}.cdfdot{fill:var(--red)}.cdfopen{fill:var(--bg);stroke:var(--red);stroke-width:2}
+.mean{fill:var(--amber);stroke:var(--ink);stroke-width:1}.sd{stroke:var(--green);stroke-width:4;stroke-linecap:round}
+.lens{fill:var(--green);opacity:.8}.cur{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3}.gd{stroke:var(--red);stroke-width:1.2;stroke-dasharray:3 3}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(4vw,16px)}
+.top .row{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.top .ch{font-weight:700;font-size:15px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .n{font-size:14px;color:var(--mute);white-space:nowrap}
+.top button{min-height:38px;padding:0 12px;font-size:14px}
+.prog{max-width:760px;margin:8px auto 0;height:8px;border-radius:4px;background:var(--panel);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--blue);width:0;transition:width .25s}
+</style>
+<div class="top">
+<div class="row"><button id="menuBtn" aria-label="contents">☰ Contents</button><span class="ch" id="chap"></span><span class="n" id="cnt"></span></div>
+<div class="prog"><i id="bar"></i></div>
+</div>
+
+<style>
+main{flex:1;padding:22px max(4vw,16px) 120px}
+.card{max-width:760px;margin:0 auto}
+.kind{font-size:14px;font-weight:700;color:var(--blue);margin-bottom:4px}
+.kind.poke{color:#b57f00}.kind.q{color:var(--green)}.kind.quiz{color:var(--red)}
+h1{font-size:clamp(28px,4.5vw,40px);line-height:1.08;margin:0 0 12px;font-weight:800}
+.body p{margin:0 0 12px;max-width:65ch}
+.body ul{margin:0 0 12px;padding-left:20px}.body li{margin:4px 0}
+.eg{background:var(--panel);border-radius:14px;padding:12px 16px;margin:12px 0}
+.fml{background:var(--panel);border-radius:14px;padding:12px 16px;margin:12px 0;overflow-x:auto;font-size:16px}
+.tagline{font-size:14px;color:var(--mute)}
+.goal{display:flex;gap:10px;align-items:flex-start;border:2px dashed var(--amber);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-weight:600}
+.goal.hit{border-style:solid;border-color:var(--green);background:var(--greenp)}
+.goal b{flex:none}
+.after{margin:10px 0 0;padding:10px 14px;border-radius:14px;background:var(--greenp)}
+.sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 16px;margin:6px 0}
+.sl label{font-weight:700}.sl label span{color:var(--blue);margin-left:6px}
+.read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--mute);margin:6px 0}
+.read b{color:var(--ink);font-size:17px}
+.pt{font-size:14px;font-weight:700;margin:8px 0 0;color:var(--mute)}
+.opts{display:grid;gap:8px;margin:12px 0}
+.opts button{text-align:left;font-weight:600;padding:12px 16px;height:auto;line-height:1.4}
+.opts button.right{border-color:var(--green);background:var(--greenp)}
+.opts button.wrong{border-color:var(--red);background:var(--redp)}
+.fb{margin-top:12px;padding:12px 16px;border-radius:14px}
+.fb.ok{background:var(--greenp)}.fb.no{background:var(--redp)}
+.fb b{display:block;margin-bottom:2px}
+.numrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px;max-width:420px}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.res div{background:var(--panel);border-radius:14px;padding:12px}.res b{display:block;font-size:30px;line-height:1.1}.res span{font-size:14px;color:var(--mute)}
+.miss{border-top:1px solid var(--line);padding:12px 0}
+</style>
+<main><div class="card" id="card"></div></main>
+
+<style>
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom,0px));z-index:5}
+.foot .row{max-width:760px;margin:0 auto;display:flex;gap:10px}
+#next{flex:1;background:var(--blue);border-color:var(--blue);color:#fff;font-size:18px;min-height:52px}
+#next:disabled{background:var(--panel);border-color:var(--line);color:var(--mute);cursor:default}
+#back{min-height:52px}
+.drawer{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.35);display:flex;justify-content:flex-start}
+.drawer .in{background:var(--bg);width:min(360px,88vw);height:100%;overflow:auto;padding:18px}
+.drawer h2{font-size:22px;margin:0 0 10px}
+.drawer button{display:block;width:100%;text-align:left;margin:6px 0;font-weight:600}
+.drawer button small{display:block;color:var(--mute);font-weight:500}
+.drawer .tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}.drawer .tr .rs{width:auto;margin:6px 0;font-size:14px;padding:0 12px;white-space:nowrap}.drawer .tr .rs:disabled{opacity:.4;cursor:default}
+</style>
+<div class="foot"><div class="row"><button id="back" aria-label="back">←</button><button id="next">Continue</button></div></div>
+<div class="drawer" id="drawer" hidden><div class="in"><h2>Contents</h2><div id="toc"></div><p class="tagline" style="margin-top:16px">Your place is saved in this browser. ↺ Reset clears one chapter's answers so you can redo it. Arrow keys work too: → continue, ← back.</p><button id="reset">Start over</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);const R=String.raw;
+const tex=el=>{try{renderMathInElement(el,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}],throwOnError:false})}catch(e){}};
+const fmt=(v,d=4)=>{if(!isFinite(v))return '—';const a=Math.abs(v);if(a!==0&&(a<1e-4||a>=1e5))return v.toExponential(2);return (+v.toFixed(d)).toString()};
+const range=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i);return r};
+/* ---------- special functions ---------- */
+const LC=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+const lg=x=>{if(x<0.5)return Math.log(Math.PI/Math.abs(Math.sin(Math.PI*x)))-lg(1-x);x-=1;let a=LC[0];const t=x+7.5;for(let i=1;i<9;i++)a+=LC[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)};
+const lC=(n,k)=>lg(n+1)-lg(k+1)-lg(n-k+1);
+const erf=x=>{const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x))};
+const Phi=z=>0.5*(1+erf(z/Math.SQRT2));
+const T=1e-300;
+const gammp=(a,x)=>{if(x<=0)return 0;const ln=-x+a*Math.log(x)-lg(a);if(x<a+1){let ap=a,s=1/a,d=s;for(let n=0;n<600;n++){ap++;d*=x/ap;s+=d;if(Math.abs(d)<Math.abs(s)*1e-13)break}return s*Math.exp(ln)}let b=x+1-a,c=1/T,d=1/b,h=d;for(let i=1;i<600;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<T)d=T;c=b+an/c;if(Math.abs(c)<T)c=T;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-13)break}return 1-Math.exp(ln)*h};
+const bcf=(a,b,x)=>{const qab=a+b,qap=a+1,qam=a-1;let c=1,d=1-qab*x/qap;if(Math.abs(d)<T)d=T;d=1/d;let h=d;for(let m=1;m<=400;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<T)d=T;c=1+aa/c;if(Math.abs(c)<T)c=T;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<T)d=T;c=1+aa/c;if(Math.abs(c)<T)c=T;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-13)break}return h};
+const ibeta=(a,b,x)=>{if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lg(a+b)-lg(a)-lg(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*bcf(a,b,x)/a:1-bt*bcf(b,a,1-x)/b};
+
+/* ---------- distributions ---------- */
+// P: [label, key, min, max, step, init]
+const DIST={
+bern:{n:'Bernoulli(p)',d:1,P:[['p','p',.05,.95,.01,.3]],sup:q=>[0,1],f:(x,q)=>x===1?q.p:1-q.p,m:q=>q.p,v:q=>q.p*(1-q.p),
+ tx:R`p(1)=p,\ p(0)=1-p.\ \ E[X]=p,\ \mathrm{Var}(X)=p(1-p).\ \text{Not on the sheet.}`},
+bin:{n:'Binomial(n, p)',d:1,P:[['n','n',1,60,1,12],['p','p',.02,.98,.01,.35]],sup:q=>range(0,q.n),f:(x,q)=>Math.exp(lC(q.n,x)+x*Math.log(q.p)+(q.n-x)*Math.log(1-q.p)),m:q=>q.n*q.p,v:q=>q.n*q.p*(1-q.p),
+ tx:R`p(i)=\binom{n}{i}p^i(1-p)^{n-i},\ i=0,\dots,n.\ \ E[X]=np,\ \mathrm{Var}(X)=np(1-p).\ \text{Sheet T7.1.}`},
+pois:{n:'Poisson(λ)',d:1,P:[['λ','l',.2,20,.1,3]],sup:q=>range(0,Math.ceil(q.l+6*Math.sqrt(q.l)+4)),f:(x,q)=>Math.exp(-q.l+x*Math.log(q.l)-lg(x+1)),m:q=>q.l,v:q=>q.l,
+ tx:R`p(i)=e^{-\lambda}\frac{\lambda^i}{i!},\ i=0,1,\dots\ \ E[X]=\mathrm{Var}(X)=\lambda.\ \text{Sheet T7.1.}`},
+geom:{n:'Geometric(p)',d:1,P:[['p','p',.05,.95,.01,.3]],sup:q=>range(1,Math.min(200,Math.ceil(Math.log(1e-7)/Math.log(1-q.p))+1)),f:(x,q)=>Math.pow(1-q.p,x-1)*q.p,m:q=>1/q.p,v:q=>(1-q.p)/q.p**2,
+ tx:R`P(X=n)=(1-p)^{n-1}p,\ n=1,2,\dots\ \text{(trials until first success)}.\ \ E[X]=\tfrac1p,\ \mathrm{Var}(X)=\tfrac{1-p}{p^2}.`},
+nbin:{n:'Negative binomial(r, p)',d:1,P:[['r','r',1,10,1,3],['p','p',.1,.95,.01,.4]],sup:q=>range(q.r,Math.ceil(q.r/q.p+11*Math.sqrt(q.r*(1-q.p))/q.p+12)),f:(x,q)=>Math.exp(lC(x-1,q.r-1)+q.r*Math.log(q.p)+(x-q.r)*Math.log(1-q.p)),m:q=>q.r/q.p,v:q=>q.r*(1-q.p)/q.p**2,
+ tx:R`P(X=n)=\binom{n-1}{r-1}p^r(1-p)^{n-r},\ n\ge r\ \text{(trials until the }r\text{th success)}.\ \ E[X]=\tfrac rp,\ \mathrm{Var}(X)=\tfrac{r(1-p)}{p^2}.`},
+hyp:{n:'Hypergeometric(n, N, m)',d:1,P:[['N (balls)','N',4,60,1,20],['m (white)','m',1,60,1,8],['n (drawn)','n',1,60,1,6]],
+ fix:q=>{q.m=Math.min(q.m,q.N);q.n=Math.min(q.n,q.N)},
+ sup:q=>range(Math.max(0,q.n-(q.N-q.m)),Math.min(q.n,q.m)),f:(i,q)=>Math.exp(lC(q.m,i)+lC(q.N-q.m,q.n-i)-lC(q.N,q.n)),m:q=>q.n*q.m/q.N,v:q=>q.N>1?q.n*(q.m/q.N)*(1-q.m/q.N)*(q.N-q.n)/(q.N-1):0,
+ tx:R`P(X=i)=\frac{\binom{m}{i}\binom{N-m}{n-i}}{\binom{N}{n}}.\ \ E[X]=\tfrac{nm}{N},\ \mathrm{Var}(X)=n\tfrac mN\big(1-\tfrac mN\big)\tfrac{N-n}{N-1}.\ \text{Not on the sheet.}`},
+unif:{n:'Uniform(α, β)',d:0,P:[['α','a',-5,4,.1,0],['β','b',-4,6,.1,2]],fix:q=>{if(q.b<q.a+.2)q.b=+(q.a+.2).toFixed(1)},
+ dom:q=>{const w=q.b-q.a;return[q.a-.3*w,q.b+.3*w]},f:(x,q)=>x>=q.a&&x<=q.b?1/(q.b-q.a):0,F:(x,q)=>Math.min(1,Math.max(0,(x-q.a)/(q.b-q.a))),m:q=>(q.a+q.b)/2,v:q=>(q.b-q.a)**2/12,
+ tx:R`f(x)=\frac{1}{\beta-\alpha},\ \alpha\lt x\lt\beta.\ \ E[X]=\tfrac{\alpha+\beta}2,\ \mathrm{Var}(X)=\tfrac{(\beta-\alpha)^2}{12}.\ \text{Sheet T7.2.}`},
+norm:{n:'Normal(μ, σ²)',d:0,P:[['μ','mu',-5,5,.1,0],['σ','s',.2,4,.05,1]],dom:q=>[q.mu-4*q.s,q.mu+4*q.s],f:(x,q)=>Math.exp(-((x-q.mu)**2)/(2*q.s*q.s))/(q.s*Math.sqrt(2*Math.PI)),F:(x,q)=>Phi((x-q.mu)/q.s),m:q=>q.mu,v:q=>q.s*q.s,
+ tx:R`f(x)=\frac{1}{\sqrt{2\pi}\sigma}e^{-(x-\mu)^2/2\sigma^2}.\ \ F(x)=\Phi\!\big(\tfrac{x-\mu}{\sigma}\big),\ \Phi(-x)=1-\Phi(x).`},
+expo:{n:'Exponential(λ)',d:0,P:[['λ','l',.1,5,.05,1.5]],dom:q=>{const r=6.9/q.l;return[-.06*r,r]},f:(x,q)=>x<0?0:q.l*Math.exp(-q.l*x),F:(x,q)=>x<0?0:1-Math.exp(-q.l*x),m:q=>1/q.l,v:q=>1/q.l**2,
+ tx:R`f(x)=\lambda e^{-\lambda x},\ x\ge0;\ \ F(x)=1-e^{-\lambda x}.\ \ E[X]=\tfrac1\lambda,\ \mathrm{Var}(X)=\tfrac1{\lambda^2}.\ \text{Memoryless.}`},
+gam:{n:'Gamma(α, λ)',d:0,P:[['α','a',.5,12,.1,2.5],['λ','l',.2,5,.05,1]],dom:q=>[0,(q.a+6*Math.sqrt(q.a)+2)/q.l],f:(x,q)=>x<=0?0:Math.exp(Math.log(q.l)-q.l*x+(q.a-1)*Math.log(q.l*x)-lg(q.a)),F:(x,q)=>gammp(q.a,q.l*Math.max(0,x)),m:q=>q.a/q.l,v:q=>q.a/q.l**2,
+ tx:R`f(x)=\frac{\lambda e^{-\lambda x}(\lambda x)^{\alpha-1}}{\Gamma(\alpha)},\ x\ge0.\ \ E[X]=\tfrac\alpha\lambda,\ \mathrm{Var}(X)=\tfrac{\alpha}{\lambda^2}.\ \text{Sheet T7.2 (as } (s,\lambda)).`},
+beta:{n:'Beta(a, b)',d:0,P:[['a','a',.5,8,.1,2],['b','b',.5,8,.1,5]],dom:q=>[-.05,1.05],f:(x,q)=>x<=0||x>=1?0:Math.exp((q.a-1)*Math.log(x)+(q.b-1)*Math.log(1-x)+lg(q.a+q.b)-lg(q.a)-lg(q.b)),F:(x,q)=>ibeta(q.a,q.b,x),m:q=>q.a/(q.a+q.b),v:q=>q.a*q.b/((q.a+q.b)**2*(q.a+q.b+1)),
+ tx:R`f(x)=\frac{x^{a-1}(1-x)^{b-1}}{B(a,b)},\ 0\lt x<1,\ B(a,b)=\tfrac{\Gamma(a)\Gamma(b)}{\Gamma(a+b)}.\ \ E[X]=\tfrac{a}{a+b}.\ \text{Not on the sheet.}`}
+};
+const ABOUT={
+bern:['X = 1 if a single yes/no trial succeeds, 0 if it fails.',[['p','the probability that the one trial is a success']],'One free throw by a 70% shooter: X = 1 if it goes in, so p = 0.7. Every Binomial is a sum of n independent Bernoullis.'],
+bin:['X = the number of successes in n independent trials that all have the same success probability.',[['n','the number of trials'],['p','the success probability on each trial']],'Guessing on 12 four-option multiple-choice questions: the number right is Bin(12, 0.25). Slide example: 2 of 5 children showing a dominant gene from Aa × Aa parents is Bin(5, ¾).'],
+pois:['X = the number of events in a fixed stretch of time or space, when events happen independently at a steady average rate.',[['λ','the average number of events in that stretch (it is also the variance)']],'Typos per page, calls per hour. Slide example: earthquakes are Poisson(3t) in t weeks. It also approximates Bin(n, p) when n is large and p small, with λ = np.'],
+geom:['X = the number of trials up to and including the first success.',[['p','the success probability on each trial']],'Rolling a die until the first 6: p = 1/6, so you wait E[X] = 6 rolls on average. Ross counts the success itself, so X starts at 1.'],
+nbin:['X = the number of trials up to and including the r-th success.',[['r','how many successes you are waiting for'],['p','the success probability on each trial']],'At-bats until a .300 hitter gets 3 hits: r = 3, p = 0.3. With r = 1 it is the geometric, and it is a sum of r independent geometrics.'],
+hyp:['X = the number of "special" items in a sample of n drawn without replacement from a population of N, of which m are special.',[['N','the population size'],['m','how many in the population are special (white balls, defectives)'],['n','the sample size']],'Hearts in a 5-card hand: N = 52, m = 13, n = 5. It is like a binomial with p = m/N, but drawing without replacement shrinks the variance by the factor (N − n)/(N − 1).'],
+unif:['X is equally likely to land anywhere between α and β: the density is flat.',[['α','the lower end'],['β','the upper end']],'A bus comes at a completely random moment in the next 10 minutes: U(0, 10). Slide example: breaking a stick at a uniform point on [0, 1].'],
+norm:['The bell curve. It shows up for sums and averages of many small independent effects (that is the central limit theorem, or CLT).',[['μ','the center: the mean, median and mode'],['σ','the spread: the standard deviation (σ² is the variance)'],['Φ','not a parameter: the standard normal CDF, Φ(z) = P(Z ≤ z) for Z ~ N(0, 1), the area to the left of z under the bell curve. It has no closed form, so you look it up in a table. Standardize with z = (x − μ)/σ, and use Φ(−z) = 1 − Φ(z). Key values: Φ(1) = 0.8413, Φ(1.645) = 0.95, Φ(1.96) = 0.975, Φ(2) = 0.9772.']],'Measurement error and heights. It approximates Bin(n, p) for large n with μ = np and σ² = np(1 − p) (DeMoivre–Laplace).'],
+expo:['X = the waiting time until the first event, when events arrive at a constant rate (a Poisson process).',[['λ','the rate: the average number of events per unit time, so the mean wait is 1/λ']],'Slide example: earthquakes at 3 per week means the wait for the next one is Exp(3), with a mean of ⅓ week. It is memoryless: having already waited doesn\'t shorten the remaining wait.'],
+gam:['X = the waiting time until the α-th event in a Poisson process (for whole-number α); equivalently, a sum of α independent Exp(λ) waits.',[['α','the shape: how many events you wait for (any α > 0 is allowed)'],['λ','the rate of events per unit time']],'Slide example: 100 light bulbs, each lasting Exp(mean 5), used one after another, have a total lifetime of Gamma(100, 1/5). With α = 1 it is the exponential.'],
+beta:['X is a proportion or probability between 0 and 1. It is very flexible in shape.',[['a','the shape: think of it as "successes + 1"'],['b','the shape: think of it as "failures + 1"; the mean is a/(a + b)']],'Slide example (§6): an unknown success rate starts out U(0, 1). After n successes in n + m trials, it is Beta(n + 1, m + 1). Beta(1, 1) is U(0, 1).']};
+const discF=(x,q,D)=>{let s=0;for(const k of D.sup(q)){if(k<=x+1e-9)s+=D.f(k,q);else break}return Math.min(1,s)};
+const Fv=(D,q,x)=>D.d?discF(x,q,D):D.F(x,q);
+const ticks=(lo,hi,n=6)=>{const span=hi-lo,st=Math.pow(10,Math.floor(Math.log10(span/n)));const err=n/span*st;const m=err<=.15?10:err<=.35?5:err<=.75?2:1;const s=st*m;const r=[];for(let v=Math.ceil(lo/s)*s;v<=hi+1e-9;v+=s)r.push(+v.toFixed(10));return r};
+const L=40,Rm=14;
+const parse=s=>{s=String(s).trim().replace(/,/g,'');if(s.includes('/')){const[a,b]=s.split('/').map(Number);return a/b}return Number(s)};
+
+
+/* ================= widgets: Part 2 ================= */
+const css=v=>getComputedStyle(document.body).getPropertyValue(v).trim();
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)};
+const axisX=(W,X,lo,hi,y,n)=>`<line class="ax" x1="${L}" x2="${W-Rm}" y1="${y}" y2="${y}"/>`+ticks(lo,hi,n).map(t=>`<text x="${X(t)}" y="${y+16}" text-anchor="middle">${fmt(t,2)}</text>`).join('');
+const barsH=rows=>{const mx=Math.max(...rows.map(r=>r[1]))||1;return `<div style="display:grid;gap:6px;margin:8px 0">`+rows.map(r=>`<div style="display:grid;grid-template-columns:130px minmax(0,1fr) 56px;gap:8px;align-items:center;font-size:14px"><span>${r[0]}</span><i style="display:block;height:14px;border-radius:4px;width:${Math.max(0,r[1])/mx*100}%;background:${r[2]}"></i><b>${fmt(r[1],3)}</b></div>`).join('')+`</div>`};
+const rn=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const pois=m=>{if(m>40)return Math.max(0,Math.round(m+Math.sqrt(m)*rn()));const Lm=Math.exp(-m);let k=0,p=1;do{k++;p*=Math.random()}while(p>Lm);return k-1};
+
+/* joint slicer */
+const J={
+ xy:{x:[0,1],y:[0,1],f:(x,y)=>x+y},
+ tri:{x:[0,1],y:[0,1],f:(x,y)=>y<x?8*x*y:0},
+ ross:{x:[0,10],y:[0.02,4],f:(x,y)=>Math.exp(-x/y-y)/y},
+ bvn:{x:[-3.6,3.6],y:[-3.6,3.6],f:(x,y,r)=>Math.exp(-(x*x-2*r*x*y+y*y)/(2*(1-r*r)))},
+ disk:{x:[-1.05,1.05],y:[-1.05,1.05],f:(x,y)=>x*x+y*y<=1?1:0}};
+const NJ=110;
+function mountJoint(el,o,onC){const S={k:o.k,rho:o.rho??.5,j:Math.floor(NJ*(o.j0??.5)),vis:{lo:false,hi:false},G:null};
+ el.innerHTML=(o.rhoSlider?`<div class="sl"><label>ρ<span id="rv"></span><input type="range" id="rr" min="-0.95" max="0.95" step="0.05" value="${S.rho}"></label></div>`:'')+`<canvas id="hc" style="display:block;width:100%;max-width:290px;aspect-ratio:1;border-radius:10px;touch-action:none;cursor:ns-resize;margin:4px auto 0"></canvas><div class="pt">conditional f(x | y), red · marginal f(x), blue dashed</div><svg id="cd" height="170"></svg><div class="read" id="jr"></div>`;
+ const comp=()=>{const g=J[S.k],[x0,x1]=g.x,[y0,y1]=g.y,dx=(x1-x0)/NJ,dy=(y1-y0)/NJ,xs=[],ys=[];for(let i=0;i<NJ;i++){xs.push(x0+(i+.5)*dx);ys.push(y0+(i+.5)*dy)}
+  const f=[];let tot=0;for(let j=0;j<NJ;j++){const r=[];for(let i=0;i<NJ;i++){const v=g.f(xs[i],ys[j],S.rho);r.push(v);tot+=v}f.push(r)}tot*=dx*dy;f.forEach(r=>r.forEach((v,i)=>r[i]=v/tot));
+  const fX=xs.map((_,i)=>f.reduce((s,r)=>s+r[i],0)*dy),fY=f.map(r=>r.reduce((s,v)=>s+v,0)*dx);
+  const EX=xs.reduce((s,x,i)=>s+x*fX[i],0)*dx,VX=xs.reduce((s,x,i)=>s+(x-EX)**2*fX[i],0)*dx,EY=ys.reduce((s,y,j)=>s+y*fY[j],0)*dy,VY=ys.reduce((s,y,j)=>s+(y-EY)**2*fY[j],0)*dy;
+  let C=0;f.forEach((r,j)=>r.forEach((v,i)=>C+=(xs[i]-EX)*(ys[j]-EY)*v));C*=dx*dy;
+  const cE=[],cV=[];f.forEach(r=>{const m=r.reduce((s,v)=>s+v,0);if(m<=0){cE.push(NaN);cV.push(NaN);return}const e=r.reduce((s,v,i)=>s+xs[i]*v,0)/m;cE.push(e);cV.push(r.reduce((s,v,i)=>s+(xs[i]-e)**2*v,0)/m)});
+  S.G={g,xs,ys,dx,dy,f,fX,fY,rho:C/Math.sqrt(VX*VY),cE,cV,mx:Math.max(...f.flat())}};
+ const draw=()=>{const G=S.G,cv=el.querySelector('#hc'),dpr=window.devicePixelRatio||1,W=cv.clientWidth||320;cv.width=W*dpr;cv.height=W*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  const dk=isDark(),lo=dk?[14,17,22]:[255,255,255],hi=dk?[77,139,255]:[10,92,255],pad=30,Sz=W-pad-6,cell=Sz/NJ;c.fillStyle=dk?'#0e1116':'#fff';c.fillRect(0,0,W,W);
+  for(let j=0;j<NJ;j++)for(let i=0;i<NJ;i++){const t=Math.pow(G.f[j][i]/G.mx,.6);c.fillStyle=`rgb(${lo.map((v,k)=>Math.round(v+(hi[k]-v)*t)).join(',')})`;c.fillRect(pad+i*cell,6+(NJ-1-j)*cell,cell+.6,cell+.6)}
+  const[x0,x1]=G.g.x,[y0,y1]=G.g.y,PX=x=>pad+(x-x0)/(x1-x0)*Sz,PY=y=>6+Sz-(y-y0)/(y1-y0)*Sz;
+  c.strokeStyle='#ffb400';c.lineWidth=3;c.beginPath();let st=false;G.cE.forEach((e,j)=>{if(!isFinite(e)||G.fY[j]*G.dy<.0008){st=false;return}const X=PX(e),Y=PY(G.ys[j]);st?c.lineTo(X,Y):c.moveTo(X,Y);st=true});c.stroke();
+  const yy=G.ys[S.j];c.strokeStyle=dk?'#ff5a52':'#e6261f';c.lineWidth=3;c.beginPath();c.moveTo(pad,PY(yy));c.lineTo(pad+Sz,PY(yy));c.stroke();
+  c.fillStyle=dk?'#9aa4b2':'#5a6270';c.font='12px Figtree, sans-serif';c.textAlign='center';ticks(x0,x1,4).forEach(t=>c.fillText(fmt(t,2),PX(t),W-2));c.textAlign='right';ticks(y0,y1,4).forEach(t=>c.fillText(fmt(t,2),pad-4,PY(t)+4));c.textAlign='left';c.fillText('y',3,14);
+  const sv=el.querySelector('#cd'),Wc=sv.clientWidth||360,X=x=>L+(x-x0)/(x1-x0)*(Wc-L-Rm),row=G.f[S.j],m=G.fY[S.j],cond=row.map(v=>m>0?v/m:0),ym=Math.max(...cond,...G.fX)*1.1||1,Y=y=>140-Math.min(y,ym)/ym*132,P=a=>a.map((v,i)=>(i?'L':'M')+X(G.xs[i])+','+Y(v)).join('');
+  let s=`<path d="${P(cond)}L${X(G.xs[NJ-1])},140L${X(G.xs[0])},140Z" style="fill:var(--red);opacity:.2"/><path d="${P(cond)}" style="fill:none;stroke:var(--red);stroke-width:2.5"/><path d="${P(G.fX)}" style="fill:none;stroke:var(--blue);stroke-width:2;stroke-dasharray:6 4"/>`+axisX(Wc,X,x0,x1,140,5);
+  const ce=G.cE[S.j];if(isFinite(ce))s+=`<path d="M${X(ce)},141l-8,14h16z" class="mean"/>`;sv.innerHTML=s;
+  S.y=yy;S.ce=ce;S.cv=G.cV[S.j];if((S.j)/NJ<.15)S.vis.lo=true;if(S.j/NJ>.85)S.vis.hi=true;
+  el.querySelector('#jr').innerHTML=`<span>slice y <b>${fmt(yy,2)}</b></span><span>E[X | Y = y] <b>${fmt(ce,3)}</b></span><span>Var(X | Y = y) <b>${fmt(S.cv,3)}</b></span><span>ρ(X, Y) <b>${fmt(G.rho,3)}</b></span>`;
+  if(o.rhoSlider)el.querySelector('#rv').textContent=S.rho;onC&&onC(S)};
+ const cv=el.querySelector('#hc');let dn=false;const at=e=>{const r=cv.getBoundingClientRect(),Sz=r.width-36;S.j=Math.max(0,Math.min(NJ-1,Math.floor((1-(e.clientY-r.top-6)/Sz)*NJ)));draw()};
+ cv.addEventListener('pointerdown',e=>{dn=true;cv.setPointerCapture(e.pointerId);at(e)});cv.addEventListener('pointermove',e=>{if(dn)at(e)});cv.addEventListener('pointerup',()=>dn=false);
+ if(o.rhoSlider)el.querySelector('#rr').oninput=e=>{S.rho=+e.target.value;comp();draw()};
+ comp();S.redraw=draw;draw();return S}
+
+/* convolution */
+const U=(a,b)=>x=>x>=a&&x<=b?1/(b-a):0,E1=x=>x<0?0:Math.exp(-x);
+const CP={uu:{fx:U(0,1),fy:U(0,1),r:[-1.2,3.2],a:[-.3,2.3],a0:.3},u14:{fx:U(0,1),fy:U(-2,2),r:[-3.5,4.5],a:[-2.5,3.5],a0:-2},ee:{fx:E1,fy:E1,r:[-1,8],a:[0,7],a0:3}};
+function mountConv(el,key,onC){const p=CP[key],S={a:p.a0};
+ el.innerHTML=`<div class="sl"><label>a<span id="av"></span><input type="range" id="ca" min="${p.a[0]}" max="${p.a[1]}" step="${(p.a[1]-p.a[0])/300}" value="${p.a0}"></label></div><div class="pt">f<sub>X</sub>(x) blue · f<sub>Y</sub>(a − x) red · product green</div><svg id="ct" height="160"></svg><div class="pt">f<sub>X+Y</sub>(a): the green area, traced as a moves</div><svg id="cb" height="160"></svg><div class="read" id="cr"></div>`;
+ const M=500,[lo,hi]=p.r,dx=(hi-lo)/M,xs=[];for(let i=0;i<=M;i++)xs.push(lo+i*dx);const fx=xs.map(p.fx);
+ const K=200,as=[],fs=[];for(let k=0;k<=K;k++){const a=p.a[0]+(p.a[1]-p.a[0])*k/K;as.push(a);let s=0;for(let i=0;i<=M;i++)s+=fx[i]*p.fy(a-xs[i]);fs.push(s*dx)}
+ const draw=()=>{const fy=xs.map(x=>p.fy(S.a-x)),pr=fx.map((v,i)=>v*fy[i]),area=pr.reduce((s,v)=>s+v,0)*dx;S.area=area;
+  const sv=el.querySelector('#ct'),W=sv.clientWidth||360,X=x=>L+(x-lo)/(hi-lo)*(W-L-Rm),ym=Math.max(...fx,...xs.map(x=>p.fy(x)))*1.15,Y=y=>130-Math.min(y,ym)/ym*122,P=a=>a.map((v,i)=>(i?'L':'M')+X(xs[i])+','+Y(v)).join('');
+  sv.innerHTML=`<path d="${P(pr)}L${X(hi)},130L${X(lo)},130Z" style="fill:var(--green);opacity:.6"/><path class="curve" d="${P(fx)}"/><path d="${P(fy)}" style="fill:none;stroke:var(--red);stroke-width:2.5"/>`+axisX(W,X,lo,hi,130,6)+`<line class="cur" x1="${X(S.a)}" x2="${X(S.a)}" y1="6" y2="130"/>`;
+  const sb=el.querySelector('#cb'),W2=sb.clientWidth||360,[a0,a1]=p.a,X2=x=>L+(x-a0)/(a1-a0)*(W2-L-Rm),ym2=Math.max(...fs)*1.2,Y2=y=>130-y/ym2*122;let full='',done='';as.forEach((a,k)=>{const pt=X2(a)+','+Y2(fs[k]);full+=(k?'L':'M')+pt;if(a<=S.a)done+=(done?'L':'M')+pt});
+  sb.innerHTML=ticks(0,ym2,3).map(t=>`<line class="grid" x1="${L}" x2="${W2-Rm}" y1="${Y2(t)}" y2="${Y2(t)}"/><text x="${L-6}" y="${Y2(t)+4}" text-anchor="end">${fmt(t,2)}</text>`).join('')+`<path d="${full}" style="fill:none;stroke:var(--line);stroke-width:2"/><path d="${done}" style="fill:none;stroke:var(--green);stroke-width:3"/>`+axisX(W2,X2,a0,a1,130,6)+`<circle cx="${X2(S.a)}" cy="${Y2(area)}" r="6" style="fill:var(--green)"/>`;
+  el.querySelector('#av').textContent=fmt(S.a,2);el.querySelector('#cr').innerHTML=`<span>f<sub>X+Y</sub>(${fmt(S.a,2)}) = green area <b>${fmt(area,4)}</b></span>`;onC&&onC(S)};
+ el.querySelector('#ca').oninput=e=>{S.a=+e.target.value;draw()};S.redraw=draw;draw();return S}
+
+/* train: total variance */
+function mountTrain(el,onC){const S={l:2,T:1,pts:[]};
+ el.innerHTML=`<div class="sl"><label>λ (passengers per minute)<span id="lv"></span><input type="range" id="tl" min="0.5" max="6" step="0.1" value="2"></label><label>T (train arrives by)<span id="tv"></span><input type="range" id="tt" min="0.5" max="10" step="0.5" value="1"></label></div><svg id="ts" height="220"></svg><div id="tb"></div>`;
+ const sim=()=>{S.pts=[];for(let i=0;i<500;i++){const y=Math.random()*S.T;S.pts.push([y,pois(S.l*y),Math.random()-.5])}};
+ const draw=()=>{const{l,T,pts}=S,sv=el.querySelector('#ts'),W=sv.clientWidth||360,ym=Math.max(l*T+3*Math.sqrt(l*T)+2,...pts.map(p=>p[1]))*1.05,X=x=>L+x/T*(W-L-Rm),Y=y=>190-y/ym*182;
+  let band='';for(let k=0;k<=50;k++){const y=T*k/50;band+=(k?'L':'M')+X(y)+','+Y(l*y+Math.sqrt(l*y))}for(let k=50;k>=0;k--){const y=T*k/50;band+='L'+X(y)+','+Y(Math.max(0,l*y-Math.sqrt(l*y)))}
+  sv.innerHTML=ticks(0,ym,4).map(t=>`<line class="grid" x1="${L}" x2="${W-Rm}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`).join('')+`<path d="${band}Z" style="fill:var(--blue);opacity:.18"/>`+pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1]+p[2]*.6)}" r="2" style="fill:var(--ink);opacity:.45"/>`).join('')+`<line x1="${X(0)}" x2="${X(T)}" y1="${Y(0)}" y2="${Y(l*T)}" style="stroke:var(--amber);stroke-width:3.5"/>`+axisX(W,X,0,T,190,5)+`<text x="${L+4}" y="216">train arrival time Y (dots: passengers N)</text>`;
+  S.ev=l*T/2;S.ve=l*l*T*T/12;el.querySelector('#lv').textContent=l;el.querySelector('#tv').textContent=T;
+  el.querySelector('#tb').innerHTML=barsH([['within: E[Var(N | Y)] = λT/2',S.ev,'var(--blue)'],['between: Var(E[N | Y]) = λ²T²/12',S.ve,'var(--amber)'],['total Var(N)',S.ev+S.ve,'var(--ink)']]);onC&&onC(S)};
+ el.querySelector('#tl').oninput=e=>{S.l=+e.target.value;sim();draw()};el.querySelector('#tt').oninput=e=>{S.T=+e.target.value;sim();draw()};sim();S.redraw=draw;draw();return S}
+
+/* covariance */
+function mountCov(el,onC){const S={k:'bvn',r:.5,pts:[]};const OPT=[['bvn','Correlated normal'],['sq','Y = X²'],['lin','Y = 3 − 2X + noise']];
+ el.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${OPT.map(([k,n],i)=>`<button data-k="${k}" style="${i?'':'background:var(--ink);color:var(--bg)'}">${n}</button>`).join('')}</div><div class="sl" id="rrw"><label>ρ<span id="rv"></span><input type="range" id="cr" min="-0.95" max="0.95" step="0.05" value="0.5"></label></div><svg id="cs" height="250"></svg><div id="cbars"></div>`;
+ const sim=()=>{S.pts=[];for(let i=0;i<250;i++){const x=rn();let y;if(S.k==='bvn')y=S.r*x+Math.sqrt(1-S.r*S.r)*rn();else if(S.k==='sq')y=x*x+.15*rn();else y=3-2*x+.7*rn();S.pts.push([x,y])}};
+ const draw=()=>{const P=S.pts,n=P.length,mx=P.reduce((a,p)=>a+p[0],0)/n,my=P.reduce((a,p)=>a+p[1],0)/n,xs=P.map(p=>p[0]),ys=P.map(p=>p[1]),xl=Math.min(...xs)-.3,xh=Math.max(...xs)+.3,yl=Math.min(...ys)-.3,yh=Math.max(...ys)+.3,sv=el.querySelector('#cs'),W=sv.clientWidth||360,X=x=>L+(x-xl)/(xh-xl)*(W-L-Rm),Y=y=>225-(y-yl)/(yh-yl)*218;
+  let pos=0,neg=0,sx=0,sy=0,s='';P.forEach(p=>{const v=(p[0]-mx)*(p[1]-my);v>0?pos+=v:neg-=v;sx+=(p[0]-mx)**2;sy+=(p[1]-my)**2;s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" style="fill:${v>0?'var(--blue)':'var(--red)'};opacity:.75"/>`});
+  sv.innerHTML=s+`<line x1="${X(mx)}" x2="${X(mx)}" y1="4" y2="225" class="cur"/><line x1="${L}" x2="${W-Rm}" y1="${Y(my)}" y2="${Y(my)}" class="cur"/>`+axisX(W,X,xl,xh,225,6);
+  S.cov=(pos-neg)/(n-1);S.rh=(pos-neg)/Math.sqrt(sx*sy);el.querySelector('#rrw').hidden=S.k!=='bvn';el.querySelector('#rv').textContent=S.r;
+  el.querySelector('#cbars').innerHTML=barsH([['positive votes',pos/(n-1),'var(--blue)'],['negative votes',neg/(n-1),'var(--red)']])+`<div class="read"><span>sample Cov <b>${fmt(S.cov,3)}</b></span><span>sample ρ <b>${fmt(S.rh,3)}</b></span></div>`;onC&&onC(S)};
+ el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{S.k=b.dataset.k;el.querySelectorAll('[data-k]').forEach(x=>x.style.cssText=x===b?'background:var(--ink);color:var(--bg)':'');sim();draw()});
+ el.querySelector('#cr').oninput=e=>{S.r=+e.target.value;sim();draw()};sim();S.redraw=draw;draw();return S}
+
+/* CLT */
+const POP=[['Exp(1)',()=>-Math.log(1-Math.random()),1,1],['Bernoulli(0.1)',()=>Math.random()<.1?1:0,.1,.3],['Exp(1)³, very skewed',()=>(-Math.log(1-Math.random()))**3,6,Math.sqrt(684)]];
+function mountCLT(el,onC){const S={i:0,n:1};
+ el.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">${POP.map((p,i)=>`<button data-i="${i}" style="${i?'':'background:var(--ink);color:var(--bg)'}">${p[0]}</button>`).join('')}</div><div class="sl"><label>n<span id="nv"></span><input type="range" id="cn" min="1" max="100" step="1" value="1"></label></div><svg id="ch" height="210"></svg><div class="read" id="ck"></div>`;
+ const draw=()=>{const[,g,mu,sd]=POP[S.i],n=S.n,K=2500,lo=-4,hi=4,B=40,bw=(hi-lo)/B,h=new Array(B).fill(0);let le1=0;for(let k=0;k<K;k++){let s=0;for(let i=0;i<n;i++)s+=g();const z=(s-n*mu)/(sd*Math.sqrt(n));if(z<=1)le1++;const b=Math.floor((z-lo)/bw);if(b>=0&&b<B)h[b]++}
+  const d=h.map(c=>c/K/bw),sv=el.querySelector('#ch'),W=sv.clientWidth||360,X=x=>L+(x-lo)/(hi-lo)*(W-L-Rm),ym=Math.max(.5,...d)*1.08,Y=y=>180-Math.min(y,ym)/ym*172;
+  let c='';for(let k=0;k<=160;k++){const x=lo+(hi-lo)*k/160;c+=(k?'L':'M')+X(x)+','+Y(Math.exp(-x*x/2)/Math.sqrt(2*Math.PI))}
+  sv.innerHTML=d.map((v,b)=>`<rect x="${X(lo+b*bw)+.5}" y="${Y(v)}" width="${Math.max(1,X(bw)-X(0)-1)}" height="${180-Y(v)}" class="barp"/>`).join('')+`<path d="${c}" style="fill:none;stroke:var(--red);stroke-width:2.5"/>`+axisX(W,X,lo,hi,180,8);
+  S.p1=le1/K;el.querySelector('#nv').textContent=n;el.querySelector('#ck').innerHTML=`<span>simulated P(Z ≤ 1) <b>${fmt(S.p1,3)}</b></span><span>Φ(1) <b>0.841</b></span>`;onC&&onC(S)};
+ el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{S.i=+b.dataset.i;el.querySelectorAll('[data-i]').forEach(x=>x.style.cssText=x===b?'background:var(--ink);color:var(--bg)':'');draw()});
+ el.querySelector('#cn').oninput=e=>{S.n=+e.target.value;draw()};S.redraw=draw;draw();return S}
+
+/* joint table (coffee & sleep) */
+const TB={P:[[.10,.20,.20],[.30,.15,.05]],rows:['Slept badly (Y = 0)','Slept well (Y = 1)'],short:['Slept badly','Slept well']};
+function mountTable(el,onC){const S={sel:'all',seen:{0:false,1:false}};const P=TB.P,pX=[0,1,2].map(j=>P[0][j]+P[1][j]);
+ el.innerHTML=`<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:15px;text-align:center"><thead><tr><th style="text-align:left;padding:6px">tap a row</th><th>X=0</th><th>X=1</th><th>X=2</th><th>total</th></tr></thead><tbody id="tbb"></tbody></table></div><div class="pt" id="tlab"></div><svg id="tsv" height="170"></svg><div class="read" id="trd"></div>`;
+ const draw=()=>{const rowsel=S.sel;
+  el.querySelector('#tbb').innerHTML=P.map((r,i)=>`<tr data-r="${i}" style="cursor:pointer;border-top:1px solid var(--line);background:${rowsel===i?'var(--bluep)':'transparent'}"><td style="text-align:left;padding:8px 6px;font-weight:700">${TB.short[i]}</td>${r.map(v=>`<td>${v.toFixed(2)}</td>`).join('')}<td><b>${(r[0]+r[1]+r[2]).toFixed(2)}</b></td></tr>`).join('')+`<tr data-r="all" style="cursor:pointer;border-top:2px solid var(--ink);background:${rowsel==='all'?'var(--bluep)':'transparent'}"><td style="text-align:left;padding:8px 6px;font-weight:700">Everyone</td>${pX.map(v=>`<td><b>${v.toFixed(2)}</b></td>`).join('')}<td><b>1.00</b></td></tr>`;
+  el.querySelectorAll('#tbb tr').forEach(tr=>tr.onclick=()=>{const r=tr.dataset.r;S.sel=r==='all'?'all':+r;if(S.sel!=='all')S.seen[S.sel]=true;draw()});
+  const dist=rowsel==='all'?pX:P[rowsel].map(v=>v/(P[rowsel][0]+P[rowsel][1]+P[rowsel][2]));
+  const sv=el.querySelector('#tsv'),W=sv.clientWidth||360,X=k=>L+(k+.5)/3*(W-L-Rm),Y=y=>140-y/0.7*130,bw=Math.min(70,(W-L-Rm)/3*.55);
+  sv.innerHTML=[0,.2,.4,.6].map(t=>`<line class="grid" x1="${L}" x2="${W-Rm}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`).join('')+dist.map((v,k)=>`<rect class="bar" x="${X(k)-bw/2}" y="${Y(v)}" width="${bw}" height="${140-Y(v)}"/><text x="${X(k)}" y="${Y(v)-6}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${fmt(v,2)}</text>`).join('')+(rowsel==='all'?'':pX.map((v,k)=>`<rect x="${X(k)-bw/2}" y="${Y(v)}" width="${bw}" height="${140-Y(v)}" style="fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:5 4"/>`).join(''))+`<line class="ax" x1="${L}" x2="${W-Rm}" y1="140" y2="140"/>`+[0,1,2].map(k=>`<text x="${X(k)}" y="158" text-anchor="middle">X = ${k}</text>`).join('');
+  el.querySelector('#tlab').textContent=rowsel==='all'?'Distribution of X for everyone: the marginal (column totals)':`Distribution of X given ${TB.rows[rowsel]}: the row divided by its total. Dashed: everyone, for comparison`;
+  const e=dist.reduce((s,v,k)=>s+k*v,0);el.querySelector('#trd').innerHTML=`<span>${rowsel==='all'?'E[X]':`E[X | Y = ${rowsel}]`} <b>${fmt(e,3)}</b></span>`;S.e=e;onC&&onC(S)};
+ S.redraw=draw;draw();return S}
+
+/* reduction: joint -> marginal -> balance */
+function mountReduce(el,onC){const S={stage:1,x:.3,seen:{}};const f=(x,y)=>x+y,fX=x=>x+.5,EX=7/12;
+ el.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${['1 · Joint surface','2 · Collapse across y','3 · Balance point'].map((t,i)=>`<button data-s="${i+1}">${t}</button>`).join('')}</div><canvas id="rc" style="display:block;width:100%;max-width:240px;aspect-ratio:1;border-radius:10px;margin:0 auto"></canvas><div class="sl" id="rxw"><label>x<span id="rxv"></span><input type="range" id="rx" min="0.02" max="0.98" step="0.01" value="0.3"></label></div><div class="pt" id="rpt"></div><svg id="rs" height="190"></svg><div class="eg" id="rcap" style="font-size:16px"></div>`;
+ const draw=()=>{S.seen[S.stage]=true;el.querySelectorAll('[data-s]').forEach(b=>b.style.cssText=+b.dataset.s===S.stage?'background:var(--ink);color:var(--bg);border-color:var(--ink)':'');
+  const cv=el.querySelector('#rc'),dpr=window.devicePixelRatio||1,W=cv.clientWidth||240;cv.width=W*dpr;cv.height=W*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  const dk=isDark(),lo=dk?[14,17,22]:[255,255,255],hi=dk?[77,139,255]:[10,92,255],pad=26,Sz=W-pad-4,N=50,cell=Sz/N;c.fillStyle=dk?'#0e1116':'#fff';c.fillRect(0,0,W,W);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const t=f((i+.5)/N,(j+.5)/N)/2;c.fillStyle=`rgb(${lo.map((v,k)=>Math.round(v+(hi[k]-v)*t)).join(',')})`;c.fillRect(pad+i*cell,4+(N-1-j)*cell,cell+.6,cell+.6)}
+  c.fillStyle=dk?'#9aa4b2':'#5a6270';c.font='12px Figtree, sans-serif';c.textAlign='center';[0,.5,1].forEach(t=>c.fillText(t,pad+t*Sz,W-1));c.textAlign='right';[0,.5,1].forEach(t=>c.fillText(t,pad-4,4+Sz-t*Sz+4));c.textAlign='left';c.fillText('y',2,12);
+  if(S.stage===2){const X=pad+S.x*Sz;c.strokeStyle='#e6261f';c.lineWidth=3;c.strokeRect(X-4,4,8,Sz);c.fillStyle='#e6261f';c.beginPath();c.moveTo(X,4+Sz+2);c.lineTo(X-6,4+Sz-8);c.lineTo(X+6,4+Sz-8);c.fill()}
+  el.querySelector('#rxw').hidden=S.stage!==2;el.querySelector('#rxv').textContent=S.x;
+  const sv=el.querySelector('#rs'),Wsv=sv.clientWidth||360,X=x=>L+x*(Wsv-L-Rm),Y=y=>160-y/1.6*150;let s=[0,.5,1,1.5].map(t=>`<line class="grid" x1="${L}" x2="${Wsv-Rm}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`).join('');
+  if(S.stage===1){el.querySelector('#rpt').textContent='(nothing to plot yet: we still have two variables)';s+=`<text x="${Wsv/2}" y="90" text-anchor="middle">two variables: one surface, no single curve yet</text>`}
+  else{el.querySelector('#rpt').textContent='density of X alone, fX(x) = x + ½ (vertical axis: density)';
+   s+=`<path d="M${X(0)},160L${X(0)},${Y(.5)}L${X(1)},${Y(1.5)}L${X(1)},160Z" class="areap"/><path d="M${X(0)},${Y(.5)}L${X(1)},${Y(1.5)}" class="curve"/>`;
+   if(S.stage===2)s+=`<line x1="${X(S.x)}" x2="${X(S.x)}" y1="160" y2="${Y(fX(S.x))}" style="stroke:var(--red);stroke-width:4"/><circle cx="${X(S.x)}" cy="${Y(fX(S.x))}" r="6" style="fill:var(--red)"/>`;
+   if(S.stage===3){for(let k=0;k<10;k++){const x=(k+.5)/10;s+=`<rect x="${X(k/10)+1}" y="${Y(fX(x))}" width="${X(.1)-X(0)-2}" height="${160-Y(fX(x))}" style="fill:var(--blue);opacity:.35"/>`}s+=`<path class="mean" d="M${X(EX)},161l-10,18h20z"/><line x1="${X(.5)}" x2="${X(.5)}" y1="10" y2="160" class="cur"/><text x="${X(.5)-4}" y="20" text-anchor="end">middle, ½</text>`}}
+  s+=`<line class="ax" x1="${L}" x2="${Wsv-Rm}" y1="160" y2="160"/>`+[0,.25,.5,.75,1].map(t=>`<text x="${X(t)}" y="${S.stage===3?188:176}" text-anchor="middle">${t}</text>`).join('');sv.innerHTML=s;
+  const cap=el.querySelector('#rcap');
+  cap.innerHTML=S.stage===1?R`<b>The 2-D problem.</b> The joint density \(f(x,y)=x+y\) is a surface over the square. Darker means more probability per unit area. A question about X alone has to deal with both variables at once.`
+   :S.stage===2?R`<b>Collapse across y.</b> For each x, add up its whole column, the red strip: \(f_X(${S.x})=\int_0^1(${S.x}+y)\,dy=${S.x}+\tfrac12=${fmt(fX(S.x),2)}\). That number becomes the height of the curve at x. Slide x to sweep the strip across. The result is an ordinary 1-D density, so the problem is now a Part 1 problem.`
+   :R`<b>Solve the 1-D problem.</b> Treat each strip as a weight \(f_X(x)\,dx\) sitting at position x. The balance point is \(E[X]=\int_0^1 x\,f_X(x)\,dx=\tfrac{7}{12}\approx0.583\). More weight sits on the right, so it lands just right of ½. Any other question about X works the same way, e.g. \(P(X\le a)=\int_0^a f_X\).`;
+  tex(cap);onC&&onC(S)};
+ el.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.stage=+b.dataset.s;draw()});el.querySelector('#rx').oninput=e=>{S.x=+e.target.value;draw()};
+ S.redraw=draw;draw();return S}
+
+/* ================= content: Part 2 ================= */
+const LKEY='p2-lesson-v3',LINKS=`<p style="margin-top:18px"><a href="https://claude.ai/artifact/V2zseKvtTmEHmhVua9rrKF">← Part 1</a> &nbsp; <a href="https://claude.ai/artifact/7swTrVhAF6fK3E83tgCocK">STAT 525 →</a></p>`;
+const C=[];const ch=(name,cards)=>cards.forEach(c=>C.push({ch:name,...c}));
+ch('Two variables at once',[
+ {t:'concept',title:'Start with a table',body:R`<p>Pick a random student. Measure two things: X = cups of coffee they drank today (0, 1 or 2) and Y = whether they slept well last night (1) or not (0).</p><p>The <b>joint distribution</b> gives a probability to every <em>pair</em> of values:</p><table style="border-collapse:collapse;font-size:15px;text-align:center;margin:6px 0 12px"><tr><th></th><th style="padding:4px 10px">X = 0</th><th style="padding:4px 10px">X = 1</th><th style="padding:4px 10px">X = 2</th></tr><tr style="border-top:1px solid var(--line)"><td style="text-align:left;padding:4px 8px"><b>Y = 0</b> (slept badly)</td><td>0.10</td><td>0.20</td><td>0.20</td></tr><tr style="border-top:1px solid var(--line)"><td style="text-align:left;padding:4px 8px"><b>Y = 1</b> (slept well)</td><td>0.30</td><td>0.15</td><td>0.05</td></tr></table><p>For example, \(P(X=2,\,Y=0)=0.20\): 20% of students had 2 cups <em>and</em> slept badly. All six cells add up to 1.</p>`},
+ {t:'concept',title:'What one variable can\'t tell you',body:R`<p>Looking at X alone, you'd only know how coffee is spread across all students. Looking at Y alone, how many slept well.</p><p>The joint table also tells you <b>how they relate</b>: do poor sleepers drink more coffee? That's what two random variables give you, and it's what the rest of this lesson builds on:</p><ul><li><b>Marginal:</b> the distribution of one variable alone (add across the table)</li><li><b>Conditional:</b> the distribution of X once you know Y (look at one row)</li><li><b>Independence:</b> knowing Y tells you nothing about X</li></ul>`},
+ {t:'poke',title:'Rows tell different stories',goal:'Tap the "slept badly" row, then the "slept well" row, and compare how much coffee each group drinks.',w:(el,on)=>mountTable(el,on),check:s=>s.seen[0]&&s.seen[1],after:'Poor sleepers drink more: E[X | Y = 0] = 1.2 cups versus E[X | Y = 1] = 0.5. Each conditional is just its row divided by the row total. Because the rows differ, X and Y are dependent.'},
+ {t:'q',num:true,q:'Using the table: P(X = 2), the chance a random student had 2 cups, regardless of sleep?',a:.25,why:'Add down the X = 2 column: 0.20 + 0.05 = 0.25. That\'s the marginal pmf of X: p_X(x) = Σ_y p(x, y).'},
+ {t:'q',num:true,q:'P(X = 2 | Y = 0), the chance of 2 cups among those who slept badly?',a:.4,why:R`\(P(X=2\mid Y=0)=\dfrac{P(X=2,Y=0)}{P(Y=0)}=\dfrac{0.20}{0.50}=0.4\). Divide the cell by its row total.`},
+ {t:'q',q:'Are X and Y independent?',opts:['Yes: every row adds up to 0.5','No: for example P(X = 0, Y = 1) = 0.30, but P(X = 0)P(Y = 1) = 0.40 × 0.50 = 0.20','Can\'t tell without a density'],a:1,why:'Independence needs p(x, y) = p_X(x)p_Y(y) in every cell. One cell failing is enough to show dependence.'},
+ {t:'concept',title:'From tables to densities',body:R`<p>For continuous X and Y, the table becomes a <b>joint density</b> \(f(x,y)\): a surface (a heatmap, below) instead of a grid, with \(P((X,Y)\in C)=\iint_C f\,dx\,dy\).</p><p>The same three moves carry over, with sums turning into integrals:</p><ul><li><b>Marginal:</b> \(f_X(x)=\int f(x,y)\,dy\) (add across)</li><li><b>Conditional:</b> \(f_{X\mid Y}(x\mid y)=\dfrac{f(x,y)}{f_Y(y)}\) (take one slice, rescale it to area 1)</li><li><b>Independent</b> iff \(f(x,y)=f_X(x)f_Y(y)\)</li></ul>`},
+ {t:'concept',title:'Reading a heatmap',body:R`<p>Each heatmap below is a joint density: darker blue means more probability per unit area.</p><p>A horizontal line at height y is the continuous version of "one row of the table". The density along it, rescaled to area 1, is \(f_{X\mid Y}(x\mid y)\).</p>`},
+ {t:'poke',title:'Slice the density',goal:'f(x, y) = x + y on the unit square. Drag the red slice near the bottom (y < 0.15), then near the top (y > 0.85).',w:(el,on)=>mountJoint(el,{k:'xy',j0:.5},on),check:s=>s.vis.lo&&s.vis.hi,after:R`The conditional shape changes with y: \(f(x\mid y)=\frac{x+y}{y+1/2}\) tilts more when y is small. So X and Y are dependent. The amber curve is E[X | Y = y].`},
+ {t:'concept',title:'Reduce two variables to one',body:R`<p>Many questions about a joint density are really about <b>one</b> of the variables, like E[X], Var(X) or P(X ≤ a). For those, shrink the problem:</p><ol><li><b>Start</b> with the joint surface \(f(x,y)\).</li><li><b>Collapse across y:</b> for each x, add up its column, \(f_X(x)=\int f(x,y)\,dy\). Now you have an ordinary 1-D density. The vertical axis is <em>density</em>, and probability is area.</li><li><b>Solve it like Part 1:</b> \(E[X]=\int x\,f_X(x)\,dx\) is the balance point, and \(P(X\le a)=\int_{-\infty}^a f_X\).</li></ol><p>Collapse across x instead and you get \(f_Y\).</p>`},
+ {t:'poke',title:'Collapse, then balance',goal:'Step through 1 → 2 → 3. In step 2, slide x to sweep the strip across the square.',w:(el,on)=>mountReduce(el,on),check:s=>s.seen[1]&&s.seen[2]&&s.seen[3],after:'Two variables became one curve, and the expectation is just that curve\'s balance point. Variance, probabilities and the CDF of X all work the same way once you have f_X.'},
+ {t:'q',num:true,q:R`Same density, \(f(x,y)=x+y\) on \((0,1)^2\). \(E[X]=\ ?\)`,a:7/12,why:R`<b>1. Get the marginal of X:</b> integrate y out. \(f_X(x)=\int_0^1(x+y)\,dy=\big[xy+\tfrac{y^2}{2}\big]_0^1=x+\tfrac12\). The \(\tfrac12\) comes from \(\int_0^1y\,dy\). It is not "plug in y = ½".<br><b>2. Take the weighted average:</b> E[X] adds up each value x times the probability near it, \(f_X(x)\,dx\), just as \(\sum x\,p(x)\) does for a table. So \(E[X]=\int_0^1x\big(x+\tfrac12\big)dx=\tfrac13+\tfrac14=\tfrac7{12}\) (slide example).<br>Integrating \(f_X\) alone gives 1, the total probability. Multiplying by x first is what turns it into an average.`},
+ {t:'q',num:true,q:R`Same density. Use the reduction: \(P(X\le\tfrac12)=\ ?\)`,a:3/8,why:R`Collapse first: \(f_X(x)=x+\tfrac12\). Then it's a 1-D area: \(\int_0^{1/2}\big(x+\tfrac12\big)dx=\tfrac18+\tfrac14=\tfrac38\).`},
+ {t:'concept',title:'When are X and Y independent?',body:R`<p>X and Y are independent iff \(f(x,y)=f_X(x)f_Y(y)\).</p><p>Practical test: \(f(x,y)=h(x)g(y)\) for <b>all</b> x and y, <b>including where f is 0</b>. The support has to be a rectangle.</p>`},
+ {t:'poke',title:'A formula that factors, a support that doesn\'t',goal:'f = 8xy on 0 < y < x < 1. Move the slice up to y ≥ 0.5.',w:(el,on)=>mountJoint(el,{k:'tri',j0:.15},on),check:s=>s.y>=.5,after:'Given Y = y, X must be bigger than y, so the slice gets cut off on the left. Knowing Y changes what X can be, so they are dependent, even though 8xy factors.'},
+ {t:'q',q:R`\(f(x,y)=6e^{-2x}e^{-3y}\) for \(x,y\gt0\). Are X and Y independent?`,opts:['Yes: it factors and the support is a product of intervals','No: it has a 6 in front','Only if 2 = 3'],a:0,why:R`Two checks:<br><b>1. The formula splits.</b> \(6e^{-2x}e^{-3y}=\big[2e^{-2x}\big]\cdot\big[3e^{-3y}\big]\). The 6 is only a constant, and constants can go into either piece.<br><b>2. The support is a rectangle.</b> "x > 0 and y > 0" is \((0,\infty)\times(0,\infty)\): the allowed x values don't depend on y, so the zero region splits too.<br><b>Confirm by collapsing:</b> \(f_X(x)=\int_0^\infty 6e^{-2x}e^{-3y}dy=2e^{-2x}\) (Exp(2)) and \(f_Y(y)=3e^{-3y}\) (Exp(3)). Their product is f, so X and Y are independent.<br>Contrast: 8xy on 0 < y < x < 1 passes check 1 but fails check 2, so it is dependent.`},
+ {t:'poke',title:'Uncorrelated, yet dependent',goal:'Uniform on the unit disk. Move the slice from the middle out to the edge (y > 0.85).',w:(el,on)=>mountJoint(el,{k:'disk',j0:.5},on),check:s=>s.y>.85,after:'ρ stays at 0 (by symmetry), but the slice gets narrower as |y| grows, so X and Y are dependent. ρ = 0 only rules out a linear relationship.'},
+ {t:'q',num:true,q:R`(X, Y) uniform on a disk of radius 1. D = distance from the center. \(E[D]=\ ?\)`,a:2/3,why:R`\(P(D\le r)=r^2\), so \(f_D(r)=2r\) and \(E[D]=\int_0^1 2r^2\,dr=\tfrac23\) (in general 2R/3; slide example).`}]);
+ch('Independent or not?',[
+ {t:'concept',title:'Two checks, every time',body:R`<p>X and Y are independent iff \(f(x,y)=h(x)\,g(y)\) for <b>all</b> x and y, the zero region included. So check:</p><ol><li><b>Does the formula split</b> into an x-only piece times a y-only piece? Constants don't matter. Watch for sums like \(x+y\) and for products inside an exponent like \(e^{-xy}\).</li><li><b>Is the support a rectangle?</b> The allowed x values must not depend on y. Look for conditions like \(y\lt x\) or \(x+y\lt1\).</li></ol><p>Fail either one and they're dependent. Pass both and they're independent, and the two pieces, rescaled, are the marginals.</p>`},
+ {t:'q',q:R`\(f(x,y)=4xy\) on \(0\lt x\lt1,\ 0\lt y\lt1\).`,opts:['Independent','Dependent: the formula doesn\'t split','Dependent: the support isn\'t a rectangle'],a:0,why:R`It splits as \(2x\cdot2y\), and the support is the unit square, a rectangle. The marginals are \(f_X(x)=2x\) and \(f_Y(y)=2y\).`},
+ {t:'q',num:true,q:R`Same density. Collapse to get \(f_X\), then find \(E[X]\).`,a:2/3,why:R`\(f_X(x)=\int_0^1 4xy\,dy=2x\). So \(E[X]=\int_0^1 x\cdot2x\,dx=\tfrac23\).`},
+ {t:'q',q:R`\(f(x,y)=2\) on \(0\lt y\lt x\lt1\) (uniform on a triangle).`,opts:['Independent','Dependent: the formula doesn\'t split','Dependent: the support isn\'t a rectangle'],a:2,why:R`A constant formula splits trivially (2 = 2 · 1), but the support is a triangle: given y, x must exceed y. A uniform density can still be dependent. The marginals are \(f_X(x)=2x\) and \(f_Y(y)=2(1-y)\), and their product \(4x(1-y)\ne2\).`},
+ {t:'q',num:true,q:R`Same triangle. Collapse across x to get \(f_Y\), then find \(E[Y]\).`,a:1/3,why:R`The x-limits depend on y: \(f_Y(y)=\int_y^1 2\,dx=2(1-y)\). So \(E[Y]=\int_0^1 y\cdot2(1-y)\,dy=\tfrac13\).`},
+ {t:'q',q:R`\(f(x,y)=x\,e^{-x(1+y)}\) for \(x,y\gt0\).`,opts:['Independent','Dependent: the formula doesn\'t split','Dependent: the support isn\'t a rectangle'],a:1,why:R`The support \((0,\infty)^2\) is a rectangle, but \(e^{-x(1+y)}=e^{-x}e^{-xy}\), and \(e^{-xy}\) can't be split into an x-piece times a y-piece. The marginals are \(f_X(x)=e^{-x}\) and \(f_Y(y)=\tfrac{1}{(1+y)^2}\), and their product isn't f.`},
+ {t:'q',num:true,q:R`Same density, with \(f_Y(y)=\tfrac{1}{(1+y)^2}\). \(P(Y\le1)=\ ?\)`,a:.5,why:R`\(\int_0^1\tfrac{dy}{(1+y)^2}=\Big[-\tfrac1{1+y}\Big]_0^1=1-\tfrac12=\tfrac12\). Once you have the marginal, it's a 1-D problem.`},
+ {t:'q',q:R`\(f(x,y)=24xy\) for \(x,y\gt0,\ x+y\lt1\).`,opts:['Independent','Dependent: the formula doesn\'t split','Dependent: the support isn\'t a rectangle'],a:2,why:R`The formula splits (24x · y), but the support is a triangle: how big x can be depends on y. The marginal \(f_X(x)=\int_0^{1-x}24xy\,dy=12x(1-x)^2\) shows it: the other variable appears in the limits.`},
+ {t:'concept',title:'Check it on your Nspire',body:R`<p>Use the CAS to confirm a by-hand answer, with the support's real limits:</p><pre style="background:var(--panel);border-radius:12px;padding:12px;overflow-x:auto;font-size:14px;line-height:1.5">Define g(x,y)=6*e^(-2*x)*e^(-3*y)
+Define gx(x)=∫(g(x,y),y,0,∞)
+Define gy(y)=∫(g(x,y),x,0,∞)
+g(x,y)-gx(x)*gy(y)
+∫(gx(x),x,0,∞)</pre><p>If line 4 returns 0, X and Y are independent. Line 5 should return 1, which checks that the marginal is a real density.</p><ul><li><b>If a limit contains the other variable</b>, like ∫(g(x,y),y,0,x), the support isn't a rectangle. That already means dependent.</li><li><b>If the difference doesn't simplify to 0 cleanly</b>, plug in two points, e.g. x = 0.3, y = 0.7 and x = 0.8, y = 0.2. A nonzero value at either one means dependent.</li><li><b>Type e with the e<sup>x</sup> key</b> (ctrl, then ln), not the letter e. The letter is just a variable, so every integral to ∞ comes back <code>undef</code>. Test it: <code>ln(e)</code> should return 1.</li><li><b>If the CAS returns <code>undef</code> or a conditional answer</b> (like "if y > −1"), it doesn't know the support, and an integral to ∞ may diverge for negative y. Run the integral on its own line with the support as a constraint, <code>∫(g(x,y),x,0,∞)|y&gt;0</code>, then Define the marginal from the result. A constraint written inside a Define just gets attached as a label (<code>{undef, y&gt;0}</code>) and isn't used while integrating. For a single slice, plug the number in: <code>∫(g(x,2),x,0,∞)</code>.</li><li><b>The two marginals can look completely different.</b> That's normal: here \(f_X=e^{-x}\) and \(f_Y=1/(1+y)^2\). They only match for symmetric densities.</li><li>Use explicit <code>*</code> signs, especially between letters: type <code>x*y</code>, not <code>xy</code>. The Nspire reads <code>xy</code> as a single variable named "xy". A density like <code>x*e^(-x*(1+y))</code> needs every one.</li></ul><p>On the exam, show the two checks in writing. The calculator is your safety net.</p>`}]);
+ch('Conditional expectation',[
+ {t:'concept',title:'Back to the coffee table',body:R`<p>Among poor sleepers, the coffee distribution is 0.2, 0.4, 0.4, so \(E[X\mid Y=0]=0(0.2)+1(0.4)+2(0.4)=1.2\) cups.</p><p>Among good sleepers it's 0.6, 0.3, 0.1, so \(E[X\mid Y=1]=0.5\).</p><p>Averaging over the two groups, each half the students: \(0.5(1.2)+0.5(0.5)=0.85=E[X]\). That's the tower property, \(E[X]=E\big[E[X\mid Y]\big]\), and the next card states it in general.</p>`},
+ {t:'q',num:true,q:'Same table. E[X | Y = 1] = ?',a:.5,why:'Good sleepers: 0(0.6) + 1(0.3) + 2(0.1) = 0.5 cups.'},
+ {t:'concept',title:'E[X | Y] is a random variable',body:R`<p>\(E[X\mid Y=y]=\int x\,f_{X\mid Y}(x\mid y)\,dx\) is a number for each y.</p><p>Plug in the random Y and you get \(E[X\mid Y]\), a <b>function of Y</b>, so it is itself random.</p><p>Tower property: \(E[X]=E\big[E[X\mid Y]\big]\).</p>`},
+ {t:'poke',title:'Read off E[X | Y = y]',goal:'f = (1/y) e^(−x/y) e^(−y). Move the slice to y ≈ 2 and read E[X | Y = y].',w:(el,on)=>mountJoint(el,{k:'ross',j0:.15},on),check:s=>Math.abs(s.y-2)<.08,after:'Given Y = y, X is exponential with mean y, so E[X | Y = y] = y and the amber line is the diagonal. Then E[X] = E[Y] = 1.'},
+ {t:'q',num:true,q:R`Same density. \(P(X\gt1\mid Y=2)=\ ?\)`,a:Math.exp(-.5),why:R`\(f_Y(y)=e^{-y}\), so \(f_{X\mid Y}(x\mid y)=\tfrac1ye^{-x/y}\): exponential with mean y. Then \(P(X\gt1\mid Y=2)=e^{-1/2}\approx0.607\) (slide example).`},
+ {t:'concept',title:'Recipe: conditional probability from a joint density',body:R`<p>To get \(P(X\in A\mid Y=y_0)\) or \(E[X\mid Y=y_0]\) from a joint density, use the table move, "divide by the row total", in four steps. Shown here for the last question, with Nspire lines:</p><ol><li><b>Define the joint density.</b><br><code>Define g(x,y)=1/y*ℯ^(-x/y)*ℯ^(-y)</code></li><li><b>Find the slice's total</b>, \(c=f_Y(y_0)=\int g(x,y_0)\,dx\), over the x-values allowed at \(y_0\).<br><code>c:=∫(g(x,2),x,0,∞)</code> → ℯ<sup>−2</sup></li><li><b>Rescale the slice</b> to get the conditional density \(f(x\mid y_0)=g(x,y_0)/c\). Check that it integrates to 1.<br><code>Define h(x)=g(x,2)/c</code> → ℯ<sup>−x/2</sup>/2<br><code>∫(h(x),x,0,∞)</code> → 1</li><li><b>Answer the question in 1-D.</b><br><code>∫(h(x),x,1,∞)</code> → ℯ<sup>−1/2</sup> ≈ 0.607<br><code>∫(x*h(x),x,0,∞)</code> → 2, which is \(E[X\mid Y=2]\)</li></ol><p>As one formula: \(f_{X\mid Y}(x\mid y)=f(x,y)/f_Y(y)\). For a triangle support, the limits in step 2 come from the slice: at \(y_0=\tfrac12\) on \(0\lt y\lt x\lt1\), x runs from ½ to 1.</p>`},
+ {t:'poke',title:'Regression line of a bivariate normal',goal:'Standard bivariate normal. Set ρ to 0.8 and watch the amber line and the conditional width.',w:(el,on)=>mountJoint(el,{k:'bvn',rho:.2,rhoSlider:true,j0:.7},on),check:s=>Math.abs(s.rho-.8)<.01,after:'X | Y = y ~ N(ρy, 1 − ρ²): the amber line has slope ρ, and the slice narrows to variance 1 − ρ² = 0.36 at every y.'},
+ {t:'q',num:true,q:R`Standard bivariate normal with ρ = 0.6. \(\mathrm{Var}(X\mid Y=1.5)=\ ?\)`,a:.64,why:R`\(1-\rho^2=0.64\), the same for every y. The conditional mean is \(\rho y=0.9\).`}]);
+ch('Sums: convolution',[
+ {t:'concept',title:'Two dice first',body:R`<p>Roll two fair dice, X and Y. What is \(P(X+Y=7)\)?</p><p>List every way to get 7: (1, 6), (2, 5), …, (6, 1). That is, X = k and Y = 7 − k for each k. By independence, each way has probability \(\tfrac16\cdot\tfrac16\), so</p><p>\(P(X+Y=7)=\sum_k P(X=k)\,P(Y=7-k)=6\cdot\tfrac1{36}=\tfrac16\).</p><p>That sum over "X takes k, Y takes the rest" is a <b>convolution</b>.</p>`},
+ {t:'q',num:true,q:'Two fair dice. P(X + Y = 4) = ?',a:1/12,why:'The ways are (1, 3), (2, 2) and (3, 1): 3 × 1/36 = 1/12.'},
+ {t:'concept',title:'The density of X + Y',body:R`<p>For independent X and Y: \(f_{X+Y}(a)=\int f_X(x)\,f_Y(a-x)\,dx\).</p><p>Here <b>a is a possible value of the sum</b>, like the 7 in the dice example. If X = x, then Y has to be a − x for the sum to equal a. The integral adds up every way of splitting a into x + (a − x).</p><p>Picture it: flip \(f_Y\), slide it to a, multiply by \(f_X\) pointwise, and take the area. That area is the height of the sum's density at a.</p>`},
+ {t:'poke',title:'Two uniforms make a triangle',goal:'U(0,1) + U(0,1). Slide a to where the sum\'s density peaks.',w:(el,on)=>mountConv(el,'uu',on),check:s=>Math.abs(s.a-1)<.03,after:'At a = 1 the flipped box sits exactly on the other box, so the overlap is full and f = 1. On (0, 2) the density is the triangle 1 − |a − 1|.'},
+ {t:'poke',title:'A trapezoid',goal:'U(0,1) + U(−2,2) (slide example). Slide a until the sum\'s density first reaches its flat top.',w:(el,on)=>mountConv(el,'u14',on),check:s=>Math.abs(s.a+1)<.05,after:'At a = −1 the short box is fully inside the long one. From −1 to 2 the overlap doesn\'t change, so f = ¼ is flat there.'},
+ {t:'concept',title:'Sums that stay in the family',body:R`<p>For <b>independent</b> summands:</p><ul><li>Gamma(s, λ) + Gamma(t, λ) = Gamma(s + t, λ), so Exp + Exp = Gamma(2, λ)</li><li>N(μ₁, σ₁²) + N(μ₂, σ₂²) = N(μ₁ + μ₂, σ₁² + σ₂²)</li><li>Poisson(λ₁) + Poisson(λ₂) = Poisson(λ₁ + λ₂)</li><li>Bin(n, p) + Bin(m, p) = Bin(n + m, p)</li></ul><p>Gammas need the same λ and binomials the same p.</p>`},
+ {t:'poke',title:'Exp + Exp',goal:'Exp(1) + Exp(1). Find the peak of the sum\'s density.',w:(el,on)=>mountConv(el,'ee',on),check:s=>Math.abs(s.a-1)<.05,after:'Gamma(2, 1) has density a·e^(−a), which peaks at a = 1. The product of the two exponentials is the constant e^(−a) on (0, a), so the area is a·e^(−a).'},
+ {t:'q',num:true,q:R`X, Y i.i.d. (independent, identically distributed) Exp(2). \(P(X+Y\le1)=\ ?\)`,a:1-3*Math.exp(-2),why:R`X + Y ~ Gamma(2, 2), so \(P(X+Y\le t)=1-e^{-\lambda t}(1+\lambda t)\). That gives \(1-3e^{-2}\approx0.594\).`},
+ {t:'q',q:'X ~ Poisson(2) and Y ~ Poisson(3), independent. X + Y ~',opts:['Poisson(5)','Poisson(6)','Bin(5, 0.5)'],a:0,why:'Rates add for independent Poissons.'}]);
+ch('Covariance and correlation',[
+ {t:'concept',title:'Coffee and sleep, one number',body:R`<p>In the coffee table, more coffee goes with worse sleep. Covariance puts that in one signed number.</p><p>\(E[XY]\): XY is nonzero only when Y = 1, so \(E[XY]=1(0.15)+2(0.05)=0.25\).</p><p>\(\mathrm{Cov}(X,Y)=E[XY]-E[X]E[Y]=0.25-0.85(0.5)=-0.175\).</p><p>It's negative: when Y is above its mean (slept well), X tends to be below its mean.</p>`},
+ {t:'concept',title:'Covariance: do X and Y move together?',body:R`<p>\(\mathrm{Cov}(X,Y)=E[(X-\mu_X)(Y-\mu_Y)]=E[XY]-E[X]E[Y]\).</p><p>It is bilinear, and \(\mathrm{Var}\big(\sum X_i\big)=\sum\mathrm{Var}X_i+2\sum_{i\lt j}\mathrm{Cov}(X_i,X_j)\).</p><p>\(\rho=\mathrm{Cov}/(\sigma_X\sigma_Y)\in[-1,1]\). Independent ⇒ Cov = 0, but not the other way round.</p>`},
+ {t:'poke',title:'Signed votes',goal:'Each point votes (x − x̄)(y − ȳ): blue for positive, red for negative. Switch to "Y = X²" and look at the covariance.',w:(el,on)=>mountCov(el,on),check:s=>s.k==='sq',after:'Y is a function of X, yet the blue and red votes cancel and Cov ≈ 0. In theory, Cov(X, X²) = E[X³] = 0 for a symmetric X. Zero covariance doesn\'t mean independent.'},
+ {t:'q',num:true,q:'Var X = 4, Var Y = 9, Cov(X, Y) = −2. Var(2X − Y) = ?',a:33,why:R`\(4\cdot4+9-2\cdot2\cdot(-2)=16+9+8=33\).`},
+ {t:'q',num:true,q:'10 people throw their hats in a pile and each draws one at random. Expected number who get their own hat?',a:1,why:R`Write \(X=\sum I_i\) with \(E[I_i]=\tfrac1{10}\), so \(E[X]=1\), for any n. Linearity doesn't need independence.`},
+ {t:'q',num:true,q:'An accident and an ambulance are independently uniform on a road of length 1. E|X − Y| = ?',a:1/3,why:R`\(2\int_0^1\int_0^x(x-y)\,dy\,dx=\tfrac13\) (in general L/3; slide example).`}]);
+ch('Total variance',[
+ {t:'concept',title:'Splitting the coffee variance',body:R`<p>Var(X) = 0.6275 for coffee across all students. Where does that spread come from?</p><ul><li><b>Within groups:</b> Var(X | Y = 0) = 0.56 and Var(X | Y = 1) = 0.45. Their average is E[Var(X | Y)] = 0.505.</li><li><b>Between groups:</b> the group means 1.2 and 0.5 sit 0.35 on either side of 0.85, so Var(E[X | Y]) = 0.35² = 0.1225.</li></ul><p>And 0.505 + 0.1225 = 0.6275. That's the law of total variance, stated on the next card.</p>`},
+ {t:'concept',title:'Within plus between',body:R`<p>\(\mathrm{Var}(X)=E[\mathrm{Var}(X\mid Y)]+\mathrm{Var}(E[X\mid Y])\).</p><p>The first term is the average spread <b>within</b> each Y. The second is how much the conditional mean moves <b>between</b> Ys.</p><p>Bonus: \(E[X\mid Y]\) is the best predictor of X from Y, since it minimizes \(E[(X-g(Y))^2]\).</p>`},
+ {t:'poke',title:'The train example',goal:'Train at Y ~ U(0, T), passengers N | Y ~ Poisson(λY). Raise T until the between part is bigger than the within part.',w:(el,on)=>mountTrain(el,on),check:s=>s.ve>s.ev,after:'Between grows like T² and within only like T. They cross when λT = 6: with λ = 2, past T = 3.'},
+ {t:'q',num:true,q:'Y ~ U(0, 3), N | Y ~ Poisson(2Y). Var(N) = ?',a:6,why:R`\(E[\mathrm{Var}(N\mid Y)]=E[2Y]=3\) and \(\mathrm{Var}(E[N\mid Y])=4\cdot\tfrac{9}{12}=3\). Total: 6.`}]);
+ch('Moment generating functions and limit theorems',[
+ {t:'concept',title:'Moment generating functions',body:R`<p>\(M(t)=E[e^{tX}]\), with \(M^{(n)}(0)=E[X^n]\).</p><p>For independent X and Y, \(M_{X+Y}=M_XM_Y\). If M is finite near 0, it determines the distribution.</p>`},
+ {t:'q',num:true,q:R`\(M_X(t)=e^{3(e^t-1)}\). \(E[X^2]=\ ?\)`,a:12,why:R`That's the Poisson(3) moment generating function (MGF), so \(E[X^2]=\mathrm{Var}+\mu^2=3+9=12\).`},
+ {t:'concept',title:'Markov and Chebyshev',body:R`<p><b>Markov:</b> for \(X\ge0\) and \(a\gt0\), \(P(X\ge a)\le E[X]/a\).</p><p><b>Chebyshev:</b> \(P(|X-\mu|\ge k)\le\sigma^2/k^2\).</p><p>Both hold for any distribution, so both are loose.</p>`},
+ {t:'q',num:true,q:'X ≥ 0 with E[X] = 5. Markov\'s bound on P(X ≥ 7)?',a:5/7,why:'E[X]/a = 5/7.'},
+ {t:'q',num:true,q:'Also Var(X) = 1. Chebyshev\'s bound on P(|X − 5| ≥ 2)?',a:.25,why:'σ²/k² = 1/4, so P(3 < X < 7) ≥ ¾.'},
+ {t:'concept',title:'Laws of large numbers and the central limit theorem',body:R`<p><b>Weak law of large numbers (WLLN):</b> \(P(|\bar X_n-\mu|\ge\varepsilon)\to0\). <b>Strong law of large numbers (SLLN):</b> \(\bar X_n\to\mu\) with probability 1.</p><p><b>Central limit theorem (CLT):</b> for i.i.d. (independent and identically distributed) Xᵢ with finite σ², \(\dfrac{S_n-n\mu}{\sigma\sqrt n}\to N(0,1)\), whatever the shape of Xᵢ.</p>`},
+ {t:'poke',title:'Watch the central limit theorem work',goal:'Pick the very skewed population and raise n to 60 or more.',w:(el,on)=>mountCLT(el,on),check:s=>s.i===2&&s.n>=60,after:'Even at n = 60 a little skew remains: the central limit theorem is a limit, and skewed populations converge slowly. Try Exp(1): it looks normal much sooner.'},
+ {t:'q',num:true,q:'100 bulbs, each Exp(mean 5), used one after another. Use the central limit theorem (CLT) to estimate P(total > 525).',a:1-Phi(.5),why:R`The total has mean 500 and SD \(\sqrt{100\cdot25}=50\). \(P(Z\gt0.5)\approx0.3085\) (slide example).`}]);
+const QZ=[
+ ['A marginal density f_X(x) is obtained by',['integrating f(x, y) over y','setting y = 0','dividing f(x, y) by f_Y(y)'],0,'Integrate out the variable you don\'t want.'],
+ [R`\(f_{X\mid Y}(x\mid y)\) is defined as`,[R`\(f(x,y)/f_X(x)\)`,R`\(f(x,y)/f_Y(y)\), for \(f_Y(y)\gt0\)`,R`\(f_X(x)f_Y(y)\)`],1,'Divide the joint density by the marginal of the variable you condition on.'],
+ ['X and Y are independent iff',['Cov(X, Y) = 0',R`\(f(x,y)=f_X(x)f_Y(y)\) for all x, y`,'f(x, y) can be written as a product somewhere'],1,'Factoring everywhere, including where f is 0.'],
+ ['Convolution, f_{X+Y}(a) = ∫ f_X(x) f_Y(a − x) dx, needs',['X, Y independent','X, Y identically distributed','nothing'],0,'The product inside the integral is the joint density only under independence.'],
+ ['Gamma(2, λ) + Gamma(3, μ) is Gamma(5, ·) when',['always','λ = μ and the two are independent','λ + μ = 5'],1,'Same rate, independent.'],
+ ['Bin(n, p) + Bin(m, q), independent, is binomial when',['always','p = q','n = m'],1,'Same success probability.'],
+ ['Cov(aX + b, Y) =',['a Cov(X, Y) + b','a Cov(X, Y)','a² Cov(X, Y)'],1,'Constants shift without changing covariance, and covariance is linear in each argument.'],
+ ['ρ(X, Y) = −1 exactly when',['X and Y are independent','Y = a + bX with b < 0','Cov(X, Y) = −1'],1,'Perfect negative linear relationship.'],
+ [R`\(E\big[E[X\mid Y]\big]=\)`,[R`\(E[Y]\)`,R`\(E[X]\)`,R`\(E[X]E[Y]\)`],1,'The tower property.'],
+ ['The best predictor g(Y) of X, minimizing E[(X − g(Y))²], is',['E[X]','E[X | Y]','the line through (E[Y], E[X])'],1,'The conditional mean. It is linear only in special cases like the bivariate normal.'],
+ ['For i.i.d. (independent, identically distributed) Xᵢ with variance σ², Var(X̄) =',['σ²','σ²/n','σ²/n²'],1,'The variance of an average shrinks like 1/n.'],
+ ['Sample variance S² = Σ(Xᵢ − X̄)²/(n − 1) satisfies',[R`\(E[S^2]=\sigma^2\)`,R`\(E[S^2]=\sigma^2(n-1)/n\)`,R`\(S^2=\sigma^2\)`],0,'Dividing by n − 1 makes it unbiased.'],
+ ['Which one says the running mean converges with probability 1?',['Weak law of large numbers (WLLN)','Strong law of large numbers (SLLN)','Central limit theorem (CLT)'],1,'Strong law: almost-sure convergence. The weak law is convergence in probability.'],
+ ['The t-distribution with n df is',[R`\(Z/\sqrt{\chi^2_n/n}\), Z and χ² independent`,R`\(Z/\chi^2_n\)`,R`\(Z^2/n\)`],0,'With χ²ₙ ~ Gamma(n/2, 1/2).']];
+ch('Final quiz',[{t:'concept',title:'Final quiz, §5–8',body:R`<p>${QZ.length} questions on the definitions and conditions from §5–8. Scored at the end, and you can retry the ones you miss.</p>`}]);
+QZ.forEach((z,i)=>C.push({ch:'Final quiz',t:'quiz',qi:i,q:z[0],opts:z[1],a:z[2],why:z[3]}));
+C.push({ch:'Final quiz',t:'results'});
+
+/* ================= engine ================= */
+const KEY=LKEY;const K=i=>{const c=C[i];return c.ch+'|'+c.t+'|'+(c.title||c.q||c.dist||i)};let S={i:0,done:{},quiz:{}};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let W=null,retry=null;
+const KIND={concept:'Concept',poke:'Try it',q:'Question',quiz:'Final quiz',results:'Results'};
+function render(){const i=S.i=Math.max(0,Math.min(C.length-1,S.i));save();const c=C[i],el=$('#card');W=null;
+ $('#chap').textContent=c.ch;$('#cnt').textContent=`${i+1} / ${C.length}`;$('#bar').style.width=((i+1)/C.length*100)+'%';$('#back').disabled=i===0;
+ let h=`<div class="kind ${c.t==='poke'?'poke':c.t==='q'?'q':c.t==='quiz'||c.t==='results'?'quiz':''}">${KIND[c.t]}${c.t==='quiz'?` ${c.qi+1} of ${QZ.length}`:''}</div>`;
+ if(c.t==='concept'&&c.dist){const D=DIST[c.dist],a=ABOUT[c.dist];h+=`<h1>${D.n}</h1><div class="body"><p><b>${a[0]}</b></p><ul>${a[1].map(([s,d])=>`<li><b>${s}</b>: ${d}</li>`).join('')}</ul><div class="eg"><b>Example.</b> ${a[2]}</div><div class="fml">\\(${D.tx}\\)</div></div>`}
+ else if(c.t==='concept')h+=`<h1>${c.title}</h1><div class="body">${c.body}</div>${c.fig?'<div id="wid"></div>':''}`;
+ else if(c.t==='poke')h+=`<h1>${c.title}</h1><div class="goal" id="goal"><b>Goal</b><span>${c.goal}</span></div><div id="wid"></div><div class="after" id="after" hidden>${c.after}</div>`;
+ else if(c.t==='q'||c.t==='quiz'){h+=`<h1 style="font-size:clamp(22px,3.4vw,28px)">${c.q}</h1>${c.fig?'<div id="wid"></div>':''}`;
+  if(c.num)h+=`<div class="numrow"><input type="text" id="ans" inputmode="decimal" placeholder="fraction or decimal" aria-label="your answer"><button id="chk" style="background:var(--green);border-color:var(--green);color:#fff">Check</button></div>`;
+  else{const n=c.opts.length;let ord=[...Array(n).keys()],s=i*2654435761+77;const rnd=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};for(let k=n-1;k>0;k--){const r=Math.floor(rnd()*(k+1));[ord[k],ord[r]]=[ord[r],ord[k]]}h+=`<div class="opts">${ord.map(j=>`<button data-j="${j}">${c.opts[j]}</button>`).join('')}</div>`}h+=`<div id="fb"></div>`}
+ else if(c.t==='results'){const n=QZ.length,got=QZ.filter((_,k)=>S.quiz[k]===true).length,ans=QZ.filter((_,k)=>k in S.quiz).length,miss=QZ.map((z,k)=>[z,k]).filter(([,k])=>S.quiz[k]===false);
+  h+=`<h1>${got} / ${n}</h1><div class="res"><div><b>${Math.round(got/n*100)}%</b><span>score</span></div><div><b>${miss.length}</b><span>missed</span></div><div><b>${n-ans}</b><span>skipped</span></div></div>`+(miss.length?`<button id="retry" style="background:var(--red);border-color:var(--red);color:#fff;width:100%;min-height:52px">Retry the ${miss.length} I missed</button><h2 style="font-size:20px;margin:18px 0 4px">What to review</h2>`+miss.map(([z])=>`<div class="miss"><div>${z[0]}</div><div style="margin-top:4px"><b style="color:var(--green)">${z[1][z[2]]}</b>: ${z[3]}</div></div>`).join(''):`<p>Everything right. Go back through any "Try it" card, or move on.</p>`)+`${LINKS}`}
+ el.innerHTML=h;tex(el);window.scrollTo(0,0);
+ const nx=$('#next');nx.textContent=i===C.length-1?'Back to start':'Continue';
+ const answered=(c.t==='q'&&S.done[K(i)]!==undefined)||(c.t==='quiz'&&c.qi in S.quiz);
+ nx.disabled=(c.t==='q'||c.t==='quiz')&&!answered;
+ if(c.t==='q'||c.t==='quiz'){nx.textContent=answered?'Continue':'Answer to continue';if(c.t==='quiz')nx.disabled=false,nx.textContent=answered?'Continue':'Skip'}
+ const wid=$('#wid');
+ if(c.t==='poke'){const onC=s=>{const hit=c.check(s);if(hit&&!S.done[K(i)]){S.done[K(i)]=1;save()}$('#goal').classList.toggle('hit',!!(hit||S.done[K(i)]));$('#after').hidden=!(hit||S.done[K(i)]);if(hit||S.done[K(i)])$('#goal b').textContent='✓ Done'};
+  W=c.w(wid,onC);onC(W)}
+ if(c.fig)W=c.fig(wid);
+ if(c.t==='q'||c.t==='quiz'){const show=(ok,pick)=>{const fb=$('#fb');fb.innerHTML=`<div class="fb ${ok?'ok':'no'}"><b>${ok?'Correct.':'Not quite.'}</b>${c.num&&!ok?`The answer is ${fmt(c.a)}. `:''}${c.why}</div>`;tex(fb);
+   if(!c.num)el.querySelectorAll('.opts button').forEach(b=>{const j=+b.dataset.j;b.disabled=true;if(j===c.a)b.classList.add('right');else if(j===pick)b.classList.add('wrong')});nx.disabled=false;nx.textContent='Continue'};
+  const prev=c.t==='q'?S.done[K(i)]:S.quiz[c.qi];
+  if(prev!==undefined&&!(c.t==='quiz'&&retry)){const p=typeof prev==='object'?prev:{ok:prev};show(p.ok,p.pick);if(c.num&&p.v!=null)$('#ans').value=p.v}
+  if(c.num){const go=()=>{const v=parse($('#ans').value);if(!isFinite(v))return;const ok=Math.abs(v-c.a)<=Math.max(.006,Math.abs(c.a)*.005);if(c.t==='q')S.done[K(i)]={ok,v:$('#ans').value};save();show(ok)};$('#chk').onclick=go;$('#ans').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();go()}})}
+  else el.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{const j=+b.dataset.j,ok=j===c.a;if(c.t==='q')S.done[K(i)]={ok,pick:j};else S.quiz[c.qi]=ok;save();show(ok,j)})}
+ if(c.t==='results'&&$('#retry'))$('#retry').onclick=()=>{retry=QZ.map((_,k)=>k).filter(k=>S.quiz[k]===false);retry.forEach(k=>delete S.quiz[k]);goQuiz()};
+}
+const goQuiz=()=>{const k=retry&&retry.length?retry.shift():null;if(k===null){retry=null;S.i=C.length-1}else S.i=C.findIndex(c=>c.t==='quiz'&&c.qi===k);render()};
+const next=()=>{const c=C[S.i];if($('#next').disabled)return;if(c.t==='quiz'&&retry){goQuiz();return}if(S.i===C.length-1){S.i=0}else S.i++;render()};
+$('#next').onclick=next;$('#back').onclick=()=>{if(S.i>0){S.i--;render()}};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft'&&S.i>0){S.i--;render()}});
+// contents
+const chs=[...new Set(C.map(c=>c.ch))];
+const idxOf=n=>C.map((c,k)=>[c,k]).filter(([c])=>c.ch===n);
+const isAns=([c,k])=>c.t==='quiz'?(c.qi in S.quiz):S.done[K(k)]!==undefined;
+const drawToc=()=>{$('#toc').innerHTML=chs.map(n=>{const ix=idxOf(n),i=ix[0][1],act=ix.filter(([c])=>c.t==='q'||c.t==='poke'||c.t==='quiz'),got=act.filter(isAns).length;return `<div class="tr"><button data-i="${i}">${n}<small>${ix.length} cards${act.length?` · ${got}/${act.length} done`:''}</small></button>${act.length?`<button class="rs" data-r="${n}" ${got?'':'disabled'} aria-label="reset ${n}">↺ Reset</button>`:''}</div>`}).join('')};
+$('#toc').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.r){const n=b.dataset.r,ix=idxOf(n);ix.forEach(([c,k])=>{delete S.done[K(k)];if(c.t==='quiz')delete S.quiz[c.qi]});retry=null;S.i=ix[0][1];save();$('#drawer').hidden=true;render();return}S.i=+b.dataset.i;retry=null;$('#drawer').hidden=true;render()};
+$('#menuBtn').onclick=()=>{drawToc();$('#drawer').hidden=false};$('#drawer').onclick=e=>{if(e.target.id==='drawer')$('#drawer').hidden=true};
+$('#reset').onclick=()=>{S={i:0,done:{},quiz:{}};retry=null;save();$('#drawer').hidden=true;render()};
+render();
+let lw=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w===lw)return;lw=w;W&&W.redraw&&W.redraw()});ro.observe(document.body);
+}
+</script>
+</body>
+</html>
