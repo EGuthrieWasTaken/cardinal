@@ -6,7 +6,7 @@ Cardinal turns learning material (syllabi, slides, notes, lecture transcripts, t
 
 **Not just statistics.** Cardinal began with graduate statistics and mathematics, and that is its first domain, but nothing in the format or the player is limited to it. It suits any subject where an interactive card helps: a curve to drag, a circuit to rewire, a sorting algorithm to step through, a map to label. Math (TeX) is one thing a card can show, not a requirement. What changes from subject to subject is the widget library, the notation and the sources, never the core. "Course" in this repository means any subject of study: a class, a textbook, a certification or a topic you teach yourself.
 
-> **Status: pre-alpha.** M0 (card format, static player, validator) is built and tested: the format, the validator with its render walk-through, the player, an 18-widget library and the four finals lessons imported from the prototype (286 cards, checked against the prototype pages in [the M0 gate](openspec/changes/add-card-format/m0-gate.md)). Two of its tasks wait on a pull request run in CI and one on the study server. There is no server yet. The behavior is specified in [`openspec/`](openspec) as six changes, one per milestone; progress is in each change's `tasks.md`. See the [roadmap](#roadmap).
+> **Status: pre-alpha.** M0 (card format, static player, validator) is built and tested: the format, the validator with its render walk-through, the player, an 18-widget library and the four finals lessons imported from the prototype (286 cards, checked against the prototype pages in [the M0 gate](openspec/changes/add-card-format/m0-gate.md)). Two of its tasks wait on a pull request run in CI and one on the study server's revision storage. M1 (the study server) is built and tested: `cardinal serve` runs the player, the API and the health check on one port with shared progress in SQLite, three access modes, an installable app that updates at its next launch, a wheel and a container image. Two of its tasks remain: the CI jobs for the API tests and the container image need a pull request run, and the gate is a manual check on a phone and a laptop ([the M1 gate](openspec/changes/add-study-server/m1-gate.md)). The behavior is specified in [`openspec/`](openspec) as six changes, one per milestone; progress is in each change's `tasks.md`. See the [roadmap](#roadmap).
 
 ## What it does
 
@@ -61,7 +61,17 @@ Python with FastAPI, SQLite and the official MCP Python SDK in one service; the 
 
 ## Try it
 
-Install the package and run the checks:
+From a checkout of this repository, run the study server on your computer (needs Python 3.11 or newer and [uv](https://docs.astral.sh/uv/)):
+
+```bash
+uv tool install .
+cardinal import --bundled
+cardinal serve
+```
+
+Then open the address it prints. Putting it on a home server, behind a tunnel or in a container is covered in [`docs/deploy.md`](docs/deploy.md).
+
+For development, install the package with its test tools and run the checks:
 
 ```bash
 pip install -e ".[dev]"
@@ -69,6 +79,12 @@ pip install -e ".[dev]"
 
 ```bash
 python -m pytest -m "not browser"
+```
+
+The study server's tests (access modes, progress, the deployment guide) are marked `api`; the packaging and container-file tests run with the rest:
+
+```bash
+python -m pytest -m api
 ```
 
 The browser tests and the render walk-through need headless Chromium (`playwright install chromium`):
@@ -87,7 +103,7 @@ Validate lesson JSON (a file or a folder), optionally rendering every card in a 
 cardinal validate web/lessons --walkthrough
 ```
 
-Study the imported lessons in the static player: serve the repository root and open the lesson home. The format is described in [`docs/content-format.md`](docs/content-format.md).
+Without the server, the imported lessons also open in the static player, which keeps progress in the browser only: serve the repository root and open the lesson home. The format is described in [`docs/content-format.md`](docs/content-format.md).
 
 ```bash
 python -m http.server 8000
@@ -101,9 +117,11 @@ Then open `http://localhost:8000/web/index.html`. Any other lesson file opens wi
 schema/
   lesson.schema.json     the lesson JSON Schema, read by the player and the validator
 src/cardinal/            Python package: JSON reader/writer, validator, `cardinal` command
-web/                     the static player (ES modules, vendored KaTeX and Figtree)
+src/cardinal/server/     the study server: API, access modes, SQLite store, service worker shell
+web/                     the player (ES modules, vendored KaTeX and Figtree), manifest, icons, service worker
 tests/                   Python, Node and browser tests, plus fixtures
-tools/                   one-off tools (the prototype importer)
+tools/                   the prototype importer, the icon generator, the container check
+Dockerfile               the container image (one service, one /data volume)
 openspec/
   config.yaml            project constraints every spec and change follows
   specs/                 the current truth (filled as changes are archived)
@@ -114,6 +132,8 @@ openspec/
     specs/<capability>/  requirements and scenarios this change adds
 docs/
   product-brief.md       intent, boundaries, roadmap and decisions
+  content-format.md      the lesson JSON format
+  deploy.md              running cardinal: install, access modes, container, phone install
 .github/workflows/
   ci.yml                 CI: spec validation, workflow lint and the `ci` gate
 .agents/skills/          OpenSpec workflow skills (linked into .claude/skills/)
@@ -149,11 +169,13 @@ In Claude Code, the OpenSpec skills are available in this repository: `/openspec
 |---|---|
 | OpenSpec validation | `openspec validate --all --strict` over every spec and change |
 | Workflow lint | `actionlint` over the GitHub Actions workflows |
-| Python tests | `pytest` over the validator, schema and writer (no browser) |
+| Python tests | `pytest` over the validator, schema, writer and packaging (no browser, no server) |
+| API tests | `pytest -m api`: access modes, progress, the deployment guide's configurations |
+| Container image | builds the image, runs it, removes and recreates it on the same volume (`tools/check_container.py`) |
 | Browser tests | Node unit tests, then the player's tests and the render walk-through in headless Chromium |
 | `ci` | The gate: fails if any job above failed or was cancelled |
 
-`ci` is the only required status check on `main`. Each milestone adds its own jobs (API tests and the container build in M1, and so on) to the workflow and to the gate's `needs` list, so the merge rule never has to change.
+`ci` is the only required status check on `main`. Each milestone adds its own jobs (the API tests and the container image in M1, and so on) to the workflow and to the gate's `needs` list, so the merge rule never has to change.
 
 ## License
 
