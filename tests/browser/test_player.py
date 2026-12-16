@@ -91,6 +91,8 @@ def test_only_published_cards_are_shown_and_counted(new_page, site):
         page.wait_for_timeout(20)
     assert "Hidden draft" not in seen and "Draft only" not in seen
     assert len(seen) == TOTAL
+    # Cards tagged `quiz` are asked in the quiz, not in the chapter flow.
+    assert page.locator(".kind").inner_text() == "Quiz", "after the last flow card comes the quiz, not another chapter card"
 
 
 def test_multiple_choice_answer_reveals_explanation_and_locks(new_page, site):
@@ -215,10 +217,13 @@ def test_try_it_confirms_the_target_and_never_blocks_next(new_page, site):
     goto(page, "basics-poke")
     page.wait_for_selector("#tw-slider")
     assert "hit" not in page.locator("#goal").get_attribute("class")
+    assert page.locator("#reveal").is_hidden(), "the reveal waits for the target"
     assert page.locator("#next").is_enabled()
     page.locator("#tw-slider").fill("8")
     assert "hit" in page.locator("#goal").get_attribute("class")
     assert "got there" in page.locator("#goal").inner_text()
+    assert page.locator("#reveal").is_visible() and "Seven is the line" in page.locator("#reveal").inner_text()
+    assert page.locator("#reveal .katex").count() == 1
     # skipping is allowed
     other = new_page()
     open_lesson(other, site)

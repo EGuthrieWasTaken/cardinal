@@ -9,7 +9,7 @@ from typing import Any, Iterator
 # Reading order within a card, used for first-use judgements.
 def card_text_fields(card: dict[str, Any]) -> Iterator[tuple[str, str]]:
     """Yield (field, text) for every text field, from title to explanation."""
-    for key in ("title", "body", "prompt"):
+    for key in ("title", "body", "prompt", "reveal"):
         if isinstance(card.get(key), str):
             yield key, card[key]
     if isinstance(card.get("stimulus"), str):

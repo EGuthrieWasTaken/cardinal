@@ -82,6 +82,12 @@ def test_try_it_requires_widget_and_prompt():
         assert errors(lesson(c)), key
 
 
+def test_reveal_belongs_to_try_it_cards_only():
+    assert errors(lesson(try_it(reveal="Why it works."))) == []
+    assert errors(lesson(concept(reveal="Why it works.")))
+    assert errors(lesson(try_it(reveal="")))
+
+
 def test_widget_allowed_on_concept_card():
     c = concept(widget={"name": "test-widget", "params": {"n": 3}})
     assert errors(lesson(c)) == []

@@ -51,6 +51,15 @@ def test_a_card_whose_stored_answer_grades_wrong_is_reported(tmp_path):
     assert "does not grade its own answer as correct" in f[0].message and "plug-in-mean" in f[0].message
 
 
+def test_quiz_cards_are_walked_in_the_quiz(tmp_path):
+    ok = mc("q-quiz-ok", tags=["quiz"])
+    bad = mc("q-quiz-bad", tags=["quiz"], options=[{"text": "wrong", "misconception": "plug-in-mean"}, {"text": "right"}], correct=0)
+    found = walk(tmp_path, ok, bad)
+    assert where(found, card_id="q-quiz-ok") == []
+    f = where(found, card_id="q-quiz-bad")
+    assert f and f[0].field == "correct" and "plug-in-mean" in f[0].message
+
+
 def test_a_stored_index_that_matches_no_option_is_reported(tmp_path):
     f = where(walk(tmp_path, mc("q-oob", correct=4)), card_id="q-oob")
     assert f and "matches none" in f[0].message

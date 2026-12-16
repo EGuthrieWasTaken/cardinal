@@ -33,20 +33,29 @@ const h = (tag, attrs = {}, ...kids) => {
 };
 
 /** Only published content is shown; never-published cards are hidden and not counted. */
+export const isQuizCard = (card) => isQuestion(card) && (card.tags ?? []).includes('quiz');
+
+/**
+ * The published cards of a lesson. Question cards tagged `quiz` are asked in the lesson-end quiz
+ * only: they stay in their chapter in the file but are not part of the chapter-by-chapter flow.
+ */
 export function publishedCards(lesson) {
   const chapters = [];
   const cards = [];
+  const quizCards = [];
   for (const ch of lesson.chapters) {
     const mine = ch.cards.filter((c) => c.status === 'published');
-    if (!mine.length) continue;
+    quizCards.push(...mine.filter(isQuizCard));
+    const flow = mine.filter((c) => !isQuizCard(c));
+    if (!flow.length) continue;
     const entry = { id: ch.id, title: ch.title, indices: [] };
-    for (const card of mine) {
+    for (const card of flow) {
       entry.indices.push(cards.length);
       cards.push({ card, chapter: entry });
     }
     chapters.push(entry);
   }
-  return { cards, chapters };
+  return { cards, chapters, quizCards };
 }
 
 export class Player {
@@ -63,10 +72,10 @@ export class Player {
     this.widgetBase = opts.widgetBase;
     this.onHome = opts.onHome ?? (() => {});
     this.confirm = opts.confirm ?? ((m) => window.confirm(m));
-    const { cards, chapters } = publishedCards(lesson);
+    const { cards, chapters, quizCards } = publishedCards(lesson);
     this.cards = cards;
     this.chapters = chapters;
-    this.quizCards = cards.map((c) => c.card).filter((c) => isQuestion(c) && (c.tags ?? []).includes('quiz'));
+    this.quizCards = quizCards;
     this.mode = 'card';
     this.index = 0;
     this.quizIndex = 0;
@@ -361,6 +370,11 @@ export class Player {
         h('b', { text: 'Try it' }), h('span', { class: 'goal-text', html: this.#text(card.prompt, { inlineOnly: true }) }));
       root.append(this.goalEl);
     }
+    this.revealEl = null;
+    if (card.type === 'try-it' && card.reveal) {
+      // Shown once the target is met, or at once when the card has none.
+      this.revealEl = h('div', { class: 'after', id: 'reveal', html: this.#text(card.reveal), ...(card.target ? { hidden: '' } : {}) });
+    }
     if (card.widget && !quiz) {
       const host = h('div', { class: 'widget', 'data-widget': card.widget.name });
       root.append(host);
@@ -373,6 +387,7 @@ export class Player {
         else handle.destroy();
       });
     }
+    if (this.revealEl) root.append(this.revealEl);
     if (isQuestion(card)) root.append(this.#renderQuestion(card, quiz));
     return root;
   }
@@ -384,6 +399,7 @@ export class Player {
       this.targetReached = true;
       this.goalEl?.classList.add('hit');
       this.goalEl?.querySelector('.goal-text')?.append(h('span', { class: 'reached', text: ' ✓ You got there.' }));
+      if (this.revealEl) this.revealEl.hidden = false;
     }
   }
 

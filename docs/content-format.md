@@ -68,7 +68,7 @@ An idea with its worked example. It has no question. It may show a widget that i
 
 ### try-it
 
-Something to poke. It needs a `widget` (a library widget name plus its `params`) and a `prompt`. The optional `target` maps the widget's readout names to predicates (`gte`, `gt`, `lte`, `lt`, `eq` with optional `tol`); when every one holds, the card shows the target was reached. Try-it cards never block Next.
+Something to poke. It needs a `widget` (a library widget name plus its `params`) and a `prompt`. The optional `target` maps the widget's readout names to predicates (`gte`, `gt`, `lte`, `lt`, `eq` with optional `tol`); when every one holds, the card shows the target was reached. The optional `reveal` is text that appears once the target is reached (at once when the card has no target): the place for what the learner should have noticed. Try-it cards never block Next.
 
 ```json
 {
@@ -80,6 +80,7 @@ Something to poke. It needs a `widget` (a library widget name plus its `params`)
   "widget": { "name": "distribution-explorer", "params": { "family": "normal" } },
   "prompt": "Make the mean larger than 2.",
   "target": { "mean": { "gt": 2 } },
+  "reveal": "The balance point moves with the mean, whatever the spread.",
   "added": true
 }
 ```
@@ -156,7 +157,7 @@ The learner types a number: a decimal, scientific notation (`2e-3`) or a simple 
 
 ## Card text
 
-Text fields use a small Markdown subset: paragraphs, `**bold**`, `*italic*`, `` `code` ``, bullet and numbered lists, `###` headings and fenced code. A line starting with `>` makes an **example box** (use it for a worked example). Display TeX alone in a paragraph becomes a formula block. Raw HTML is shown as text, never run. A TeX expression that fails to render shows its source in place and the rest of the card still works.
+Text fields use a small Markdown subset: paragraphs, `**bold**`, `*italic*`, `` `code` ``, bullet and numbered lists, `###` headings, fenced code and pipe tables (a header row, a `|---|---|` row that may carry `:` for alignment, then the rows). A line starting with `>` makes an **example box** (use it for a worked example). Display TeX alone in a paragraph becomes a formula block. Raw HTML is shown as text, never run. A TeX expression that fails to render shows its source in place and the rest of the card still works.
 
 ## Lesson folders
 
@@ -164,4 +165,4 @@ The player's home reads `lessons/index.json`, `{ "lessons": ["path/to/lesson.jso
 
 ## The lesson-end quiz
 
-Question cards tagged `quiz` form the quiz at the end of the lesson. A lesson with no `quiz` cards ends without one.
+Question cards tagged `quiz` form the quiz at the end of the lesson. They are asked there only: in the file they stay in their chapter (which says what they cover), but the chapter-by-chapter flow skips them. A lesson with no `quiz` cards ends without one.

@@ -86,7 +86,7 @@ A drill card SHALL store a stimulus and options that each name a model, test, di
 - **THEN** reading the card returns the printout with its spacing and line breaks unchanged
 
 ### Requirement: Widgets on cards
-Every card SHALL accept an optional widget reference: a widget name and its parameters. A try-it card SHALL have one, together with a prompt and, optionally, a target state for the widget's readout.
+Every card SHALL accept an optional widget reference: a widget name and its parameters. A try-it card SHALL have one, together with a prompt and, optionally, a target state for the widget's readout and a reveal, the text to show once that target is reached.
 
 #### Scenario: Try-it card without widget rejected
 - **WHEN** a try-it card is saved with no widget

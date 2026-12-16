@@ -39,6 +39,11 @@ h1{font-size:clamp(28px,4.5vw,40px);line-height:1.08;margin:0 0 12px;font-weight
 .body ul,.body ol{margin:0 0 12px;padding-left:22px}.body li{margin:4px 0}
 .body code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
 pre.printout,.body pre{background:var(--panel);border-radius:14px;padding:12px 16px;margin:12px 0;overflow-x:auto;white-space:pre;max-width:100%}
+.body .table{overflow-x:auto;margin:8px 0 12px;max-width:100%}
+.body table{border-collapse:collapse;font-size:15px}
+.body th,.body td{padding:4px 12px;text-align:left}
+.body th{border-bottom:2px solid var(--line)}
+.body td{border-top:1px solid var(--line)}
 .eg{background:var(--panel);border-radius:14px;padding:12px 16px;margin:12px 0}
 .eg p:last-child{margin-bottom:0}
 .fml{background:var(--panel);border-radius:14px;padding:12px 16px;margin:12px 0;overflow-x:auto;font-size:16px;max-width:100%}
@@ -50,6 +55,7 @@ pre.printout,.body pre{background:var(--panel);border-radius:14px;padding:12px 1
 .goal b{flex:none}
 .goal .reached{color:var(--green);font-weight:800}
 .widget{margin:8px 0 14px}
+.after{margin:10px 0 0;padding:10px 14px;border-radius:14px;background:var(--greenp)}
 .widget-error{color:var(--mute);font-style:italic}
 .opts{display:grid;gap:8px;margin:12px 0}
 .opts button{text-align:left;font-weight:600;padding:12px 16px;height:auto;line-height:1.4;overflow-wrap:anywhere}

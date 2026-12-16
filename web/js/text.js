@@ -73,11 +73,25 @@ function blocks(text) {
   let list = null; // {tag, items}
   let quote = [];
   let fence = null;
+  let table = []; // pipe-table rows, as written
 
   const flushPara = () => { if (para.length) { out.push(`<p>${inline(para.join(' '))}</p>`); para = []; } };
   const flushList = () => { if (list) { out.push(`<${list.tag}>${list.items.map((x) => `<li>${inline(x)}</li>`).join('')}</${list.tag}>`); list = null; } };
   const flushQuote = () => { if (quote.length) { out.push(`<div class="eg">${blocks(quote.join('\n'))}</div>`); quote = []; } };
-  const flushAll = () => { flushPara(); flushList(); flushQuote(); };
+  const flushTable = () => {
+    if (!table.length) return;
+    const cells = (row) => row.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+    const sep = table.length >= 2 ? cells(table[1]) : null;
+    if (sep && sep.every((c) => /^:?-{3,}:?$/.test(c))) {
+      const align = sep.map((c) => (c.startsWith(':') && c.endsWith(':') ? 'center' : c.endsWith(':') ? 'right' : ''));
+      const row = (r, tag) => `<tr>${cells(r).map((c, i) => `<${tag}${align[i] ? ` style="text-align:${align[i]}"` : ''}>${inline(c)}</${tag}>`).join('')}</tr>`;
+      out.push(`<div class="table"><table><thead>${row(table[0], 'th')}</thead><tbody>${table.slice(2).map((r) => row(r, 'td')).join('')}</tbody></table></div>`);
+    } else {
+      out.push(`<p>${inline(table.join(' '))}</p>`); // not a table after all
+    }
+    table = [];
+  };
+  const flushAll = () => { flushPara(); flushList(); flushQuote(); flushTable(); };
 
   for (const raw of lines) {
     if (fence !== null) {
@@ -88,6 +102,8 @@ function blocks(text) {
     const line = raw.replace(/\s+$/, '');
     if (!line.trim()) { flushAll(); continue; }
     let m;
+    if (/^\|.*\|$/.test(line.trim())) { flushPara(); flushList(); flushQuote(); table.push(line.trim()); continue; }
+    flushTable();
     if ((m = /^&gt;\s?(.*)$/.exec(line))) { flushPara(); flushList(); quote.push(m[1]); continue; }
     flushQuote();
     if ((m = /^(?:[-*])\s+(.*)$/.exec(line))) {

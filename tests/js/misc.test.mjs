@@ -92,3 +92,14 @@ test('withDefaults fills missing parameters only', () => {
   const schema = { properties: { family: { default: 'normal' }, n: { default: 5 }, other: {} } };
   assert.deepEqual(withDefaults(schema, { n: 9 }), { family: 'normal', n: 9 });
 });
+
+test('renderText: pipe tables', () => {
+  const html = renderText('Before.\n\n| sleep | \\(P\\) | avg |\n|:---|:---:|---:|\n| bad | 0.5 | **1.2** |\n| good | 0.5 | 0.5 |\n\nAfter.');
+  assert.match(html, /<div class="table"><table><thead><tr><th>sleep<\/th><th style="text-align:center">.*katex.*<\/th><th style="text-align:right">avg<\/th><\/tr><\/thead>/);
+  assert.match(html, /<td style="text-align:right"><strong>1\.2<\/strong><\/td>/);
+  assert.equal((html.match(/<tr>/g) || []).length, 3);
+  assert.match(html, /<p>Before\.<\/p>.*<p>After\.<\/p>/);
+  // pipes inside TeX do not split cells, and a lone pipe line is plain text
+  assert.match(renderText('| a | b |\n|---|---|\n| \\(|x|\\) | 1 |'), /<td>.*katex.*<\/td><td>1<\/td>/);
+  assert.match(renderText('| just a line |'), /^<p>\| just a line \|<\/p>$/);
+});

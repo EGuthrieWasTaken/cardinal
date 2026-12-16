@@ -17,7 +17,7 @@ COURSE_KEYS = ["id", "code", "title", "acronyms"]
 CHAPTER_KEYS = ["id", "title", "cards"]
 CARD_KEYS = [
     "id", "type", "status", "title", "body",
-    "widget", "prompt", "target",
+    "widget", "prompt", "target", "reveal",
     "stimulus_kind", "stimulus", "options", "correct",
     "answer", "tolerance", "wrong_values", "computation",
     "explanation", "sources", "added", "tags", "spoken_summary", "flashcard",

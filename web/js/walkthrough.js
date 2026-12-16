@@ -17,13 +17,21 @@ async function widgetSettled(player, card) {
 export async function walkAll(player) {
   const results = [];
   const pageErrors = window.__cardinal.errors;
-  for (const { card } of player.cards) {
+  // The chapter flow first, then the quiz questions, each in the view the learner meets it in.
+  const walkList = [
+    ...player.cards.map(({ card }) => ({ card, quiz: -1 })),
+    ...player.quizCards.map((card, quiz) => ({ card, quiz })),
+  ];
+  for (const { card, quiz } of walkList) {
     const startErrors = pageErrors.length;
     const r = { id: card.id, tex: [], widget: [], page: [], answer: null };
     try {
       player.widgetErrors.length = 0;
-      player.goToCard(card.id);
-      await widgetSettled(player, card);
+      if (quiz >= 0) player.showQuiz(quiz);
+      else {
+        player.goToCard(card.id);
+        await widgetSettled(player, card);
+      }
       if (['multiple-choice', 'numeric', 'drill'].includes(card.type)) {
         r.answer = { ok: false, reason: '' };
         if (card.type === 'numeric') {

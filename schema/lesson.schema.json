@@ -283,6 +283,10 @@
         "prompt": {
           "$ref": "#/$defs/text"
         },
+        "reveal": {
+          "$ref": "#/$defs/text",
+          "description": "Try-it only: shown once the target is met (at once when the card has no target)."
+        },
         "target": {
           "type": "object",
           "minProperties": 1,
@@ -417,7 +421,8 @@
                 "spoken_summary",
                 "flashcard",
                 "prompt",
-                "target"
+                "target",
+                "reveal"
               ]
             }
           }

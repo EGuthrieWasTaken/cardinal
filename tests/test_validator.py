@@ -121,6 +121,11 @@ def test_tex_unbalanced_braces_is_an_error():
     assert f[0].card_id == "c-one"
 
 
+def test_reveal_text_is_checked_like_the_other_text_fields():
+    f = where(validate_lesson(lesson(try_it(reveal=r"Then \(\frac{1}{2\)."))), field="reveal")
+    assert f and f[0].severity == ERROR and f[0].card_id == "t-one"
+
+
 @pytest.mark.parametrize("expr", [
     r"\(\left( x \)", r"\(x \right)\)", r"\(\begin{pmatrix} 1 \end{bmatrix}\)",
     r"\(\begin{pmatrix} 1\)", r"\(x}\)", r"\(x\)\)".replace(r"\)\)", r"\) \)"),
