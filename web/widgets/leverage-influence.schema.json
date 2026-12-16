@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Leverage and influence",
+  "description": "Twelve points and their least-squares line. Drag one point (or move it with the arrow keys) and watch its leverage, deleted t and Cook's D against their cutoffs.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "point": {
+      "type": "integer",
+      "description": "Which point (0 to 11, left to right) the learner moves.",
+      "minimum": 0,
+      "maximum": 11,
+      "default": 11
+    },
+    "start": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      },
+      "description": "Move that point to [x, y] before the learner starts."
+    }
+  },
+  "x-readouts": [
+    "x",
+    "y",
+    "leverage",
+    "deleted_t",
+    "cooks_d",
+    "residual",
+    "slope",
+    "slope_without",
+    "leverage_vs_cutoff",
+    "t_vs_cutoff",
+    "cooks_vs_cutoff"
+  ],
+  "x-readout-notes": {
+    "x, y": "the moved point",
+    "leverage": "h",
+    "deleted_t": "deleted (studentized) residual",
+    "cooks_d": "Cook's D",
+    "slope, slope_without": "fitted slope with and without the point",
+    "leverage_vs_cutoff": "h over its cutoff 2p/n (above 1: high leverage)",
+    "t_vs_cutoff": "|t| over the Bonferroni cutoff (above 1: outlier)",
+    "cooks_vs_cutoff": "D over its cutoff F(0.5) (above 1: influential)"
+  }
+}

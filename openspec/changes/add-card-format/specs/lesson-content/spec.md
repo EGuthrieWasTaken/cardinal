@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how cardinal stores course content (courses, lessons, chapters and cards) so that an agent can change any card in one call and the learner's progress survives every edit.
+Defines how cardinal stores course content (courses, lessons, chapters and cards) for any subject: a "course" is any subject of study, whether a class, a textbook or a self-taught topic. The model assumes no subject so that an agent can change any card in one call and the learner's progress survives every edit.
 
 ## ADDED Requirements
 
@@ -14,11 +14,15 @@ The system SHALL organize content as courses that hold ordered lessons, lessons 
 - **THEN** its chapters, and the cards within each chapter, are returned in their stored order
 
 ### Requirement: Course record
-Every course SHALL store an id, a course code, a title and a list of acronyms that need no expansion in its lessons.
+Every course SHALL store an id, a title and a list of acronyms that need no expansion in its lessons. A course MAY store a course code, which a self-taught subject does not have.
 
 #### Scenario: Course with acronym list
-- **WHEN** a course is saved with the acronyms `SAS` and `ANOVA` listed as needing no expansion
+- **WHEN** a course is saved with a code, a title and the acronyms `SAS` and `ANOVA` listed as needing no expansion
 - **THEN** reading the course returns its code, title and both acronyms
+
+#### Scenario: Course without a code
+- **WHEN** a course is saved with a title and no course code
+- **THEN** the save succeeds and reading the course returns no code
 
 ### Requirement: Stable card ids
 Every card SHALL have an id that is a kebab-case slug, unique within its course, set when the card is created and never derived from or changed by the card's position.
@@ -75,14 +79,14 @@ The format SHALL let each wrong option of a multiple-choice or drill card, and e
 - **THEN** reading the card returns the wrong value, its tolerance and its tag
 
 ### Requirement: Drill stimulus
-A drill card SHALL store a stimulus and options that each name a model, test or distribution, plus the index of the correct option. The stimulus is a short story or a preformatted printout such as statistical software output.
+A drill card SHALL store a stimulus and options that each name a model, test, distribution or other named thing the learner must identify, plus the index of the correct option. The stimulus is a short story or a preformatted printout such as statistical software output.
 
 #### Scenario: Printout kept verbatim
 - **WHEN** a drill card is saved with a software printout as its stimulus
 - **THEN** reading the card returns the printout with its spacing and line breaks unchanged
 
 ### Requirement: Widgets on cards
-Every card SHALL accept an optional widget reference: a widget name and its parameters. A try-it card SHALL have one, together with a prompt and, optionally, a target state for the widget's readout.
+Every card SHALL accept an optional widget reference: a widget name and its parameters. A try-it card SHALL have one, together with a prompt and, optionally, a target state for the widget's readout and a reveal, the text to show once that target is reached.
 
 #### Scenario: Try-it card without widget rejected
 - **WHEN** a try-it card is saved with no widget

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pull out what is known",
+  "description": "Three steps to E[XY] = E[Y · E[X | Y]] when E[X | Y = y] = 3y and Y ~ U(0, 2).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "x-readouts": [
+    "stage",
+    "y",
+    "moved",
+    "seen_1",
+    "seen_2",
+    "seen_3"
+  ],
+  "x-readout-notes": {
+    "stage": "the step showing (1 to 3)",
+    "y": "the frozen value of Y",
+    "moved": "1 once the y slider was moved in step 2",
+    "seen_1, seen_2, seen_3": "1 once that step was shown"
+  }
+}

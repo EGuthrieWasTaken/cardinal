@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Joint density slicer",
+  "description": "A joint density as a heat map; drag the red slice to see f(x | y), the marginal f(x) and E[X | Y = y].",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "shape": {
+      "enum": [
+        "x-plus-y",
+        "triangle",
+        "exponential-given-y",
+        "bivariate-normal",
+        "disk"
+      ],
+      "default": "x-plus-y",
+      "description": "Which density: x + y on the unit square; 8xy on 0 < y < x < 1; (1/y)e^(-x/y)e^(-y); a standard bivariate normal; uniform on the unit disk."
+    },
+    "rho": {
+      "type": "number",
+      "description": "Correlation of the bivariate normal.",
+      "minimum": -0.95,
+      "maximum": 0.95,
+      "default": 0.5
+    },
+    "rho_slider": {
+      "type": "boolean",
+      "default": false,
+      "description": "Offer a slider for rho (bivariate normal)."
+    },
+    "slice": {
+      "type": "number",
+      "description": "Starting slice position, as a fraction of the way up (0 to 1).",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.5
+    }
+  },
+  "x-readouts": [
+    "y",
+    "visited_low",
+    "visited_high",
+    "cond_mean",
+    "cond_var",
+    "rho",
+    "correlation"
+  ],
+  "x-readout-notes": {
+    "y": "the slice position",
+    "visited_low": "1 once the slice has been in the bottom 15%",
+    "visited_high": "1 once it has been in the top 15%",
+    "cond_mean": "E[X | Y = y]",
+    "cond_var": "Var(X | Y = y)",
+    "rho": "the rho parameter (bivariate normal)",
+    "correlation": "the correlation of the density showing"
+  }
+}

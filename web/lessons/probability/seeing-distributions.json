@@ -1,0 +1,2000 @@
+{
+  "schema_version": 1,
+  "id": "seeing-distributions",
+  "title": "Seeing distributions",
+  "course": {
+    "id": "probability",
+    "title": "Probability",
+    "acronyms": [
+      "CAS",
+      "CDF",
+      "CLT",
+      "EFG",
+      "FALSE",
+      "NOT",
+      "OFF",
+      "ON",
+      "SD",
+      "T7",
+      "XY"
+    ]
+  },
+  "chapters": [
+    {
+      "id": "reading-a-distribution",
+      "title": "Reading a distribution",
+      "cards": [
+        {
+          "id": "reading-a-distribution-a-random-variable-is-a-number-that-chance",
+          "type": "concept",
+          "status": "published",
+          "title": "A random variable is a number that chance hands you",
+          "body": "Formally, X is a function from the sample space S to the real numbers. For example, toss 6 coins and let X be the number of heads.\n\nA **discrete** X has a list of possible values. Its **pmf** \\(p(x)=P(X=x)\\) gives each value a probability, and \\(\\sum_x p(x)=1\\).",
+          "added": true
+        },
+        {
+          "id": "reading-a-distribution-bars-are-probabilities",
+          "type": "try-it",
+          "status": "published",
+          "title": "Bars are probabilities",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "family": "binomial",
+              "panels": [
+                "pmf"
+              ],
+              "show_mean": false,
+              "sliders": [
+                "p"
+              ],
+              "values": {
+                "n": 6,
+                "p": 0.5
+              }
+            }
+          },
+          "prompt": "Slide p until the tallest bar is at 4 heads or more.",
+          "target": {
+            "mode": {
+              "gte": 4
+            }
+          },
+          "reveal": "Each bar is a probability, so however you move p, the heights still add up to 1. The pile just shifts.",
+          "added": true
+        },
+        {
+          "id": "reading-a-distribution-the-cdf-adds-up-the-bars",
+          "type": "concept",
+          "status": "published",
+          "title": "The CDF adds up the bars",
+          "body": "\\(F(x)=P(X\\le x)\\). For a discrete X, F is a staircase that jumps at each possible value.\n\n**Each jump is exactly the height of that bar.**\n\nF is right-continuous: at a jump it takes the upper value (the filled dot).",
+          "added": true
+        },
+        {
+          "id": "reading-a-distribution-match-a-bar-to-its-jump",
+          "type": "try-it",
+          "status": "published",
+          "title": "Match a bar to its jump",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "cursor": 1,
+              "family": "binomial",
+              "panels": [
+                "pmf",
+                "cdf"
+              ],
+              "show_mean": false,
+              "values": {
+                "n": 6,
+                "p": 0.5
+              }
+            }
+          },
+          "prompt": "Drag along either plot to x = 3.",
+          "target": {
+            "cursor": {
+              "eq": 3
+            }
+          },
+          "reveal": "P(X ≤ 3) = 0.656 includes the jump at 3, and P(X < 3) = 0.344 stops just before it. The difference, 0.3125, is the height of bar 3.",
+          "added": true
+        },
+        {
+          "id": "reading-a-distribution-a-discrete-cdf-jumps-by-0-2-at-x-4-which",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "A discrete CDF jumps by 0.2 at x = 4. Which must be true?",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(P(X=4)=0.2\\)"
+            },
+            {
+              "text": "\\(F(4)=0.2\\)"
+            },
+            {
+              "text": "\\(P(X\\lt 4)=0.2\\)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "The jump size is the point mass: \\(P(X=4)=F(4)-F(4^-)\\). Because F is right-continuous, \\(F(4)\\) is the *top* of the jump.",
+          "added": true
+        },
+        {
+          "id": "reading-a-distribution-continuous-area-is-probability",
+          "type": "concept",
+          "status": "published",
+          "title": "Continuous: area is probability",
+          "body": "A continuous X has a density \\(f\\ge0\\) with \\(P(a\\lt X\\le b)=\\int_a^b f(x)\\,dx\\).\n\nSingle points get zero probability: \\(P(X=a)=0\\).\n\n**f(x) is a height, not a probability**, so it can be bigger than 1. The CDF is the running area, so \\(F'(x)=f(x)\\).",
+          "added": true
+        },
+        {
+          "id": "reading-a-distribution-densities-can-go-above-1",
+          "type": "try-it",
+          "status": "published",
+          "title": "Densities can go above 1",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "cursor": 1,
+              "family": "exponential",
+              "panels": [
+                "pmf",
+                "cdf"
+              ],
+              "show_mean": false,
+              "sliders": [
+                "l"
+              ],
+              "values": {
+                "l": 0.6
+              }
+            }
+          },
+          "prompt": "Slide λ until the density at 0 is above 1.",
+          "target": {
+            "l": {
+              "gt": 1
+            }
+          },
+          "reveal": "Still a valid density, because its total area is 1. Drag x: the blue area to the left equals the height of the red curve.",
+          "added": true
+        },
+        {
+          "id": "reading-a-distribution-what-is",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(X\\sim\\text{Exp}(\\lambda=3)\\). What is \\(f(0)\\)?",
+          "body": "",
+          "options": [
+            {
+              "text": "0, because P(X = 0) = 0"
+            },
+            {
+              "text": "3: densities can exceed 1"
+            },
+            {
+              "text": "1, since a density tops out at 1"
+            }
+          ],
+          "correct": 1,
+          "explanation": "\\(f(0)=\\lambda e^{0}=3\\). Only an area \\(\\int_B f\\) has to be at most 1.",
+          "added": true
+        },
+        {
+          "id": "reading-a-distribution-for-a-continuous-x-which-is-true",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "For a continuous X, which is true?",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(P(X\\le a)\\gt P(X\\lt a)\\)"
+            },
+            {
+              "text": "\\(P(X\\le a)=P(X\\lt a)\\)"
+            },
+            {
+              "text": "\\(P(X=a)=f(a)\\)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "\\(P(X=a)=0\\), so including or excluding the endpoint changes nothing. For a discrete X they differ by \\(p(a)\\).",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "mean-and-variance",
+      "title": "Mean and variance",
+      "cards": [
+        {
+          "id": "mean-and-variance-e-x-is-the-balance-point",
+          "type": "concept",
+          "status": "published",
+          "title": "E[X] is the balance point",
+          "body": "\\(E[X]=\\sum_x x\\,p(x)\\), or \\(\\int x\\,f(x)\\,dx\\): each value weighted by its probability.\n\nPhysically, it's where the distribution would balance on a fulcrum. Mass far away has more leverage, so **a long tail drags the mean toward it**.",
+          "added": true
+        },
+        {
+          "id": "mean-and-variance-balance-it",
+          "type": "try-it",
+          "status": "published",
+          "title": "Balance it",
+          "body": "",
+          "widget": {
+            "name": "balance-game",
+            "params": {}
+          },
+          "prompt": "Drag the amber fulcrum to where the shape balances, then tap Check.",
+          "target": {
+            "balanced": {
+              "eq": 1
+            }
+          },
+          "reveal": "With a long right tail, the mean sits to the right of the peak, and even to the right of the median.",
+          "added": true
+        },
+        {
+          "id": "mean-and-variance-variance-is-the-average-squared-distance",
+          "type": "concept",
+          "status": "published",
+          "title": "Variance is the average squared distance",
+          "body": "\\(\\mathrm{Var}(X)=E[(X-\\mu)^2]=E[X^2]-\\mu^2\\), where \\(\\mu=E[X]\\). SD = √Var.\n\nShifting X doesn't change its spread, but scaling does: \\(\\mathrm{Var}(aX+b)=a^2\\,\\mathrm{Var}(X)\\).",
+          "added": true
+        },
+        {
+          "id": "mean-and-variance-see-where-the-variance-comes-from",
+          "type": "try-it",
+          "status": "published",
+          "title": "See where the variance comes from",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "family": "binomial",
+              "panels": [
+                "pmf",
+                "lens"
+              ],
+              "sliders": [
+                "p"
+              ],
+              "values": {
+                "n": 10,
+                "p": 0.2
+              }
+            }
+          },
+          "prompt": "Each green bar is (x − μ)² · p(x), and together they add up to Var(X). Find the p that makes Var(X) as big as possible.",
+          "target": {
+            "p": {
+              "gte": 0.485,
+              "lte": 0.515
+            }
+          },
+          "reveal": "Var = np(1 − p) peaks at p = ½, the most uncertain coin. Notice the green hole at the amber mean: a value at μ adds nothing, however likely it is.",
+          "added": true
+        },
+        {
+          "id": "mean-and-variance-two-coins-with-heads-probabilities-0-6-and-0-7",
+          "type": "numeric",
+          "status": "published",
+          "title": "Two coins with heads probabilities 0.6 and 0.7 are flipped independently. X = number of heads. Var(X) = ?",
+          "body": "",
+          "answer": 0.45,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "First the pmf: \\(P(X=0)=0.4\\cdot0.3=0.12\\), \\(P(X=1)=0.6\\cdot0.3+0.4\\cdot0.7=0.46\\), \\(P(X=2)=0.6\\cdot0.7=0.42\\).\\\n\\(E[X]=0(0.12)+1(0.46)+2(0.42)=1.3\\).\\\n\\(E[X^2]=0^2(0.12)+1^2(0.46)+2^2(0.42)=2.14\\). Square the *values*, not the probabilities.\\\n\\(\\mathrm{Var}(X)=2.14-1.3^2=0.45\\) (slide example).\\\nShortcut: \\(X=I_1+I_2\\) with independent indicators, so \\(\\mathrm{Var}(X)=0.6(0.4)+0.7(0.3)=0.45\\).",
+          "added": true
+        },
+        {
+          "id": "mean-and-variance-card",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(\\mathrm{Var}(2X+5)=\\ ?\\)",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(2\\,\\mathrm{Var}(X)+5\\)"
+            },
+            {
+              "text": "\\(4\\,\\mathrm{Var}(X)+5\\)"
+            },
+            {
+              "text": "\\(4\\,\\mathrm{Var}(X)\\)"
+            }
+          ],
+          "correct": 2,
+          "explanation": "Shifting moves the fulcrum without changing the spread. Scaling by a stretches distances by |a|, so squared distances by a².",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "discrete-families",
+      "title": "Discrete families",
+      "cards": [
+        {
+          "id": "discrete-families-bernoulli-p",
+          "type": "concept",
+          "status": "published",
+          "title": "Bernoulli(p)",
+          "body": "**X = 1 if a single yes/no trial succeeds, 0 if it fails.**\n\n- **p**: the probability that the one trial is a success\n\n> **Example.** One free throw by a 70% shooter: X = 1 if it goes in, so p = 0.7. Every Binomial is a sum of n independent Bernoullis.\n\n\\[p(1)=p,\\ p(0)=1-p.\\ \\ E[X]=p,\\ \\mathrm{Var}(X)=p(1-p).\\ \\text{Not on the sheet.}\\]",
+          "added": true
+        },
+        {
+          "id": "discrete-families-bernoulli-variance",
+          "type": "try-it",
+          "status": "published",
+          "title": "Bernoulli variance",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "family": "bernoulli",
+              "panels": [
+                "pmf",
+                "lens"
+              ],
+              "sliders": [
+                "p"
+              ],
+              "values": {
+                "p": 0.5
+              }
+            }
+          },
+          "prompt": "Find a p that makes Var(X) = p(1 − p) equal to 0.16. There are two.",
+          "target": {
+            "variance": {
+              "eq": 0.16,
+              "tol": 0.004
+            }
+          },
+          "reveal": "p = 0.2 or p = 0.8. p(1 − p) is symmetric around ½.",
+          "added": true
+        },
+        {
+          "id": "discrete-families-bernoulli-0-3-what-is",
+          "type": "numeric",
+          "status": "published",
+          "title": "\\(X\\sim\\) Bernoulli(0.3). What is \\(E[X^2]\\)?",
+          "body": "",
+          "answer": 0.3,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "X is 0 or 1, so \\(X^2=X\\) and \\(E[X^2]=p=0.3\\). That gives \\(\\mathrm{Var}=0.3-0.09=0.21\\).",
+          "added": true
+        },
+        {
+          "id": "discrete-families-binomial-n-p",
+          "type": "concept",
+          "status": "published",
+          "title": "Binomial(n, p)",
+          "body": "**X = the number of successes in n independent trials that all have the same success probability.**\n\n- **n**: the number of trials\n- **p**: the success probability on each trial\n\n> **Example.** Guessing on 12 four-option multiple-choice questions: the number right is Bin(12, 0.25). Slide example: 2 of 5 children showing a dominant gene from Aa × Aa parents is Bin(5, ¾).\n\n\\[p(i)=\\binom{n}{i}p^i(1-p)^{n-i},\\ i=0,\\dots,n.\\ \\ E[X]=np,\\ \\mathrm{Var}(X)=np(1-p).\\ \\text{Sheet T7.1.}\\]",
+          "added": true
+        },
+        {
+          "id": "discrete-families-aim-the-mean",
+          "type": "try-it",
+          "status": "published",
+          "title": "Aim the mean",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "family": "binomial",
+              "panels": [
+                "pmf"
+              ],
+              "sliders": [
+                "n",
+                "p"
+              ],
+              "values": {
+                "n": 10,
+                "p": 0.3
+              }
+            }
+          },
+          "prompt": "Set n = 15, then choose p so that E[X] = np = 6.",
+          "target": {
+            "mean": {
+              "eq": 6,
+              "tol": 0.08
+            },
+            "n": {
+              "eq": 15
+            }
+          },
+          "reveal": "p = 0.4. Then Var = np(1 − p) = 3.6.",
+          "added": true
+        },
+        {
+          "id": "discrete-families-aa-aa-parents-each-child-shows-the-dominant",
+          "type": "numeric",
+          "status": "published",
+          "title": "Aa × Aa parents: each child shows the dominant trait with probability ¾, independently. P(exactly 2 of 5 children show it)?",
+          "body": "",
+          "answer": 0.087890625,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(\\binom52(\\tfrac34)^2(\\tfrac14)^3=10\\cdot\\tfrac9{16}\\cdot\\tfrac1{64}=\\tfrac{45}{512}\\approx0.0879\\) (slide example).",
+          "added": true
+        },
+        {
+          "id": "discrete-families-poisson",
+          "type": "concept",
+          "status": "published",
+          "title": "Poisson(λ)",
+          "body": "**X = the number of events in a fixed stretch of time or space, when events happen independently at a steady average rate.**\n\n- **λ**: the average number of events in that stretch (it is also the variance)\n\n> **Example.** Typos per page, calls per hour. Slide example: earthquakes are Poisson(3t) in t weeks. It also approximates Bin(n, p) when n is large and p small, with λ = np.\n\n\\[p(i)=e^{-\\lambda}\\frac{\\lambda^i}{i!},\\ i=0,1,\\dots\\ \\ E[X]=\\mathrm{Var}(X)=\\lambda.\\ \\text{Sheet T7.1.}\\]",
+          "added": true
+        },
+        {
+          "id": "discrete-families-a-quiet-week",
+          "type": "try-it",
+          "status": "published",
+          "title": "A quiet week",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "family": "poisson",
+              "panels": [
+                "pmf"
+              ],
+              "show_p_zero": true,
+              "sliders": [
+                "l"
+              ],
+              "values": {
+                "l": 1
+              }
+            }
+          },
+          "prompt": "Slide λ until P(X = 0) is about 0.05.",
+          "target": {
+            "p_zero": {
+              "eq": 0.05,
+              "tol": 0.0055
+            }
+          },
+          "reveal": "λ ≈ 3. The slides' earthquakes, Poisson(3) per week, give about a 5% chance of a quake-free week.",
+          "added": true
+        },
+        {
+          "id": "discrete-families-poisson-3",
+          "type": "numeric",
+          "status": "published",
+          "title": "\\(X\\sim\\) Poisson(3). \\(P(X\\le1)=\\ ?\\)",
+          "body": "",
+          "answer": 0.19914827347145578,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(e^{-3}(1+3)=4e^{-3}\\approx0.199\\).",
+          "added": true
+        },
+        {
+          "id": "discrete-families-geometric-p",
+          "type": "concept",
+          "status": "published",
+          "title": "Geometric(p)",
+          "body": "**X = the number of trials up to and including the first success.**\n\n- **p**: the success probability on each trial\n\n> **Example.** Rolling a die until the first 6: p = 1/6, so you wait E[X] = 6 rolls on average. Ross counts the success itself, so X starts at 1.\n\n\\[P(X=n)=(1-p)^{n-1}p,\\ n=1,2,\\dots\\ \\text{(trials until first success)}.\\ \\ E[X]=\\tfrac1p,\\ \\mathrm{Var}(X)=\\tfrac{1-p}{p^2}.\\]",
+          "added": true
+        },
+        {
+          "id": "discrete-families-average-wait",
+          "type": "try-it",
+          "status": "published",
+          "title": "Average wait",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "family": "geometric",
+              "panels": [
+                "pmf"
+              ],
+              "sliders": [
+                "p"
+              ],
+              "values": {
+                "p": 0.5
+              }
+            }
+          },
+          "prompt": "Make the average wait E[X] = 1/p equal 4 trials.",
+          "target": {
+            "mean": {
+              "eq": 4,
+              "tol": 0.06
+            }
+          },
+          "reveal": "p = 0.25. Notice the pmf always decreases: success on trial 1 is the single most likely outcome, even when the average wait is long.",
+          "added": true
+        },
+        {
+          "id": "discrete-families-roll-a-die-until-the-first-6-p-x-3-i-e-more",
+          "type": "numeric",
+          "status": "published",
+          "title": "Roll a die until the first 6. P(X > 3), i.e. more than 3 rolls needed?",
+          "body": "",
+          "answer": 0.5787037037037037,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "X > 3 means the first 3 rolls all fail: \\((5/6)^3\\approx0.579\\). In general \\(P(X\\gt n)=(1-p)^n\\).",
+          "added": true
+        },
+        {
+          "id": "discrete-families-negative-binomial-r-p",
+          "type": "concept",
+          "status": "published",
+          "title": "Negative binomial(r, p)",
+          "body": "**X = the number of trials up to and including the r-th success.**\n\n- **r**: how many successes you are waiting for\n- **p**: the success probability on each trial\n\n> **Example.** At-bats until a .300 hitter gets 3 hits: r = 3, p = 0.3. With r = 1 it is the geometric, and it is a sum of r independent geometrics.\n\n\\[P(X=n)=\\binom{n-1}{r-1}p^r(1-p)^{n-r},\\ n\\ge r\\ \\text{(trials until the }r\\text{th success)}.\\ \\ E[X]=\\tfrac rp,\\ \\mathrm{Var}(X)=\\tfrac{r(1-p)}{p^2}.\\]",
+          "added": true
+        },
+        {
+          "id": "discrete-families-waiting-for-r-successes",
+          "type": "try-it",
+          "status": "published",
+          "title": "Waiting for r successes",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "family": "negative-binomial",
+              "panels": [
+                "pmf"
+              ],
+              "sliders": [
+                "r"
+              ],
+              "values": {
+                "p": 0.5,
+                "r": 1
+              }
+            }
+          },
+          "prompt": "With p = 0.5, choose r so that E[X] = r/p = 6.",
+          "target": {
+            "r": {
+              "eq": 3
+            }
+          },
+          "reveal": "r = 3. Each extra success adds another geometric wait with mean 1/p.",
+          "added": true
+        },
+        {
+          "id": "discrete-families-negbin-r-3-p-0-5",
+          "type": "numeric",
+          "status": "published",
+          "title": "\\(X\\sim\\) NegBin(r = 3, p = 0.5). \\(P(X=5)=\\ ?\\)",
+          "body": "",
+          "answer": 0.1875,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(\\binom{4}{2}(0.5)^3(0.5)^2=6/32=0.1875\\). The 5th trial must be the 3rd success, with 2 successes among the first 4.",
+          "added": true
+        },
+        {
+          "id": "discrete-families-hypergeometric-n-n-m",
+          "type": "concept",
+          "status": "published",
+          "title": "Hypergeometric(n, N, m)",
+          "body": "**X = the number of \"special\" items in a sample of n drawn without replacement from a population of N, of which m are special.**\n\n- **N**: the population size\n- **m**: how many in the population are special (white balls, defectives)\n- **n**: the sample size\n\n> **Example.** Hearts in a 5-card hand: N = 52, m = 13, n = 5. It is like a binomial with p = m/N, but drawing without replacement shrinks the variance by the factor (N − n)/(N − 1).\n\n\\[P(X=i)=\\frac{\\binom{m}{i}\\binom{N-m}{n-i}}{\\binom{N}{n}}.\\ \\ E[X]=\\tfrac{nm}{N},\\ \\mathrm{Var}(X)=n\\tfrac mN\\big(1-\\tfrac mN\\big)\\tfrac{N-n}{N-1}.\\ \\text{Not on the sheet.}\\]",
+          "added": true
+        },
+        {
+          "id": "discrete-families-sampling-without-replacement",
+          "type": "try-it",
+          "status": "published",
+          "title": "Sampling without replacement",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "family": "hypergeometric",
+              "panels": [
+                "pmf"
+              ],
+              "sliders": [
+                "n"
+              ],
+              "values": {
+                "N": 20,
+                "m": 8,
+                "n": 6
+              }
+            }
+          },
+          "prompt": "Raise the sample size n all the way to N = 20 and watch the variance.",
+          "target": {
+            "n": {
+              "eq": 20
+            }
+          },
+          "reveal": "Draw the whole population and X = m for certain, so Var = 0. That's the (N − n)/(N − 1) factor at work.",
+          "added": true
+        },
+        {
+          "id": "discrete-families-number-of-hearts-in-a-5-card-hand-e-x",
+          "type": "numeric",
+          "status": "published",
+          "title": "Number of hearts in a 5-card hand. E[X] = ?",
+          "body": "",
+          "answer": 1.25,
+          "tolerance": {
+            "value": 0.00625,
+            "kind": "absolute"
+          },
+          "explanation": "\\(nm/N=5\\cdot13/52=1.25\\). Linearity: each card is a heart with probability ¼, whether or not you replace.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "continuous-families",
+      "title": "Continuous families",
+      "cards": [
+        {
+          "id": "continuous-families-uniform",
+          "type": "concept",
+          "status": "published",
+          "title": "Uniform(α, β)",
+          "body": "**X is equally likely to land anywhere between α and β: the density is flat.**\n\n- **α**: the lower end\n- **β**: the upper end\n\n> **Example.** A bus comes at a completely random moment in the next 10 minutes: U(0, 10). Slide example: breaking a stick at a uniform point on [0, 1].\n\n\\[f(x)=\\frac{1}{\\beta-\\alpha},\\ \\alpha\\lt x\\lt\\beta.\\ \\ E[X]=\\tfrac{\\alpha+\\beta}2,\\ \\mathrm{Var}(X)=\\tfrac{(\\beta-\\alpha)^2}{12}.\\ \\text{Sheet T7.2.}\\]",
+          "added": true
+        },
+        {
+          "id": "continuous-families-spread-depends-on-length-only",
+          "type": "try-it",
+          "status": "published",
+          "title": "Spread depends on length only",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "family": "uniform",
+              "panels": [
+                "pmf"
+              ],
+              "sliders": [
+                "a",
+                "b"
+              ],
+              "values": {
+                "a": 0,
+                "b": 2
+              }
+            }
+          },
+          "prompt": "Make Var(X) = (β − α)²/12 equal 3.",
+          "target": {
+            "width": {
+              "eq": 6,
+              "tol": 0.12
+            }
+          },
+          "reveal": "Any interval of width 6 works, wherever you put it.",
+          "added": true
+        },
+        {
+          "id": "continuous-families-card",
+          "type": "numeric",
+          "status": "published",
+          "title": "\\(X\\sim U(0,10)\\). \\(P(X\\gt7)=\\ ?\\)",
+          "body": "",
+          "answer": 0.3,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "Area of the rectangle from 7 to 10: 3 × (1/10) = 0.3.",
+          "added": true
+        },
+        {
+          "id": "continuous-families-normal-2",
+          "type": "concept",
+          "status": "published",
+          "title": "Normal(μ, σ²)",
+          "body": "**The bell curve. It shows up for sums and averages of many small independent effects (that is the central limit theorem, or CLT).**\n\n- **μ**: the center: the mean, median and mode\n- **σ**: the spread: the standard deviation (σ² is the variance)\n- **Φ**: not a parameter: the standard normal CDF, Φ(z) = P(Z ≤ z) for Z ~ N(0, 1), the area to the left of z under the bell curve. It has no closed form, so you look it up in a table. Standardize with z = (x − μ)/σ, and use Φ(−z) = 1 − Φ(z). Key values: Φ(1) = 0.8413, Φ(1.645) = 0.95, Φ(1.96) = 0.975, Φ(2) = 0.9772.\n\n> **Example.** Measurement error and heights. It approximates Bin(n, p) for large n with μ = np and σ² = np(1 − p) (DeMoivre–Laplace).\n\n\\[f(x)=\\frac{1}{\\sqrt{2\\pi}\\sigma}e^{-(x-\\mu)^2/2\\sigma^2}.\\ \\ F(x)=\\Phi\\!\\big(\\tfrac{x-\\mu}{\\sigma}\\big),\\ \\Phi(-x)=1-\\Phi(x).\\]",
+          "added": true
+        },
+        {
+          "id": "continuous-families-the-97-5th-percentile",
+          "type": "try-it",
+          "status": "published",
+          "title": "The 97.5th percentile",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "cursor": 0,
+              "family": "normal",
+              "panels": [
+                "pmf",
+                "cdf"
+              ],
+              "sliders": [
+                "mu",
+                "s"
+              ],
+              "values": {
+                "mu": 0,
+                "s": 1
+              }
+            }
+          },
+          "prompt": "Drag x until F(x) = P(X ≤ x) = 0.975.",
+          "target": {
+            "cdf_at_cursor": {
+              "eq": 0.975,
+              "tol": 0.0025
+            }
+          },
+          "reveal": "For N(0, 1) it's x = 1.96. For any μ and σ it's μ + 1.96σ: standardize with Z = (X − μ)/σ.",
+          "added": true
+        },
+        {
+          "id": "continuous-families-so-2",
+          "type": "numeric",
+          "status": "published",
+          "title": "\\(X\\sim N(10,\\,4)\\), so σ = 2. \\(P(X\\gt12)=\\ ?\\)",
+          "body": "",
+          "answer": 0.15865526383236372,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(Z=(12-10)/2=1\\), and \\(1-\\Phi(1)\\approx0.1587\\).",
+          "added": true
+        },
+        {
+          "id": "continuous-families-bars-become-area-the-normal-approximation",
+          "type": "concept",
+          "status": "published",
+          "title": "Bars become area: the normal approximation",
+          "body": "DeMoivre–Laplace: for large n, Bin(n, p) ≈ N(np, np(1 − p)).\n\nA bar at k has width 1, so it matches the curve's area from k − ½ to k + ½. That's the **continuity correction**: \\(P(a\\le X\\le b)\\approx\\Phi\\big(\\tfrac{b+.5-\\mu}{\\sigma}\\big)-\\Phi\\big(\\tfrac{a-.5-\\mu}{\\sigma}\\big)\\).",
+          "added": true
+        },
+        {
+          "id": "continuous-families-why-the-12",
+          "type": "try-it",
+          "status": "published",
+          "title": "Why the ±½?",
+          "body": "",
+          "widget": {
+            "name": "normal-approximation",
+            "params": {}
+          },
+          "prompt": "Turn the correction OFF, then ON again, and compare each with the exact value.",
+          "target": {
+            "toggled": {
+              "gte": 2
+            }
+          },
+          "reveal": "Without the correction you lose half a bar at each end. For a single value P(X = k) it matters most: without it, the normal gives 0.",
+          "added": true
+        },
+        {
+          "id": "continuous-families-normal-approximation-to-for-x-bin-n-p-with",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Normal approximation to \\(P(X=12)\\) for X ~ Bin(n, p), with \\(\\mu=np\\), \\(\\sigma=\\sqrt{np(1-p)}\\):",
+          "body": "",
+          "options": [
+            {
+              "text": "0"
+            },
+            {
+              "text": "\\(\\Phi\\big(\\tfrac{12.5-\\mu}\\sigma\\big)-\\Phi\\big(\\tfrac{11.5-\\mu}\\sigma\\big)\\)"
+            },
+            {
+              "text": "\\(\\phi\\big(\\tfrac{12-\\mu}\\sigma\\big)\\)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Bar 12 covers 11.5 to 12.5, so take that area.",
+          "added": true
+        },
+        {
+          "id": "continuous-families-exponential",
+          "type": "concept",
+          "status": "published",
+          "title": "Exponential(λ)",
+          "body": "**X = the waiting time until the first event, when events arrive at a constant rate (a Poisson process).**\n\n- **λ**: the rate: the average number of events per unit time, so the mean wait is 1/λ\n\n> **Example.** Slide example: earthquakes at 3 per week means the wait for the next one is Exp(3), with a mean of ⅓ week. It is memoryless: having already waited doesn't shorten the remaining wait.\n\n\\[f(x)=\\lambda e^{-\\lambda x},\\ x\\ge0;\\ \\ F(x)=1-e^{-\\lambda x}.\\ \\ E[X]=\\tfrac1\\lambda,\\ \\mathrm{Var}(X)=\\tfrac1{\\lambda^2}.\\ \\text{Memoryless.}\\]",
+          "added": true
+        },
+        {
+          "id": "continuous-families-mean-wait",
+          "type": "try-it",
+          "status": "published",
+          "title": "Mean wait",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "family": "exponential",
+              "panels": [
+                "pmf"
+              ],
+              "sliders": [
+                "l"
+              ],
+              "values": {
+                "l": 2
+              }
+            }
+          },
+          "prompt": "Set the rate so that the average wait 1/λ is 2.",
+          "target": {
+            "mean": {
+              "eq": 2,
+              "tol": 0.05
+            }
+          },
+          "reveal": "λ = 0.5. Var = 1/λ² = 4, so the SD equals the mean: exponential waits are very spread out.",
+          "added": true
+        },
+        {
+          "id": "continuous-families-earthquakes-arrive-at-3-per-week-there-has",
+          "type": "numeric",
+          "status": "published",
+          "title": "Earthquakes arrive at 3 per week. There has been none for 2 weeks. P(still none by week 3)?",
+          "body": "",
+          "answer": 0.049787068367863944,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "Memoryless: \\(P(X\\gt3\\mid X\\gt2)=P(X\\gt1)=e^{-3\\cdot1}\\approx0.0498\\) (slide example). Having waited 2 weeks doesn't help.",
+          "added": true
+        },
+        {
+          "id": "continuous-families-gamma",
+          "type": "concept",
+          "status": "published",
+          "title": "Gamma(α, λ)",
+          "body": "**X = the waiting time until the α-th event in a Poisson process (for whole-number α); equivalently, a sum of α independent Exp(λ) waits.**\n\n- **α**: the shape: how many events you wait for (any α > 0 is allowed)\n- **λ**: the rate of events per unit time\n\n> **Example.** Slide example: 100 light bulbs, each lasting Exp(mean 5), used one after another, have a total lifetime of Gamma(100, 1/5). With α = 1 it is the exponential.\n\n\\[f(x)=\\frac{\\lambda e^{-\\lambda x}(\\lambda x)^{\\alpha-1}}{\\Gamma(\\alpha)},\\ x\\ge0.\\ \\ E[X]=\\tfrac\\alpha\\lambda,\\ \\mathrm{Var}(X)=\\tfrac{\\alpha}{\\lambda^2}.\\ \\text{Sheet T7.2 (as } (s,\\lambda)).\\]",
+          "added": true
+        },
+        {
+          "id": "continuous-families-sums-of-waits-look-normal",
+          "type": "try-it",
+          "status": "published",
+          "title": "Sums of waits look normal",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "family": "gamma",
+              "panels": [
+                "pmf"
+              ],
+              "sliders": [
+                "a"
+              ],
+              "values": {
+                "a": 1,
+                "l": 1
+              }
+            }
+          },
+          "prompt": "Raise α, the number of events you wait for, to 10 or more.",
+          "target": {
+            "a": {
+              "gte": 10
+            }
+          },
+          "reveal": "With whole-number α, Gamma(α, λ) is a sum of α independent Exp(λ) waits, so the central limit theorem pushes it toward a bell. Mean α/λ, variance α/λ².",
+          "added": true
+        },
+        {
+          "id": "continuous-families-the-sum-of-4-independent-exp-waiting-times",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "The sum of 4 independent Exp(λ) waiting times is",
+          "body": "",
+          "options": [
+            {
+              "text": "Exp(4λ)"
+            },
+            {
+              "text": "Gamma(4, λ)"
+            },
+            {
+              "text": "Poisson(4λ)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Gamma(1, λ) + … + Gamma(1, λ) = Gamma(4, λ): same rate, so the shapes add. Exp(4λ) is the distribution of the minimum of the 4.",
+          "added": true
+        },
+        {
+          "id": "continuous-families-beta-a-b",
+          "type": "concept",
+          "status": "published",
+          "title": "Beta(a, b)",
+          "body": "**X is a proportion or probability between 0 and 1. It is very flexible in shape.**\n\n- **a**: the shape: think of it as \"successes + 1\"\n- **b**: the shape: think of it as \"failures + 1\"; the mean is a/(a + b)\n\n> **Example.** Slide example (§6): an unknown success rate starts out U(0, 1). After n successes in n + m trials, it is Beta(n + 1, m + 1). Beta(1, 1) is U(0, 1).\n\n\\[f(x)=\\frac{x^{a-1}(1-x)^{b-1}}{B(a,b)},\\ 0\\lt x\\lt 1,\\ B(a,b)=\\tfrac{\\Gamma(a)\\Gamma(b)}{\\Gamma(a+b)}.\\ \\ E[X]=\\tfrac{a}{a+b}.\\ \\text{Not on the sheet.}\\]",
+          "added": true
+        },
+        {
+          "id": "continuous-families-shape-a-proportion",
+          "type": "try-it",
+          "status": "published",
+          "title": "Shape a proportion",
+          "body": "",
+          "widget": {
+            "name": "distribution-explorer",
+            "params": {
+              "family": "beta",
+              "panels": [
+                "pmf"
+              ],
+              "sliders": [
+                "a",
+                "b"
+              ],
+              "values": {
+                "a": 2,
+                "b": 2
+              }
+            }
+          },
+          "prompt": "Make the mean a/(a + b) equal 0.75 while keeping a + b = 8.",
+          "target": {
+            "a": {
+              "eq": 6,
+              "tol": 0.05
+            },
+            "b": {
+              "eq": 2,
+              "tol": 0.05
+            }
+          },
+          "reveal": "a = 6, b = 2: like 5 successes and 1 failure added to a flat starting point.",
+          "added": true
+        },
+        {
+          "id": "continuous-families-an-unknown-success-rate-starts-out-u-0-1-you",
+          "type": "numeric",
+          "status": "published",
+          "title": "An unknown success rate starts out U(0, 1). You see 3 successes and 1 failure. What is the posterior mean?",
+          "body": "",
+          "answer": 0.6666666666666666,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "Beta(3 + 1, 1 + 1) = Beta(4, 2), with mean 4/6 = 2/3 (slide example, §6).",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "mixed-cdfs",
+      "title": "Mixed CDFs",
+      "cards": [
+        {
+          "id": "mixed-cdfs-jumps-are-points-slopes-are-density",
+          "type": "concept",
+          "status": "published",
+          "title": "Jumps are points, slopes are density",
+          "body": "Some random variables are part discrete and part continuous. The CDF below (Ross Ch. 4) rises like \\(x/2\\) on [0, 1), then jumps at 1, 2 and 3.\n\nA jump is a point mass. To get \\(P(X\\lt b)\\), approach b from the left.",
+          "widget": {
+            "name": "mixed-cdf",
+            "params": {}
+          },
+          "added": true
+        },
+        {
+          "id": "mixed-cdfs-using-the-cdf-above",
+          "type": "numeric",
+          "status": "published",
+          "title": "Using the CDF above: \\(P(X\\lt3)=\\ ?\\)",
+          "body": "",
+          "widget": {
+            "name": "mixed-cdf",
+            "params": {}
+          },
+          "answer": 0.9166666666666666,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(\\lim_n F(3-\\tfrac1n)=\\tfrac{11}{12}\\). The jump at 3 isn't included.",
+          "added": true
+        },
+        {
+          "id": "mixed-cdfs-card",
+          "type": "numeric",
+          "status": "published",
+          "title": "\\(P(X=1)=\\ ?\\)",
+          "body": "",
+          "widget": {
+            "name": "mixed-cdf",
+            "params": {}
+          },
+          "answer": 0.16666666666666666,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "The jump at 1: \\(\\tfrac23-\\tfrac12=\\tfrac16\\).",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "name-that-distribution",
+      "title": "Name that distribution",
+      "cards": [
+        {
+          "id": "name-that-distribution-name-it-and-the-table-does-the-rest",
+          "type": "concept",
+          "status": "published",
+          "title": "Name it, and the table does the rest",
+          "body": "Once you've named the distribution and its parameters, the formula sheet gives you the pmf or pdf, mean, variance and MGF (moment generating function). Naming it is the step it can't do for you. Listen for these cues:\n\n- **\"number of successes in n independent trials\"**: Binomial(n, p)\n- **\"trials until the first success\"**: Geometric(p). **\"until the r-th\"**: NegBin(r, p)\n- **\"drawn without replacement\"**: Hypergeometric(n, N, m)\n- **\"events per time/area, at an average rate\"**: Poisson(rate × length)\n- **\"time until the next event\"**: Exponential(rate). **\"until the α-th\"** or **\"total of α exponential waits\"**: Gamma(α, rate)\n- **\"equally likely anywhere in an interval\"**: Uniform\n- **\"sum or average of many independent pieces\"**: Normal, by the central limit theorem (CLT)\n- **\"unknown probability, updated by data\"**: Beta\n\nWatch the units: a rate per hour times half an hour gives a Poisson mean of rate/2.",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-a-true-false-quiz-has-10-questions-and",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "A true/false quiz has 10 questions and you guess on every one. X = the number you get right. Which distribution?",
+          "body": "",
+          "options": [
+            {
+              "text": "Binomial(10, 0.5)"
+            },
+            {
+              "text": "Geometric(0.5)"
+            },
+            {
+              "text": "Poisson(5)"
+            },
+            {
+              "text": "Hypergeometric(10, 20, 10)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "A fixed number of independent trials, each with the same success probability, counting successes: binomial.",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-calls-reach-a-help-desk-independently-at",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Calls reach a help desk independently at an average of 4 per hour. X = the number of calls in the next 30 minutes. Which distribution?",
+          "body": "",
+          "options": [
+            {
+              "text": "Poisson(4)"
+            },
+            {
+              "text": "Poisson(2)"
+            },
+            {
+              "text": "Exponential(4)"
+            },
+            {
+              "text": "Binomial(30, 4/60)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Counting events at a steady rate is Poisson, with mean rate × length = 4/hour × ½ hour = 2. Poisson(4) forgets the units.",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-same-help-desk-p-no-calls-in-the-next-30",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same help desk. P(no calls in the next 30 minutes) = ?",
+          "body": "",
+          "answer": 0.1353352832366127,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(P(X=0)=e^{-2}\\approx0.135\\).",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-same-help-desk-t-the-number-of-hours",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Same help desk. T = the number of hours until the next call. Which distribution?",
+          "body": "",
+          "options": [
+            {
+              "text": "Exponential with rate 4 (mean ¼ hour)"
+            },
+            {
+              "text": "Exponential with rate ¼ (mean 4 hours)"
+            },
+            {
+              "text": "Poisson(4)"
+            },
+            {
+              "text": "Gamma(4, 1)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "The time until the next event in a Poisson process of rate λ is Exp(λ), with mean 1/λ: 15 minutes here. Swapping the rate and the mean is the classic slip.",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-you-keep-calling-a-business-until-someone",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "You keep calling a business until someone answers. Each call is answered with probability 0.2, independently. X = the number of calls you make. Which distribution?",
+          "body": "",
+          "options": [
+            {
+              "text": "Binomial(5, 0.2)"
+            },
+            {
+              "text": "Geometric(0.2)"
+            },
+            {
+              "text": "Geometric(0.8)"
+            },
+            {
+              "text": "Poisson(0.2)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Trials until the first success. In Ross the count includes the successful call, so E[X] = 1/p = 5.",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-same-setting-p-you-need-more-than-3-calls",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same setting. P(you need more than 3 calls) = ?",
+          "body": "",
+          "answer": 0.512,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "More than 3 calls means the first 3 all fail: \\((0.8)^3=0.512\\).",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-a-player-shoots-until-her-4th-made-basket",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "A player shoots until her 4th made basket. She makes each shot with probability 0.6, independently. X = shots taken. Which distribution?",
+          "body": "",
+          "options": [
+            {
+              "text": "Binomial(4, 0.6)"
+            },
+            {
+              "text": "NegBin(r = 4, p = 0.6)"
+            },
+            {
+              "text": "NegBin(r = 4, p = 0.4)"
+            },
+            {
+              "text": "Geometric(0.6)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Trials until the r-th success: negative binomial with r = 4, and p is the success probability, 0.6.",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-same-player-e-x",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same player. E[X] = ?",
+          "body": "",
+          "answer": 6.666666666666667,
+          "tolerance": {
+            "value": 0.03333333333333333,
+            "kind": "absolute"
+          },
+          "explanation": "\\(r/p=4/0.6\\approx6.67\\) shots, from the formula sheet (T7.1).",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-a-committee-of-5-is-chosen-at-random-from",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "A committee of 5 is chosen at random from 12 women and 8 men. X = the number of women. Which distribution?",
+          "body": "",
+          "options": [
+            {
+              "text": "Binomial(5, 0.6)"
+            },
+            {
+              "text": "Hypergeometric(n = 5, N = 20, m = 12)"
+            },
+            {
+              "text": "Hypergeometric(n = 12, N = 20, m = 5)"
+            },
+            {
+              "text": "Binomial(20, 0.6)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Sampling without replacement from a finite group: hypergeometric, with sample size 5, population 20, and 12 \"successes\". Not on the formula sheet, so know its mean nm/N = 3.",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-bulb-lifetimes-are-exponential-with-mean",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Bulb lifetimes are exponential with mean 5 hours. You use 3 bulbs one after another. T = total hours of light. Which distribution?",
+          "body": "",
+          "options": [
+            {
+              "text": "Gamma(3, λ = 1/5)"
+            },
+            {
+              "text": "Gamma(3, λ = 5)"
+            },
+            {
+              "text": "Exponential with mean 15"
+            },
+            {
+              "text": "Poisson(15)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "A sum of 3 independent Exp(λ) times is Gamma(3, λ). The rate is λ = 1/mean = 1/5. Gamma(3, 5) uses the mean as the rate.",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-same-bulbs-var-t",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same bulbs. Var(T) = ?",
+          "body": "",
+          "answer": 75,
+          "tolerance": {
+            "value": 0.375,
+            "kind": "absolute"
+          },
+          "explanation": "\\(\\alpha/\\lambda^2=3/(1/5)^2=75\\). Or add three variances of 25 each, since the bulbs are independent.",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-a-bus-comes-at-a-uniformly-random-time",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "A bus comes at a uniformly random time between 7:00 and 7:15, and you get there at 7:00. W = minutes you wait. Which distribution?",
+          "body": "",
+          "options": [
+            {
+              "text": "Exponential with mean 7.5"
+            },
+            {
+              "text": "Uniform(0, 15)"
+            },
+            {
+              "text": "Normal(7.5, 15)"
+            },
+            {
+              "text": "Uniform(7, 7.25)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "\"Equally likely anywhere in an interval\": U(0, 15), with E[W] = 7.5 and Var(W) = 15²/12 = 18.75.",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-a-500-page-book-has-a-typo-on-each-page",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "A 500-page book has a typo on each page with probability 0.004, independently. X = the number of pages with a typo. The best simple approximation is",
+          "body": "",
+          "options": [
+            {
+              "text": "Poisson(2)"
+            },
+            {
+              "text": "Normal(2, 1.99)"
+            },
+            {
+              "text": "Poisson(0.004)"
+            },
+            {
+              "text": "Geometric(0.004)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Exactly Bin(500, 0.004): n is large, p is small, and np = 2 is moderate, so use Poisson(2). The normal needs np(1 − p) around 10 or more, and here it is only 2.",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-x-the-number-of-6s-in-600-rolls-of-a-fair",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "X = the number of 6s in 600 rolls of a fair die. The best approximation is",
+          "body": "",
+          "options": [
+            {
+              "text": "Normal with mean 100, variance 83.3"
+            },
+            {
+              "text": "Poisson(100)"
+            },
+            {
+              "text": "Normal with mean 100, variance 100"
+            },
+            {
+              "text": "Exponential(1/6)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Exactly Bin(600, 1/6). Here np(1 − p) = 83.3 is large and p is not small, so use the normal (DeMoivre–Laplace) with μ = np and σ² = np(1 − p).",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-same-dice-with-the-continuity-correction",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same dice. With the continuity correction, P(X ≥ 110) ≈ ?",
+          "body": "",
+          "answer": 0.149,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(\\sigma=\\sqrt{83.3}=9.13\\). \\(P(X\\ge110)\\approx1-\\Phi\\big(\\tfrac{109.5-100}{9.13}\\big)=1-\\Phi(1.04)\\approx0.149\\). The exact binomial value is 0.1492.",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-a-machine-part-fails-with-a-constant",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "A machine part fails with a constant hazard rate of 0.02 per hour. T = time to failure. Which distribution?",
+          "body": "",
+          "options": [
+            {
+              "text": "Exponential(0.02)"
+            },
+            {
+              "text": "Poisson(0.02)"
+            },
+            {
+              "text": "Gamma(2, 0.02)"
+            },
+            {
+              "text": "Uniform(0, 50)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "A constant hazard rate characterizes the exponential: λ(t) = λ. Its mean life is 1/0.02 = 50 hours.",
+          "added": true
+        },
+        {
+          "id": "name-that-distribution-your-belief-about-a-coin-s-heads",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Your belief about a coin's heads probability p starts out uniform on (0, 1). You see 7 heads in 10 tosses. Your updated belief about p is",
+          "body": "",
+          "options": [
+            {
+              "text": "Beta(7, 3)"
+            },
+            {
+              "text": "Beta(8, 4)"
+            },
+            {
+              "text": "Binomial(10, 0.7)"
+            },
+            {
+              "text": "Normal(0.7, 0.021)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Uniform prior plus n successes in n + m trials gives Beta(n + 1, m + 1) = Beta(8, 4), with mean 8/12 = 2/3 (slide example, §6).",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "final-quiz",
+      "title": "Final quiz",
+      "cards": [
+        {
+          "id": "final-quiz-axiom-3-requires-the-events-to-be",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Axiom 3, \\(P(\\bigcup E_i)=\\sum P(E_i)\\), requires the events to be",
+          "body": "",
+          "options": [
+            {
+              "text": "independent"
+            },
+            {
+              "text": "mutually exclusive"
+            },
+            {
+              "text": "equally likely"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Countable additivity is for mutually exclusive events.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-is-defined-when",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(P(E\\mid F)=P(EF)/P(F)\\) is defined when",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(P(E)\\gt0\\)"
+            },
+            {
+              "text": "\\(P(F)\\gt0\\)"
+            },
+            {
+              "text": "E and F are independent"
+            }
+          ],
+          "correct": 1,
+          "explanation": "You can only condition on an event with positive probability.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-mutually-exclusive-events-e-f-with-p-e-p-f-0-are",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Mutually exclusive events E, F with P(E), P(F) > 0 are",
+          "body": "",
+          "options": [
+            {
+              "text": "always independent"
+            },
+            {
+              "text": "never independent"
+            },
+            {
+              "text": "independent only if P(E) = P(F)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "\\(P(EF)=0\\ne P(E)P(F)\\). This was a midterm true/false trap.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-three-events-e-f-g-are-independent-when",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Three events E, F, G are independent when",
+          "body": "",
+          "options": [
+            {
+              "text": "each pair is independent"
+            },
+            {
+              "text": "P(EFG) = P(E)P(F)P(G)"
+            },
+            {
+              "text": "all three pairwise products and the triple product factor"
+            }
+          ],
+          "correct": 2,
+          "explanation": "You need all four equations. Pairwise independence alone is not enough.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-law-of-total-probability-p-e-p-e-fi-p-fi-needs-the-fi",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Law of total probability: P(E) = Σ P(E | Fᵢ)P(Fᵢ) needs the Fᵢ to be",
+          "body": "",
+          "options": [
+            {
+              "text": "independent"
+            },
+            {
+              "text": "mutually exclusive with union S (a partition)"
+            },
+            {
+              "text": "equally likely"
+            }
+          ],
+          "correct": 1,
+          "explanation": "The Fᵢ must partition the sample space.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-which-is-not-a-property-of-every-cdf",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Which is NOT a property of every CDF?",
+          "body": "",
+          "options": [
+            {
+              "text": "nondecreasing"
+            },
+            {
+              "text": "right-continuous"
+            },
+            {
+              "text": "left-continuous"
+            }
+          ],
+          "correct": 2,
+          "explanation": "CDFs are right-continuous. At a jump, \\(F(a)\\) takes the upper value.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-linearity-e-x-y-e-x-e-y-requires",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Linearity, E[X + Y] = E[X] + E[Y], requires",
+          "body": "",
+          "options": [
+            {
+              "text": "independence"
+            },
+            {
+              "text": "uncorrelated X and Y"
+            },
+            {
+              "text": "nothing"
+            }
+          ],
+          "correct": 2,
+          "explanation": "Linearity always holds. E[XY] = E[X]E[Y] is the one that uses independence.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-poisson-np-approximates-bin-n-p-when",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Poisson(np) approximates Bin(n, p) when",
+          "body": "",
+          "options": [
+            {
+              "text": "n is small and p is near ½"
+            },
+            {
+              "text": "n is large, p is small, and np is moderate"
+            },
+            {
+              "text": "np(1 − p) ≥ 10"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Rare events, many trials. np(1 − p) ≥ 10 is the rule of thumb for the normal approximation.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-in-ross-a-geometric-p-x-counts",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "In Ross, a Geometric(p) X counts",
+          "body": "",
+          "options": [
+            {
+              "text": "failures before the first success"
+            },
+            {
+              "text": "trials up to and including the first success"
+            },
+            {
+              "text": "successes in n trials"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Support 1, 2, …, with E[X] = 1/p.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-the-only-continuous-memoryless-distribution-is",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "The only continuous memoryless distribution is",
+          "body": "",
+          "options": [
+            {
+              "text": "uniform"
+            },
+            {
+              "text": "normal"
+            },
+            {
+              "text": "exponential"
+            }
+          ],
+          "correct": 2,
+          "explanation": "\\(P(X\\gt s+t\\mid X\\gt t)=P(X\\gt s)\\). The geometric is its discrete counterpart.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-the-hazard-failure-rate-is",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "The hazard (failure) rate is",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(f(t)\\)"
+            },
+            {
+              "text": "\\(f(t)/(1-F(t))\\)"
+            },
+            {
+              "text": "\\(F(t)/f(t)\\)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "\\(\\lambda(t)=f(t)/\\bar F(t)\\), and it determines F. For the exponential it is the constant λ.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-for-strictly-monotone-differentiable-g-y-g-x-has",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "For strictly monotone, differentiable g, Y = g(X) has density",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(f_X(g(y))\\)"
+            },
+            {
+              "text": "\\(f_X(g^{-1}(y))\\,\\big|\\tfrac{d}{dy}g^{-1}(y)\\big|\\)"
+            },
+            {
+              "text": "\\(f_X(g^{-1}(y))\\,g'(y)\\)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Remember the absolute value of the derivative of the inverse.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-on-are-x-and-y-independent",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(f(x,y)=8xy\\) on \\(0\\lt y\\lt x\\lt1\\). Are X and Y independent?",
+          "body": "",
+          "options": [
+            {
+              "text": "Yes, because 8xy factors"
+            },
+            {
+              "text": "No, because the support is not a rectangle"
+            },
+            {
+              "text": "Only if we restrict to x > ½"
+            }
+          ],
+          "correct": 1,
+          "explanation": "The density must factor for all x and y, including where it is 0. A triangle support does not factor.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-cov-x-y-0-implies",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Cov(X, Y) = 0 implies",
+          "body": "",
+          "options": [
+            {
+              "text": "X and Y are independent"
+            },
+            {
+              "text": "X and Y are uncorrelated (nothing more)"
+            },
+            {
+              "text": "Var(X + Y) = 0"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Example: X ~ N(0, 1) and Y = X² have Cov = 0 but are dependent.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-var-x-y-var-x-var-y-requires",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Var(X + Y) = Var(X) + Var(Y) requires",
+          "body": "",
+          "options": [
+            {
+              "text": "nothing"
+            },
+            {
+              "text": "Cov(X, Y) = 0"
+            },
+            {
+              "text": "E[X] = E[Y]"
+            }
+          ],
+          "correct": 1,
+          "explanation": "In general \\(\\mathrm{Var}(X+Y)=\\mathrm{Var}X+\\mathrm{Var}Y+2\\,\\mathrm{Cov}(X,Y)\\).",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-e-x-y-is",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "E[X | Y] is",
+          "body": "",
+          "options": [
+            {
+              "text": "a number"
+            },
+            {
+              "text": "a random variable: a function of Y"
+            },
+            {
+              "text": "always equal to E[X]"
+            }
+          ],
+          "correct": 1,
+          "explanation": "\\(E[X\\mid Y=y]\\) is a number. \\(E[X\\mid Y]\\) is random, with \\(E[E[X\\mid Y]]=E[X]\\).",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-the-total-variance-formula-says-var-x",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "The total variance formula says Var(X) =",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(E[\\mathrm{Var}(X\\mid Y)]+\\mathrm{Var}(E[X\\mid Y])\\)"
+            },
+            {
+              "text": "\\(\\mathrm{Var}(E[X\\mid Y])-E[\\mathrm{Var}(X\\mid Y)]\\)"
+            },
+            {
+              "text": "\\(E[\\mathrm{Var}(X\\mid Y)]\\cdot\\mathrm{Var}(E[X\\mid Y])\\)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Within-group spread plus between-group spread.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-markov-s-inequality-p-x-a-e-x-a-needs",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Markov's inequality P(X ≥ a) ≤ E[X]/a needs",
+          "body": "",
+          "options": [
+            {
+              "text": "X ≥ 0 and a > 0"
+            },
+            {
+              "text": "finite variance"
+            },
+            {
+              "text": "X normal"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Nonnegativity is the key condition.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-chebyshev-p-x-k",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Chebyshev: P(|X − μ| ≥ kσ) ≤",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(1/k\\)"
+            },
+            {
+              "text": "\\(1/k^2\\)"
+            },
+            {
+              "text": "\\(e^{-k}\\)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "With \\(k=2\\), the bound is \\(\\tfrac14\\), versus the true 0.0456 for a normal.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-the-central-limit-theorem-clt-for-i-i-d-independent",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "The central limit theorem (CLT) for i.i.d. (independent, identically distributed) Xᵢ requires",
+          "body": "",
+          "options": [
+            {
+              "text": "finite mean only"
+            },
+            {
+              "text": "finite mean and finite variance σ²"
+            },
+            {
+              "text": "normal Xᵢ"
+            }
+          ],
+          "correct": 1,
+          "explanation": "\\(\\dfrac{S_n-n\\mu}{\\sigma\\sqrt n}\\to N(0,1)\\) in distribution.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-the-tail-lemma-e-y-0-p-y-y-dy-holds-when",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "The tail lemma E[Y] = ∫₀^∞ P(Y > y) dy holds when",
+          "body": "",
+          "options": [
+            {
+              "text": "Y ≥ 0"
+            },
+            {
+              "text": "Y is continuous and symmetric"
+            },
+            {
+              "text": "Y has a moment generating function (MGF)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "It needs a nonnegative Y.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-moment-generating-function-mgf-facts-which-is-false",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Moment generating function (MGF) facts: which is FALSE?",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(M^{(n)}(0)=E[X^n]\\)"
+            },
+            {
+              "text": "\\(M_{X+Y}=M_XM_Y\\) for any X, Y"
+            },
+            {
+              "text": "If finite near 0, the MGF determines the distribution"
+            }
+          ],
+          "correct": 1,
+          "explanation": "\\(M_{X+Y}=M_XM_Y\\) needs X and Y independent.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-for-a-continuous-x-with-density-f",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "For a continuous X with density f, \\(P(X\\in B)=\\)",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(\\int_B f(x)\\,dx\\)"
+            },
+            {
+              "text": "\\(\\sum_{x\\in B}f(x)\\)"
+            },
+            {
+              "text": "\\(\\max_{x\\in B} f(x)\\)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Probability is area under the density.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-hypergeometric-vs-binomial-with-p-m-n-the",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Hypergeometric vs. binomial with p = m/N: the hypergeometric variance is",
+          "body": "",
+          "options": [
+            {
+              "text": "larger"
+            },
+            {
+              "text": "smaller, by the factor (N − n)/(N − 1)"
+            },
+            {
+              "text": "the same"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Sampling without replacement reduces the variance.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        }
+      ]
+    }
+  ]
+}

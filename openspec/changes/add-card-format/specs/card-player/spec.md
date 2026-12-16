@@ -90,18 +90,26 @@ The player SHALL accept decimal numbers, scientific notation and simple fraction
 - **THEN** the player asks for a number and records nothing
 
 ### Requirement: Try-it cards
-A try-it card SHALL show its widget and prompt. When the card sets a target, the player SHALL show a confirmation once the widget's readout meets it. Try-it cards SHALL never disable Next.
+A try-it card SHALL show its widget and prompt. When the card sets a target, the player SHALL show a confirmation once the widget's readout meets it. The card MAY also carry a reveal, shown once the target is met (at once when the card has no target). Try-it cards SHALL never disable Next.
 
 #### Scenario: Target reached
 - **WHEN** the learner drags a point until the widget's leverage readout passes the card's target
 - **THEN** the card shows that the target was reached
+
+#### Scenario: Reveal after the target
+- **WHEN** a try-it card has a target and a reveal, and the learner has not reached the target
+- **THEN** the reveal is hidden, and it appears once the widget's readout meets the target
 
 #### Scenario: Skipping is allowed
 - **WHEN** the learner presses Next before reaching the target
 - **THEN** the player advances
 
 ### Requirement: Lesson-end quiz
-Each lesson SHALL end with a quiz made of its question cards tagged `quiz`. The learner answers them in a row with no feedback, then sees a score and a review that shows each explanation. A lesson with no `quiz` cards SHALL end without a quiz.
+Each lesson SHALL end with a quiz made of its question cards tagged `quiz`. Those cards SHALL be asked in the quiz only, not in the chapter-by-chapter flow. The learner answers them in a row with no feedback, then sees a score and a review that shows each explanation. A lesson with no `quiz` cards SHALL end without a quiz.
+
+#### Scenario: Quiz cards are not in the flow
+- **WHEN** the learner steps through a lesson's chapters
+- **THEN** question cards tagged `quiz` do not appear until the quiz begins
 
 #### Scenario: Quiz holds back feedback
 - **WHEN** the learner answers quiz questions

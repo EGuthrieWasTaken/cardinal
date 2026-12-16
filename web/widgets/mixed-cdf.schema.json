@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Mixed CDF",
+  "description": "The CDF of a part-discrete, part-continuous variable: it rises like x/2 on [0, 1), then jumps at 1, 2 and 3.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "x-readouts": [
+    "drawn"
+  ],
+  "x-readout-notes": {
+    "drawn": "always 1: this picture has no state to read"
+  }
+}

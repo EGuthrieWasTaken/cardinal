@@ -4,6 +4,10 @@ skillsScope: project
 # Constraints every artifact, apply and archive must respect. Project
 # documentation lives in README.md and docs/product-brief.md, not here.
 context: |
+  Cardinal is for learning in general, not only statistics. Statistics and
+  mathematics are the first domain, not a limit: keep the card format, the
+  player and the server subject-neutral, and put subject-specific behavior in
+  widgets, notation sheets and mapping tables that can grow per subject.
   Cardinal serves one learner. Do not add accounts, sharing or multi-user
   behavior unless a change proposes it explicitly.
   Agents write all lesson content through the MCP server. Do not add an in-app

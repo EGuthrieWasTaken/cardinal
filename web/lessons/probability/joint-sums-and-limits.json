@@ -1,0 +1,1307 @@
+{
+  "schema_version": 1,
+  "id": "joint-sums-and-limits",
+  "title": "Joint, sums and limits",
+  "course": {
+    "id": "probability",
+    "title": "Probability",
+    "acronyms": [
+      "CAS",
+      "CDF",
+      "CLT",
+      "EFG",
+      "FALSE",
+      "NOT",
+      "OFF",
+      "ON",
+      "SD",
+      "T7",
+      "XY"
+    ]
+  },
+  "chapters": [
+    {
+      "id": "two-variables-at-once",
+      "title": "Two variables at once",
+      "cards": [
+        {
+          "id": "two-variables-at-once-start-with-a-table",
+          "type": "concept",
+          "status": "published",
+          "title": "Start with a table",
+          "body": "Pick a random student. Measure two things: X = cups of coffee they drank today (0, 1 or 2) and Y = whether they slept well last night (1) or not (0).\n\nThe **joint distribution** gives a probability to every *pair* of values:\n\n|  | X = 0 | X = 1 | X = 2 |\n| :--- | :---: | :---: | :---: |\n| **Y = 0** (slept badly) | 0.10 | 0.20 | 0.20 |\n| **Y = 1** (slept well) | 0.30 | 0.15 | 0.05 |\n\nFor example, \\(P(X=2,\\,Y=0)=0.20\\): 20% of students had 2 cups *and* slept badly. All six cells add up to 1.",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-what-one-variable-can-t-tell-you",
+          "type": "concept",
+          "status": "published",
+          "title": "What one variable can't tell you",
+          "body": "Looking at X alone, you'd only know how coffee is spread across all students. Looking at Y alone, how many slept well.\n\nThe joint table also tells you **how they relate**: do poor sleepers drink more coffee? That's what two random variables give you, and it's what the rest of this lesson builds on:\n\n- **Marginal:** the distribution of one variable alone (add across the table)\n- **Conditional:** the distribution of X once you know Y (look at one row)\n- **Independence:** knowing Y tells you nothing about X",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-rows-tell-different-stories",
+          "type": "try-it",
+          "status": "published",
+          "title": "Rows tell different stories",
+          "body": "",
+          "widget": {
+            "name": "joint-table",
+            "params": {}
+          },
+          "prompt": "Tap the \"slept badly\" row, then the \"slept well\" row, and compare how much coffee each group drinks.",
+          "target": {
+            "seen_row_0": {
+              "eq": 1
+            },
+            "seen_row_1": {
+              "eq": 1
+            }
+          },
+          "reveal": "Poor sleepers drink more: E[X | Y = 0] = 1.2 cups versus E[X | Y = 1] = 0.5. Each conditional is just its row divided by the row total. Because the rows differ, X and Y are dependent.",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-using-the-table-p-x-2-the-chance-a-random",
+          "type": "numeric",
+          "status": "published",
+          "title": "Using the table: P(X = 2), the chance a random student had 2 cups, regardless of sleep?",
+          "body": "",
+          "answer": 0.25,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "Add down the X = 2 column: 0.20 + 0.05 = 0.25. That's the marginal pmf of X: p_X(x) = Σ_y p(x, y).",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-p-x-2-y-0-the-chance-of-2-cups-among-those",
+          "type": "numeric",
+          "status": "published",
+          "title": "P(X = 2 | Y = 0), the chance of 2 cups among those who slept badly?",
+          "body": "",
+          "answer": 0.4,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(P(X=2\\mid Y=0)=\\dfrac{P(X=2,Y=0)}{P(Y=0)}=\\dfrac{0.20}{0.50}=0.4\\). Divide the cell by its row total.",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-are-x-and-y-independent",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Are X and Y independent?",
+          "body": "",
+          "options": [
+            {
+              "text": "Yes: every row adds up to 0.5"
+            },
+            {
+              "text": "No: for example P(X = 0, Y = 1) = 0.30, but P(X = 0)P(Y = 1) = 0.40 × 0.50 = 0.20"
+            },
+            {
+              "text": "Can't tell without a density"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Independence needs p(x, y) = p_X(x)p_Y(y) in every cell. One cell failing is enough to show dependence.",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-from-tables-to-densities",
+          "type": "concept",
+          "status": "published",
+          "title": "From tables to densities",
+          "body": "For continuous X and Y, the table becomes a **joint density** \\(f(x,y)\\): a surface (a heatmap, below) instead of a grid, with \\(P((X,Y)\\in C)=\\iint_C f\\,dx\\,dy\\).\n\nThe same three moves carry over, with sums turning into integrals:\n\n- **Marginal:** \\(f_X(x)=\\int f(x,y)\\,dy\\) (add across)\n- **Conditional:** \\(f_{X\\mid Y}(x\\mid y)=\\dfrac{f(x,y)}{f_Y(y)}\\) (take one slice, rescale it to area 1)\n- **Independent** iff \\(f(x,y)=f_X(x)f_Y(y)\\)",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-reading-a-heatmap",
+          "type": "concept",
+          "status": "published",
+          "title": "Reading a heatmap",
+          "body": "Each heatmap below is a joint density: darker blue means more probability per unit area.\n\nA horizontal line at height y is the continuous version of \"one row of the table\". The density along it, rescaled to area 1, is \\(f_{X\\mid Y}(x\\mid y)\\).",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-slice-the-density",
+          "type": "try-it",
+          "status": "published",
+          "title": "Slice the density",
+          "body": "",
+          "widget": {
+            "name": "joint-slicer",
+            "params": {
+              "shape": "x-plus-y",
+              "slice": 0.5
+            }
+          },
+          "prompt": "f(x, y) = x + y on the unit square. Drag the red slice near the bottom (y < 0.15), then near the top (y > 0.85).",
+          "target": {
+            "visited_high": {
+              "eq": 1
+            },
+            "visited_low": {
+              "eq": 1
+            }
+          },
+          "reveal": "The conditional shape changes with y: \\(f(x\\mid y)=\\frac{x+y}{y+1/2}\\) tilts more when y is small. So X and Y are dependent. The amber curve is E[X | Y = y].",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-reduce-two-variables-to-one",
+          "type": "concept",
+          "status": "published",
+          "title": "Reduce two variables to one",
+          "body": "Many questions about a joint density are really about **one** of the variables, like E[X], Var(X) or P(X ≤ a). For those, shrink the problem:\n\n1. **Start** with the joint surface \\(f(x,y)\\).\n2. **Collapse across y:** for each x, add up its column, \\(f_X(x)=\\int f(x,y)\\,dy\\). Now you have an ordinary 1-D density. The vertical axis is *density*, and probability is area.\n3. **Solve it like Part 1:** \\(E[X]=\\int x\\,f_X(x)\\,dx\\) is the balance point, and \\(P(X\\le a)=\\int_{-\\infty}^a f_X\\).\n\nCollapse across x instead and you get \\(f_Y\\).",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-collapse-then-balance",
+          "type": "try-it",
+          "status": "published",
+          "title": "Collapse, then balance",
+          "body": "",
+          "widget": {
+            "name": "marginal-reduction",
+            "params": {}
+          },
+          "prompt": "Step through 1 → 2 → 3. In step 2, slide x to sweep the strip across the square.",
+          "target": {
+            "seen_1": {
+              "eq": 1
+            },
+            "seen_2": {
+              "eq": 1
+            },
+            "seen_3": {
+              "eq": 1
+            }
+          },
+          "reveal": "Two variables became one curve, and the expectation is just that curve's balance point. Variance, probabilities and the CDF of X all work the same way once you have f_X.",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-same-density-on",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same density, \\(f(x,y)=x+y\\) on \\((0,1)^2\\). \\(E[X]=\\ ?\\)",
+          "body": "",
+          "answer": 0.5833333333333334,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "**1. Get the marginal of X:** integrate y out. \\(f_X(x)=\\int_0^1(x+y)\\,dy=\\big[xy+\\tfrac{y^2}{2}\\big]_0^1=x+\\tfrac12\\). The \\(\\tfrac12\\) comes from \\(\\int_0^1y\\,dy\\). It is not \"plug in y = ½\".\\\n**2. Take the weighted average:** E[X] adds up each value x times the probability near it, \\(f_X(x)\\,dx\\), just as \\(\\sum x\\,p(x)\\) does for a table. So \\(E[X]=\\int_0^1x\\big(x+\\tfrac12\\big)dx=\\tfrac13+\\tfrac14=\\tfrac7{12}\\) (slide example).\\\nIntegrating \\(f_X\\) alone gives 1, the total probability. Multiplying by x first is what turns it into an average.",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-same-density-use-the-reduction",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same density. Use the reduction: \\(P(X\\le\\tfrac12)=\\ ?\\)",
+          "body": "",
+          "answer": 0.375,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "Collapse first: \\(f_X(x)=x+\\tfrac12\\). Then it's a 1-D area: \\(\\int_0^{1/2}\\big(x+\\tfrac12\\big)dx=\\tfrac18+\\tfrac14=\\tfrac38\\).",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-when-are-x-and-y-independent",
+          "type": "concept",
+          "status": "published",
+          "title": "When are X and Y independent?",
+          "body": "X and Y are independent iff \\(f(x,y)=f_X(x)f_Y(y)\\).\n\nPractical test: \\(f(x,y)=h(x)g(y)\\) for **all** x and y, **including where f is 0**. The support has to be a rectangle.",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-a-formula-that-factors-a-support-that",
+          "type": "try-it",
+          "status": "published",
+          "title": "A formula that factors, a support that doesn't",
+          "body": "",
+          "widget": {
+            "name": "joint-slicer",
+            "params": {
+              "shape": "triangle",
+              "slice": 0.15
+            }
+          },
+          "prompt": "f = 8xy on 0 < y < x < 1. Move the slice up to y ≥ 0.5.",
+          "target": {
+            "y": {
+              "gte": 0.5
+            }
+          },
+          "reveal": "Given Y = y, X must be bigger than y, so the slice gets cut off on the left. Knowing Y changes what X can be, so they are dependent, even though 8xy factors.",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-for-are-x-and-y-independent",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(f(x,y)=6e^{-2x}e^{-3y}\\) for \\(x,y\\gt0\\). Are X and Y independent?",
+          "body": "",
+          "options": [
+            {
+              "text": "Yes: it factors and the support is a product of intervals"
+            },
+            {
+              "text": "No: it has a 6 in front"
+            },
+            {
+              "text": "Only if 2 = 3"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Two checks:\\\n**1. The formula splits.** \\(6e^{-2x}e^{-3y}=\\big[2e^{-2x}\\big]\\cdot\\big[3e^{-3y}\\big]\\). The 6 is only a constant, and constants can go into either piece.\\\n**2. The support is a rectangle.** \"x > 0 and y > 0\" is \\((0,\\infty)\\times(0,\\infty)\\): the allowed x values don't depend on y, so the zero region splits too.\\\n**Confirm by collapsing:** \\(f_X(x)=\\int_0^\\infty 6e^{-2x}e^{-3y}dy=2e^{-2x}\\) (Exp(2)) and \\(f_Y(y)=3e^{-3y}\\) (Exp(3)). Their product is f, so X and Y are independent.\\\nContrast: 8xy on 0 < y < x < 1 passes check 1 but fails check 2, so it is dependent.",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-uncorrelated-yet-dependent",
+          "type": "try-it",
+          "status": "published",
+          "title": "Uncorrelated, yet dependent",
+          "body": "",
+          "widget": {
+            "name": "joint-slicer",
+            "params": {
+              "shape": "disk",
+              "slice": 0.5
+            }
+          },
+          "prompt": "Uniform on the unit disk. Move the slice from the middle out to the edge (y > 0.85).",
+          "target": {
+            "y": {
+              "gt": 0.85
+            }
+          },
+          "reveal": "ρ stays at 0 (by symmetry), but the slice gets narrower as |y| grows, so X and Y are dependent. ρ = 0 only rules out a linear relationship.",
+          "added": true
+        },
+        {
+          "id": "two-variables-at-once-x-y-uniform-on-a-disk-of-radius-1-d",
+          "type": "numeric",
+          "status": "published",
+          "title": "(X, Y) uniform on a disk of radius 1. D = distance from the center. \\(E[D]=\\ ?\\)",
+          "body": "",
+          "answer": 0.6666666666666666,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(P(D\\le r)=r^2\\), so \\(f_D(r)=2r\\) and \\(E[D]=\\int_0^1 2r^2\\,dr=\\tfrac23\\) (in general 2R/3; slide example).",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "independent-or-not",
+      "title": "Independent or not?",
+      "cards": [
+        {
+          "id": "independent-or-not-two-checks-every-time",
+          "type": "concept",
+          "status": "published",
+          "title": "Two checks, every time",
+          "body": "X and Y are independent iff \\(f(x,y)=h(x)\\,g(y)\\) for **all** x and y, the zero region included. So check:\n\n1. **Does the formula split** into an x-only piece times a y-only piece? Constants don't matter. Watch for sums like \\(x+y\\) and for products inside an exponent like \\(e^{-xy}\\).\n2. **Is the support a rectangle?** The allowed x values must not depend on y. Look for conditions like \\(y\\lt x\\) or \\(x+y\\lt1\\).\n\nFail either one and they're dependent. Pass both and they're independent, and the two pieces, rescaled, are the marginals.",
+          "added": true
+        },
+        {
+          "id": "independent-or-not-on",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(f(x,y)=4xy\\) on \\(0\\lt x\\lt1,\\ 0\\lt y\\lt1\\).",
+          "body": "",
+          "options": [
+            {
+              "text": "Independent"
+            },
+            {
+              "text": "Dependent: the formula doesn't split"
+            },
+            {
+              "text": "Dependent: the support isn't a rectangle"
+            }
+          ],
+          "correct": 0,
+          "explanation": "It splits as \\(2x\\cdot2y\\), and the support is the unit square, a rectangle. The marginals are \\(f_X(x)=2x\\) and \\(f_Y(y)=2y\\).",
+          "added": true
+        },
+        {
+          "id": "independent-or-not-same-density-collapse-to-get-then-find",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same density. Collapse to get \\(f_X\\), then find \\(E[X]\\).",
+          "body": "",
+          "answer": 0.6666666666666666,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(f_X(x)=\\int_0^1 4xy\\,dy=2x\\). So \\(E[X]=\\int_0^1 x\\cdot2x\\,dx=\\tfrac23\\).",
+          "added": true
+        },
+        {
+          "id": "independent-or-not-on-uniform-on-a-triangle",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(f(x,y)=2\\) on \\(0\\lt y\\lt x\\lt1\\) (uniform on a triangle).",
+          "body": "",
+          "options": [
+            {
+              "text": "Independent"
+            },
+            {
+              "text": "Dependent: the formula doesn't split"
+            },
+            {
+              "text": "Dependent: the support isn't a rectangle"
+            }
+          ],
+          "correct": 2,
+          "explanation": "A constant formula splits trivially (2 = 2 · 1), but the support is a triangle: given y, x must exceed y. A uniform density can still be dependent. The marginals are \\(f_X(x)=2x\\) and \\(f_Y(y)=2(1-y)\\), and their product \\(4x(1-y)\\ne2\\).",
+          "added": true
+        },
+        {
+          "id": "independent-or-not-same-triangle-collapse-across-x-to-get-then",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same triangle. Collapse across x to get \\(f_Y\\), then find \\(E[Y]\\).",
+          "body": "",
+          "answer": 0.3333333333333333,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "The x-limits depend on y: \\(f_Y(y)=\\int_y^1 2\\,dx=2(1-y)\\). So \\(E[Y]=\\int_0^1 y\\cdot2(1-y)\\,dy=\\tfrac13\\).",
+          "added": true
+        },
+        {
+          "id": "independent-or-not-for",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(f(x,y)=x\\,e^{-x(1+y)}\\) for \\(x,y\\gt0\\).",
+          "body": "",
+          "options": [
+            {
+              "text": "Independent"
+            },
+            {
+              "text": "Dependent: the formula doesn't split"
+            },
+            {
+              "text": "Dependent: the support isn't a rectangle"
+            }
+          ],
+          "correct": 1,
+          "explanation": "The support \\((0,\\infty)^2\\) is a rectangle, but \\(e^{-x(1+y)}=e^{-x}e^{-xy}\\), and \\(e^{-xy}\\) can't be split into an x-piece times a y-piece. The marginals are \\(f_X(x)=e^{-x}\\) and \\(f_Y(y)=\\tfrac{1}{(1+y)^2}\\), and their product isn't f.",
+          "added": true
+        },
+        {
+          "id": "independent-or-not-same-density-with",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same density, with \\(f_Y(y)=\\tfrac{1}{(1+y)^2}\\). \\(P(Y\\le1)=\\ ?\\)",
+          "body": "",
+          "answer": 0.5,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(\\int_0^1\\tfrac{dy}{(1+y)^2}=\\Big[-\\tfrac1{1+y}\\Big]_0^1=1-\\tfrac12=\\tfrac12\\). Once you have the marginal, it's a 1-D problem.",
+          "added": true
+        },
+        {
+          "id": "independent-or-not-for-2",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(f(x,y)=24xy\\) for \\(x,y\\gt0,\\ x+y\\lt1\\).",
+          "body": "",
+          "options": [
+            {
+              "text": "Independent"
+            },
+            {
+              "text": "Dependent: the formula doesn't split"
+            },
+            {
+              "text": "Dependent: the support isn't a rectangle"
+            }
+          ],
+          "correct": 2,
+          "explanation": "The formula splits (24x · y), but the support is a triangle: how big x can be depends on y. The marginal \\(f_X(x)=\\int_0^{1-x}24xy\\,dy=12x(1-x)^2\\) shows it: the other variable appears in the limits.",
+          "added": true
+        },
+        {
+          "id": "independent-or-not-check-it-on-your-nspire",
+          "type": "concept",
+          "status": "published",
+          "title": "Check it on your Nspire",
+          "body": "Use the CAS to confirm a by-hand answer, with the support's real limits:\n\n```\nDefine g(x,y)=6*e^(-2*x)*e^(-3*y)\nDefine gx(x)=∫(g(x,y),y,0,∞)\nDefine gy(y)=∫(g(x,y),x,0,∞)\ng(x,y)-gx(x)*gy(y)\n∫(gx(x),x,0,∞)\n```\n\nIf line 4 returns 0, X and Y are independent. Line 5 should return 1, which checks that the marginal is a real density.\n\n- **If a limit contains the other variable**, like ∫(g(x,y),y,0,x), the support isn't a rectangle. That already means dependent.\n- **If the difference doesn't simplify to 0 cleanly**, plug in two points, e.g. x = 0.3, y = 0.7 and x = 0.8, y = 0.2. A nonzero value at either one means dependent.\n- **Type e with the e\\(^{x}\\) key** (ctrl, then ln), not the letter e. The letter is just a variable, so every integral to ∞ comes back `undef`. Test it: `ln(e)` should return 1.\n- **If the CAS returns `undef` or a conditional answer** (like \"if y > −1\"), it doesn't know the support, and an integral to ∞ may diverge for negative y. Run the integral on its own line with the support as a constraint, `∫(g(x,y),x,0,∞)|y>0`, then Define the marginal from the result. A constraint written inside a Define just gets attached as a label (`{undef, y>0}`) and isn't used while integrating. For a single slice, plug the number in: `∫(g(x,2),x,0,∞)`.\n- **The two marginals can look completely different.** That's normal: here \\(f_X=e^{-x}\\) and \\(f_Y=1/(1+y)^2\\). They only match for symmetric densities.\n- Use explicit `\\*` signs, especially between letters: type `x\\*y`, not `xy`. The Nspire reads `xy` as a single variable named \"xy\". A density like `x\\*e^(-x\\*(1+y))` needs every one.\n\nOn the exam, show the two checks in writing. The calculator is your safety net.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "conditional-expectation",
+      "title": "Conditional expectation",
+      "cards": [
+        {
+          "id": "conditional-back-to-the-coffee-table",
+          "type": "concept",
+          "status": "published",
+          "title": "Back to the coffee table",
+          "body": "Among poor sleepers, the coffee distribution is 0.2, 0.4, 0.4, so \\(E[X\\mid Y=0]=0(0.2)+1(0.4)+2(0.4)=1.2\\) cups.\n\nAmong good sleepers it's 0.6, 0.3, 0.1, so \\(E[X\\mid Y=1]=0.5\\).\n\nAveraging over the two groups, each half the students: \\(0.5(1.2)+0.5(0.5)=0.85=E[X]\\). That's the tower property, \\(E[X]=E\\big[E[X\\mid Y]\\big]\\), and the next card states it in general.",
+          "added": true
+        },
+        {
+          "id": "conditional-same-table-e-x-y-1",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same table. E[X | Y = 1] = ?",
+          "body": "",
+          "answer": 0.5,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "Good sleepers: 0(0.6) + 1(0.3) + 2(0.1) = 0.5 cups.",
+          "added": true
+        },
+        {
+          "id": "conditional-e-x-y-is-a-random-variable",
+          "type": "concept",
+          "status": "published",
+          "title": "E[X | Y] is a random variable",
+          "body": "\\(E[X\\mid Y=y]=\\int x\\,f_{X\\mid Y}(x\\mid y)\\,dx\\) is a number for each y.\n\nPlug in the random Y and you get \\(E[X\\mid Y]\\), a **function of Y**, so it is itself random.\n\nTower property: \\(E[X]=E\\big[E[X\\mid Y]\\big]\\).",
+          "added": true
+        },
+        {
+          "id": "conditional-read-off-e-x-y-y",
+          "type": "try-it",
+          "status": "published",
+          "title": "Read off E[X | Y = y]",
+          "body": "",
+          "widget": {
+            "name": "joint-slicer",
+            "params": {
+              "shape": "exponential-given-y",
+              "slice": 0.15
+            }
+          },
+          "prompt": "f = (1/y) e^(−x/y) e^(−y). Move the slice to y ≈ 2 and read E[X | Y = y].",
+          "target": {
+            "y": {
+              "eq": 2,
+              "tol": 0.08
+            }
+          },
+          "reveal": "Given Y = y, X is exponential with mean y, so E[X | Y = y] = y and the amber line is the diagonal. Then E[X] = E[Y] = 1.",
+          "added": true
+        },
+        {
+          "id": "conditional-same-density",
+          "type": "numeric",
+          "status": "published",
+          "title": "Same density. \\(P(X\\gt1\\mid Y=2)=\\ ?\\)",
+          "body": "",
+          "answer": 0.6065306597126334,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(f_Y(y)=e^{-y}\\), so \\(f_{X\\mid Y}(x\\mid y)=\\tfrac1ye^{-x/y}\\): exponential with mean y. Then \\(P(X\\gt1\\mid Y=2)=e^{-1/2}\\approx0.607\\) (slide example).",
+          "added": true
+        },
+        {
+          "id": "conditional-recipe-conditional-probability-from-a-joint-density",
+          "type": "concept",
+          "status": "published",
+          "title": "Recipe: conditional probability from a joint density",
+          "body": "To get \\(P(X\\in A\\mid Y=y_0)\\) or \\(E[X\\mid Y=y_0]\\) from a joint density, use the table move, \"divide by the row total\", in four steps. Shown here for the last question, with Nspire lines:\n\n1. **Define the joint density.**\\\n  `Define g(x,y)=1/y\\*ℯ^(-x/y)\\*ℯ^(-y)`\n2. **Find the slice's total**, \\(c=f_Y(y_0)=\\int g(x,y_0)\\,dx\\), over the x-values allowed at \\(y_0\\).\\\n  `c:=∫(g(x,2),x,0,∞)` → ℯ\\(^{−2}\\)\n3. **Rescale the slice** to get the conditional density \\(f(x\\mid y_0)=g(x,y_0)/c\\). Check that it integrates to 1.\\\n  `Define h(x)=g(x,2)/c` → ℯ\\(^{−x/2}\\)/2\\\n  `∫(h(x),x,0,∞)` → 1\n4. **Answer the question in 1-D.**\\\n  `∫(h(x),x,1,∞)` → ℯ\\(^{−1/2}\\) ≈ 0.607\\\n  `∫(x\\*h(x),x,0,∞)` → 2, which is \\(E[X\\mid Y=2]\\)\n\nAs one formula: \\(f_{X\\mid Y}(x\\mid y)=f(x,y)/f_Y(y)\\). For a triangle support, the limits in step 2 come from the slice: at \\(y_0=\\tfrac12\\) on \\(0\\lt y\\lt x\\lt1\\), x runs from ½ to 1.",
+          "added": true
+        },
+        {
+          "id": "conditional-regression-line-of-a-bivariate-normal",
+          "type": "try-it",
+          "status": "published",
+          "title": "Regression line of a bivariate normal",
+          "body": "",
+          "widget": {
+            "name": "joint-slicer",
+            "params": {
+              "rho": 0.2,
+              "rho_slider": true,
+              "shape": "bivariate-normal",
+              "slice": 0.7
+            }
+          },
+          "prompt": "Standard bivariate normal. Set ρ to 0.8 and watch the amber line and the conditional width.",
+          "target": {
+            "rho": {
+              "eq": 0.8,
+              "tol": 0.01
+            }
+          },
+          "reveal": "X | Y = y ~ N(ρy, 1 − ρ²): the amber line has slope ρ, and the slice narrows to variance 1 − ρ² = 0.36 at every y.",
+          "added": true
+        },
+        {
+          "id": "conditional-standard-bivariate-normal-with-0-6",
+          "type": "numeric",
+          "status": "published",
+          "title": "Standard bivariate normal with ρ = 0.6. \\(\\mathrm{Var}(X\\mid Y=1.5)=\\ ?\\)",
+          "body": "",
+          "answer": 0.64,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(1-\\rho^2=0.64\\), the same for every y. The conditional mean is \\(\\rho y=0.9\\).",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "sums-convolution",
+      "title": "Sums: convolution",
+      "cards": [
+        {
+          "id": "sums-convolution-two-dice-first",
+          "type": "concept",
+          "status": "published",
+          "title": "Two dice first",
+          "body": "Roll two fair dice, X and Y. What is \\(P(X+Y=7)\\)?\n\nList every way to get 7: (1, 6), (2, 5), …, (6, 1). That is, X = k and Y = 7 − k for each k. By independence, each way has probability \\(\\tfrac16\\cdot\\tfrac16\\), so\n\n\\(P(X+Y=7)=\\sum_k P(X=k)\\,P(Y=7-k)=6\\cdot\\tfrac1{36}=\\tfrac16\\).\n\nThat sum over \"X takes k, Y takes the rest\" is a **convolution**.",
+          "added": true
+        },
+        {
+          "id": "sums-convolution-two-fair-dice-p-x-y-4",
+          "type": "numeric",
+          "status": "published",
+          "title": "Two fair dice. P(X + Y = 4) = ?",
+          "body": "",
+          "answer": 0.08333333333333333,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "The ways are (1, 3), (2, 2) and (3, 1): 3 × 1/36 = 1/12.",
+          "added": true
+        },
+        {
+          "id": "sums-convolution-the-density-of-x-y",
+          "type": "concept",
+          "status": "published",
+          "title": "The density of X + Y",
+          "body": "For independent X and Y: \\(f_{X+Y}(a)=\\int f_X(x)\\,f_Y(a-x)\\,dx\\).\n\nHere **a is a possible value of the sum**, like the 7 in the dice example. If X = x, then Y has to be a − x for the sum to equal a. The integral adds up every way of splitting a into x + (a − x).\n\nPicture it: flip \\(f_Y\\), slide it to a, multiply by \\(f_X\\) pointwise, and take the area. That area is the height of the sum's density at a.",
+          "added": true
+        },
+        {
+          "id": "sums-convolution-two-uniforms-make-a-triangle",
+          "type": "try-it",
+          "status": "published",
+          "title": "Two uniforms make a triangle",
+          "body": "",
+          "widget": {
+            "name": "convolution",
+            "params": {
+              "case": "uniform-plus-uniform"
+            }
+          },
+          "prompt": "U(0,1) + U(0,1). Slide a to where the sum's density peaks.",
+          "target": {
+            "a": {
+              "eq": 1,
+              "tol": 0.03
+            }
+          },
+          "reveal": "At a = 1 the flipped box sits exactly on the other box, so the overlap is full and f = 1. On (0, 2) the density is the triangle 1 − |a − 1|.",
+          "added": true
+        },
+        {
+          "id": "sums-convolution-a-trapezoid",
+          "type": "try-it",
+          "status": "published",
+          "title": "A trapezoid",
+          "body": "",
+          "widget": {
+            "name": "convolution",
+            "params": {
+              "case": "uniform-plus-wide-uniform"
+            }
+          },
+          "prompt": "U(0,1) + U(−2,2) (slide example). Slide a until the sum's density first reaches its flat top.",
+          "target": {
+            "a": {
+              "eq": -1,
+              "tol": 0.05
+            }
+          },
+          "reveal": "At a = −1 the short box is fully inside the long one. From −1 to 2 the overlap doesn't change, so f = ¼ is flat there.",
+          "added": true
+        },
+        {
+          "id": "sums-convolution-sums-that-stay-in-the-family",
+          "type": "concept",
+          "status": "published",
+          "title": "Sums that stay in the family",
+          "body": "For **independent** summands:\n\n- Gamma(s, λ) + Gamma(t, λ) = Gamma(s + t, λ), so Exp + Exp = Gamma(2, λ)\n- N(μ₁, σ₁²) + N(μ₂, σ₂²) = N(μ₁ + μ₂, σ₁² + σ₂²)\n- Poisson(λ₁) + Poisson(λ₂) = Poisson(λ₁ + λ₂)\n- Bin(n, p) + Bin(m, p) = Bin(n + m, p)\n\nGammas need the same λ and binomials the same p.",
+          "added": true
+        },
+        {
+          "id": "sums-convolution-exp-exp",
+          "type": "try-it",
+          "status": "published",
+          "title": "Exp + Exp",
+          "body": "",
+          "widget": {
+            "name": "convolution",
+            "params": {
+              "case": "exponential-plus-exponential"
+            }
+          },
+          "prompt": "Exp(1) + Exp(1). Find the peak of the sum's density.",
+          "target": {
+            "a": {
+              "eq": 1,
+              "tol": 0.05
+            }
+          },
+          "reveal": "Gamma(2, 1) has density a·e^(−a), which peaks at a = 1. The product of the two exponentials is the constant e^(−a) on (0, a), so the area is a·e^(−a).",
+          "added": true
+        },
+        {
+          "id": "sums-convolution-x-y-i-i-d-independent-identically-distributed",
+          "type": "numeric",
+          "status": "published",
+          "title": "X, Y i.i.d. (independent, identically distributed) Exp(2). \\(P(X+Y\\le1)=\\ ?\\)",
+          "body": "",
+          "answer": 0.5939941502901619,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "X + Y ~ Gamma(2, 2), so \\(P(X+Y\\le t)=1-e^{-\\lambda t}(1+\\lambda t)\\). That gives \\(1-3e^{-2}\\approx0.594\\).",
+          "added": true
+        },
+        {
+          "id": "sums-convolution-x-poisson-2-and-y-poisson-3-independent-x-y",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "X ~ Poisson(2) and Y ~ Poisson(3), independent. X + Y ~",
+          "body": "",
+          "options": [
+            {
+              "text": "Poisson(5)"
+            },
+            {
+              "text": "Poisson(6)"
+            },
+            {
+              "text": "Bin(5, 0.5)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Rates add for independent Poissons.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "covariance-and-correlation",
+      "title": "Covariance and correlation",
+      "cards": [
+        {
+          "id": "covariance-and-coffee-and-sleep-one-number",
+          "type": "concept",
+          "status": "published",
+          "title": "Coffee and sleep, one number",
+          "body": "In the coffee table, more coffee goes with worse sleep. Covariance puts that in one signed number.\n\n\\(E[XY]\\): XY is nonzero only when Y = 1, so \\(E[XY]=1(0.15)+2(0.05)=0.25\\).\n\n\\(\\mathrm{Cov}(X,Y)=E[XY]-E[X]E[Y]=0.25-0.85(0.5)=-0.175\\).\n\nIt's negative: when Y is above its mean (slept well), X tends to be below its mean.",
+          "added": true
+        },
+        {
+          "id": "covariance-and-covariance-do-x-and-y-move-together",
+          "type": "concept",
+          "status": "published",
+          "title": "Covariance: do X and Y move together?",
+          "body": "\\(\\mathrm{Cov}(X,Y)=E[(X-\\mu_X)(Y-\\mu_Y)]=E[XY]-E[X]E[Y]\\).\n\nIt is bilinear, and \\(\\mathrm{Var}\\big(\\sum X_i\\big)=\\sum\\mathrm{Var}X_i+2\\sum_{i\\lt j}\\mathrm{Cov}(X_i,X_j)\\).\n\n\\(\\rho=\\mathrm{Cov}/(\\sigma_X\\sigma_Y)\\in[-1,1]\\). Independent ⇒ Cov = 0, but not the other way round.",
+          "added": true
+        },
+        {
+          "id": "covariance-and-signed-votes",
+          "type": "try-it",
+          "status": "published",
+          "title": "Signed votes",
+          "body": "",
+          "widget": {
+            "name": "covariance-votes",
+            "params": {}
+          },
+          "prompt": "Each point votes (x − x̄)(y − ȳ): blue for positive, red for negative. Switch to \"Y = X²\" and look at the covariance.",
+          "target": {
+            "shape": {
+              "eq": "sq"
+            }
+          },
+          "reveal": "Y is a function of X, yet the blue and red votes cancel and Cov ≈ 0. In theory, Cov(X, X²) = E[X³] = 0 for a symmetric X. Zero covariance doesn't mean independent.",
+          "added": true
+        },
+        {
+          "id": "covariance-and-var-x-4-var-y-9-cov-x-y-2-var-2x-y",
+          "type": "numeric",
+          "status": "published",
+          "title": "Var X = 4, Var Y = 9, Cov(X, Y) = −2. Var(2X − Y) = ?",
+          "body": "",
+          "answer": 33,
+          "tolerance": {
+            "value": 0.165,
+            "kind": "absolute"
+          },
+          "explanation": "\\(4\\cdot4+9-2\\cdot2\\cdot(-2)=16+9+8=33\\).",
+          "added": true
+        },
+        {
+          "id": "covariance-and-10-people-throw-their-hats-in-a-pile-and-each",
+          "type": "numeric",
+          "status": "published",
+          "title": "10 people throw their hats in a pile and each draws one at random. Expected number who get their own hat?",
+          "body": "",
+          "answer": 1,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "Write \\(X=\\sum I_i\\) with \\(E[I_i]=\\tfrac1{10}\\), so \\(E[X]=1\\), for any n. Linearity doesn't need independence.",
+          "added": true
+        },
+        {
+          "id": "covariance-and-an-accident-and-an-ambulance-are-independently",
+          "type": "numeric",
+          "status": "published",
+          "title": "An accident and an ambulance are independently uniform on a road of length 1. E|X − Y| = ?",
+          "body": "",
+          "answer": 0.3333333333333333,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "\\(2\\int_0^1\\int_0^x(x-y)\\,dy\\,dx=\\tfrac13\\) (in general L/3; slide example).",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "total-variance",
+      "title": "Total variance",
+      "cards": [
+        {
+          "id": "total-variance-splitting-the-coffee-variance",
+          "type": "concept",
+          "status": "published",
+          "title": "Splitting the coffee variance",
+          "body": "Var(X) = 0.6275 for coffee across all students. Where does that spread come from?\n\n- **Within groups:** Var(X | Y = 0) = 0.56 and Var(X | Y = 1) = 0.45. Their average is E[Var(X | Y)] = 0.505.\n- **Between groups:** the group means 1.2 and 0.5 sit 0.35 on either side of 0.85, so Var(E[X | Y]) = 0.35² = 0.1225.\n\nAnd 0.505 + 0.1225 = 0.6275. That's the law of total variance, stated on the next card.",
+          "added": true
+        },
+        {
+          "id": "total-variance-within-plus-between",
+          "type": "concept",
+          "status": "published",
+          "title": "Within plus between",
+          "body": "\\(\\mathrm{Var}(X)=E[\\mathrm{Var}(X\\mid Y)]+\\mathrm{Var}(E[X\\mid Y])\\).\n\nThe first term is the average spread **within** each Y. The second is how much the conditional mean moves **between** Ys.\n\nBonus: \\(E[X\\mid Y]\\) is the best predictor of X from Y, since it minimizes \\(E[(X-g(Y))^2]\\).",
+          "added": true
+        },
+        {
+          "id": "total-variance-the-train-example",
+          "type": "try-it",
+          "status": "published",
+          "title": "The train example",
+          "body": "",
+          "widget": {
+            "name": "train-variance",
+            "params": {}
+          },
+          "prompt": "Train at Y ~ U(0, T), passengers N | Y ~ Poisson(λY). Raise T until the between part is bigger than the within part.",
+          "target": {
+            "lambda_t": {
+              "gt": 6
+            }
+          },
+          "reveal": "Between grows like T² and within only like T. They cross when λT = 6: with λ = 2, past T = 3.",
+          "added": true
+        },
+        {
+          "id": "total-variance-y-u-0-3-n-y-poisson-2y-var-n",
+          "type": "numeric",
+          "status": "published",
+          "title": "Y ~ U(0, 3), N | Y ~ Poisson(2Y). Var(N) = ?",
+          "body": "",
+          "answer": 6,
+          "tolerance": {
+            "value": 0.03,
+            "kind": "absolute"
+          },
+          "explanation": "\\(E[\\mathrm{Var}(N\\mid Y)]=E[2Y]=3\\) and \\(\\mathrm{Var}(E[N\\mid Y])=4\\cdot\\tfrac{9}{12}=3\\). Total: 6.",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "moment-generating-functions-and-limit",
+      "title": "Moment generating functions and limit theorems",
+      "cards": [
+        {
+          "id": "moment-generating-moment-generating-functions",
+          "type": "concept",
+          "status": "published",
+          "title": "Moment generating functions",
+          "body": "\\(M(t)=E[e^{tX}]\\), with \\(M^{(n)}(0)=E[X^n]\\).\n\nFor independent X and Y, \\(M_{X+Y}=M_XM_Y\\). If M is finite near 0, it determines the distribution.",
+          "added": true
+        },
+        {
+          "id": "moment-generating-card",
+          "type": "numeric",
+          "status": "published",
+          "title": "\\(M_X(t)=e^{3(e^t-1)}\\). \\(E[X^2]=\\ ?\\)",
+          "body": "",
+          "answer": 12,
+          "tolerance": {
+            "value": 0.06,
+            "kind": "absolute"
+          },
+          "explanation": "That's the Poisson(3) moment generating function (MGF), so \\(E[X^2]=\\mathrm{Var}+\\mu^2=3+9=12\\).",
+          "added": true
+        },
+        {
+          "id": "moment-generating-markov-and-chebyshev",
+          "type": "concept",
+          "status": "published",
+          "title": "Markov and Chebyshev",
+          "body": "**Markov:** for \\(X\\ge0\\) and \\(a\\gt0\\), \\(P(X\\ge a)\\le E[X]/a\\).\n\n**Chebyshev:** \\(P(|X-\\mu|\\ge k)\\le\\sigma^2/k^2\\).\n\nBoth hold for any distribution, so both are loose.",
+          "added": true
+        },
+        {
+          "id": "moment-generating-x-0-with-e-x-5-markov-s-bound-on-p-x-7",
+          "type": "numeric",
+          "status": "published",
+          "title": "X ≥ 0 with E[X] = 5. Markov's bound on P(X ≥ 7)?",
+          "body": "",
+          "answer": 0.7142857142857143,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "E[X]/a = 5/7.",
+          "added": true
+        },
+        {
+          "id": "moment-generating-also-var-x-1-chebyshev-s-bound-on-p-x-5-2",
+          "type": "numeric",
+          "status": "published",
+          "title": "Also Var(X) = 1. Chebyshev's bound on P(|X − 5| ≥ 2)?",
+          "body": "",
+          "answer": 0.25,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "σ²/k² = 1/4, so P(3 < X < 7) ≥ ¾.",
+          "added": true
+        },
+        {
+          "id": "moment-generating-laws-of-large-numbers-and-the-central-limit",
+          "type": "concept",
+          "status": "published",
+          "title": "Laws of large numbers and the central limit theorem",
+          "body": "**Weak law of large numbers (WLLN):** \\(P(|\\bar X_n-\\mu|\\ge\\varepsilon)\\to0\\). **Strong law of large numbers (SLLN):** \\(\\bar X_n\\to\\mu\\) with probability 1.\n\n**Central limit theorem (CLT):** for i.i.d. (independent and identically distributed) Xᵢ with finite σ², \\(\\dfrac{S_n-n\\mu}{\\sigma\\sqrt n}\\to N(0,1)\\), whatever the shape of Xᵢ.",
+          "added": true
+        },
+        {
+          "id": "moment-generating-watch-the-central-limit-theorem-work",
+          "type": "try-it",
+          "status": "published",
+          "title": "Watch the central limit theorem work",
+          "body": "",
+          "widget": {
+            "name": "clt-simulator",
+            "params": {}
+          },
+          "prompt": "Pick the very skewed population and raise n to 60 or more.",
+          "target": {
+            "n": {
+              "gte": 60
+            },
+            "population": {
+              "eq": 2
+            }
+          },
+          "reveal": "Even at n = 60 a little skew remains: the central limit theorem is a limit, and skewed populations converge slowly. Try Exp(1): it looks normal much sooner.",
+          "added": true
+        },
+        {
+          "id": "moment-generating-100-bulbs-each-exp-mean-5-used-one-after",
+          "type": "numeric",
+          "status": "published",
+          "title": "100 bulbs, each Exp(mean 5), used one after another. Use the central limit theorem (CLT) to estimate P(total > 525).",
+          "body": "",
+          "answer": 0.3085375372760062,
+          "tolerance": {
+            "value": 0.006,
+            "kind": "absolute"
+          },
+          "explanation": "The total has mean 500 and SD \\(\\sqrt{100\\cdot25}=50\\). \\(P(Z\\gt0.5)\\approx0.3085\\) (slide example).",
+          "added": true
+        }
+      ]
+    },
+    {
+      "id": "final-quiz",
+      "title": "Final quiz",
+      "cards": [
+        {
+          "id": "final-quiz-a-marginal-density-f-x-x-is-obtained-by",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "A marginal density f_X(x) is obtained by",
+          "body": "",
+          "options": [
+            {
+              "text": "integrating f(x, y) over y"
+            },
+            {
+              "text": "setting y = 0"
+            },
+            {
+              "text": "dividing f(x, y) by f_Y(y)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Integrate out the variable you don't want.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-is-defined-as",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(f_{X\\mid Y}(x\\mid y)\\) is defined as",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(f(x,y)/f_X(x)\\)"
+            },
+            {
+              "text": "\\(f(x,y)/f_Y(y)\\), for \\(f_Y(y)\\gt0\\)"
+            },
+            {
+              "text": "\\(f_X(x)f_Y(y)\\)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Divide the joint density by the marginal of the variable you condition on.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-x-and-y-are-independent-iff",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "X and Y are independent iff",
+          "body": "",
+          "options": [
+            {
+              "text": "Cov(X, Y) = 0"
+            },
+            {
+              "text": "\\(f(x,y)=f_X(x)f_Y(y)\\) for all x, y"
+            },
+            {
+              "text": "f(x, y) can be written as a product somewhere"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Factoring everywhere, including where f is 0.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-convolution-f-x-y-a-f-x-x-f-y-a-x-dx-needs",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Convolution, f_{X+Y}(a) = ∫ f_X(x) f_Y(a − x) dx, needs",
+          "body": "",
+          "options": [
+            {
+              "text": "X, Y independent"
+            },
+            {
+              "text": "X, Y identically distributed"
+            },
+            {
+              "text": "nothing"
+            }
+          ],
+          "correct": 0,
+          "explanation": "The product inside the integral is the joint density only under independence.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-gamma-2-gamma-3-is-gamma-5-when",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Gamma(2, λ) + Gamma(3, μ) is Gamma(5, ·) when",
+          "body": "",
+          "options": [
+            {
+              "text": "always"
+            },
+            {
+              "text": "λ = μ and the two are independent"
+            },
+            {
+              "text": "λ + μ = 5"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Same rate, independent.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-bin-n-p-bin-m-q-independent-is-binomial-when",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Bin(n, p) + Bin(m, q), independent, is binomial when",
+          "body": "",
+          "options": [
+            {
+              "text": "always"
+            },
+            {
+              "text": "p = q"
+            },
+            {
+              "text": "n = m"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Same success probability.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-cov-ax-b-y",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Cov(aX + b, Y) =",
+          "body": "",
+          "options": [
+            {
+              "text": "a Cov(X, Y) + b"
+            },
+            {
+              "text": "a Cov(X, Y)"
+            },
+            {
+              "text": "a² Cov(X, Y)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Constants shift without changing covariance, and covariance is linear in each argument.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-x-y-1-exactly-when",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "ρ(X, Y) = −1 exactly when",
+          "body": "",
+          "options": [
+            {
+              "text": "X and Y are independent"
+            },
+            {
+              "text": "Y = a + bX with b < 0"
+            },
+            {
+              "text": "Cov(X, Y) = −1"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Perfect negative linear relationship.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-card",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "\\(E\\big[E[X\\mid Y]\\big]=\\)",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(E[Y]\\)"
+            },
+            {
+              "text": "\\(E[X]\\)"
+            },
+            {
+              "text": "\\(E[X]E[Y]\\)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "The tower property.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-the-best-predictor-g-y-of-x-minimizing-e-x-g-y-2-is",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "The best predictor g(Y) of X, minimizing E[(X − g(Y))²], is",
+          "body": "",
+          "options": [
+            {
+              "text": "E[X]"
+            },
+            {
+              "text": "E[X | Y]"
+            },
+            {
+              "text": "the line through (E[Y], E[X])"
+            }
+          ],
+          "correct": 1,
+          "explanation": "The conditional mean. It is linear only in special cases like the bivariate normal.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-for-i-i-d-independent-identically-distributed-xi-with",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "For i.i.d. (independent, identically distributed) Xᵢ with variance σ², Var(X̄) =",
+          "body": "",
+          "options": [
+            {
+              "text": "σ²"
+            },
+            {
+              "text": "σ²/n"
+            },
+            {
+              "text": "σ²/n²"
+            }
+          ],
+          "correct": 1,
+          "explanation": "The variance of an average shrinks like 1/n.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-sample-variance-s2-xi-x-2-n-1-satisfies",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Sample variance S² = Σ(Xᵢ − X̄)²/(n − 1) satisfies",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(E[S^2]=\\sigma^2\\)"
+            },
+            {
+              "text": "\\(E[S^2]=\\sigma^2(n-1)/n\\)"
+            },
+            {
+              "text": "\\(S^2=\\sigma^2\\)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Dividing by n − 1 makes it unbiased.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-which-one-says-the-running-mean-converges-with",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "Which one says the running mean converges with probability 1?",
+          "body": "",
+          "options": [
+            {
+              "text": "Weak law of large numbers (WLLN)"
+            },
+            {
+              "text": "Strong law of large numbers (SLLN)"
+            },
+            {
+              "text": "Central limit theorem (CLT)"
+            }
+          ],
+          "correct": 1,
+          "explanation": "Strong law: almost-sure convergence. The weak law is convergence in probability.",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        },
+        {
+          "id": "final-quiz-the-t-distribution-with-n-df-is",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "The t-distribution with n df is",
+          "body": "",
+          "options": [
+            {
+              "text": "\\(Z/\\sqrt{\\chi^2_n/n}\\), Z and χ² independent"
+            },
+            {
+              "text": "\\(Z/\\chi^2_n\\)"
+            },
+            {
+              "text": "\\(Z^2/n\\)"
+            }
+          ],
+          "correct": 0,
+          "explanation": "With χ²ₙ ~ Gamma(n/2, 1/2).",
+          "added": true,
+          "tags": [
+            "quiz"
+          ]
+        }
+      ]
+    }
+  ]
+}

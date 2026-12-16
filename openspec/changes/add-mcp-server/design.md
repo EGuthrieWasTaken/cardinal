@@ -62,7 +62,7 @@ The exact steps go in `docs/mcp.md`.
 - [A large tool surface confuses agents] → keep tool descriptions short, put conventions in the authoring guide, and group tools by name prefix only where it helps.
 - [Auto-republishing could ship an edit the learner did not want] → every edit is a revision with one-call rollback, and the learner sees "updated" in the drawer for cards changed since their last visit.
 - [Committing to the export repository could conflict with other writers] → cardinal writes only its own files under its own directory, and commit failures are logged and retried at the next run, never forced.
-- [Sandboxed widgets cannot use the shared statistics helpers] → the sandbox page injects a read-only copy of the `stats.js` helpers into the frame.
+- [Sandboxed widgets cannot use the shared math helpers (the statistics functions in `stats.js`)] → the sandbox page injects a read-only copy of the `stats.js` helpers into the frame.
 
 ## Open Questions
 

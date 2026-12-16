@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Regression you can push</title>
+<meta name="claude:search" content="A step-by-step regression lesson, one card at a time: drag a point to see leverage, deleted residuals and Cook distance react, raise predictor correlation to split Type I and Type III sums of squares, drag ANOVA cell means to remove interaction, compare raw and adjusted ANCOVA means, and find where a logistic curve is steepest, each with a goal and a question, ending with a scored quiz. Brilliant or Duolingo style cards.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#5a6270,#9aa4b2);--line:light-dark(#e2e5ea,#2a313b);--panel:light-dark(#f3f5f8,#161b22);--blue:light-dark(#0a5cff,#4d8bff);--bluep:light-dark(#c9dbff,#1d3566);--red:light-dark(#e6261f,#ff5a52);--amber:#ffb400;--green:light-dark(#00a05a,#2bd17f);--greenp:light-dark(#d4f3e2,#123d29);--redp:light-dark(#ffe1df,#4a1714)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+input[type=range]{display:block;width:100%;accent-color:var(--blue);min-height:34px}
+input[type=text]{min-height:48px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);width:100%;font-size:18px}
+svg{display:block;width:100%;touch-action:none;user-select:none}
+svg text{font:13px Figtree,system-ui,sans-serif;fill:var(--mute)}
+.ax{stroke:var(--line)}.grid{stroke:var(--line);stroke-dasharray:2 4}
+.bar{fill:var(--blue)}.barp{fill:var(--bluep)}.area{fill:var(--blue);opacity:.85}.areap{fill:var(--bluep)}.curve{fill:none;stroke:var(--blue);stroke-width:2.5}
+.cdf{fill:none;stroke:var(--red);stroke-width:2.5}.cdfdot{fill:var(--red)}.cdfopen{fill:var(--bg);stroke:var(--red);stroke-width:2}
+.mean{fill:var(--amber);stroke:var(--ink);stroke-width:1}.sd{stroke:var(--green);stroke-width:4;stroke-linecap:round}
+.lens{fill:var(--green);opacity:.8}.cur{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3}.gd{stroke:var(--red);stroke-width:1.2;stroke-dasharray:3 3}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(4vw,16px)}
+.top .row{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.top .ch{font-weight:700;font-size:15px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .n{font-size:14px;color:var(--mute);white-space:nowrap}
+.top button{min-height:38px;padding:0 12px;font-size:14px}
+.prog{max-width:760px;margin:8px auto 0;height:8px;border-radius:4px;background:var(--panel);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--blue);width:0;transition:width .25s}
+</style>
+<div class="top">
+<div class="row"><button id="menuBtn" aria-label="contents">☰ Contents</button><span class="ch" id="chap"></span><span class="n" id="cnt"></span></div>
+<div class="prog"><i id="bar"></i></div>
+</div>
+
+<style>
+main{flex:1;padding:22px max(4vw,16px) 120px}
+.card{max-width:760px;margin:0 auto}
+.kind{font-size:14px;font-weight:700;color:var(--blue);margin-bottom:4px}
+.kind.poke{color:#b57f00}.kind.q{color:var(--green)}.kind.quiz{color:var(--red)}
+h1{font-size:clamp(28px,4.5vw,40px);line-height:1.08;margin:0 0 12px;font-weight:800}
+.body p{margin:0 0 12px;max-width:65ch}
+.body ul{margin:0 0 12px;padding-left:20px}.body li{margin:4px 0}
+.eg{background:var(--panel);border-radius:14px;padding:12px 16px;margin:12px 0}
+.fml{background:var(--panel);border-radius:14px;padding:12px 16px;margin:12px 0;overflow-x:auto;font-size:16px}
+.tagline{font-size:14px;color:var(--mute)}
+.goal{display:flex;gap:10px;align-items:flex-start;border:2px dashed var(--amber);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-weight:600}
+.goal.hit{border-style:solid;border-color:var(--green);background:var(--greenp)}
+.goal b{flex:none}
+.after{margin:10px 0 0;padding:10px 14px;border-radius:14px;background:var(--greenp)}
+.sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 16px;margin:6px 0}
+.sl label{font-weight:700}.sl label span{color:var(--blue);margin-left:6px}
+.read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--mute);margin:6px 0}
+.read b{color:var(--ink);font-size:17px}
+.pt{font-size:14px;font-weight:700;margin:8px 0 0;color:var(--mute)}
+.opts{display:grid;gap:8px;margin:12px 0}
+.opts button{text-align:left;font-weight:600;padding:12px 16px;height:auto;line-height:1.4}
+.opts button.right{border-color:var(--green);background:var(--greenp)}
+.opts button.wrong{border-color:var(--red);background:var(--redp)}
+.fb{margin-top:12px;padding:12px 16px;border-radius:14px}
+.fb.ok{background:var(--greenp)}.fb.no{background:var(--redp)}
+.fb b{display:block;margin-bottom:2px}
+.numrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px;max-width:420px}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.res div{background:var(--panel);border-radius:14px;padding:12px}.res b{display:block;font-size:30px;line-height:1.1}.res span{font-size:14px;color:var(--mute)}
+.miss{border-top:1px solid var(--line);padding:12px 0}
+</style>
+<main><div class="card" id="card"></div></main>
+
+<style>
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom,0px));z-index:5}
+.foot .row{max-width:760px;margin:0 auto;display:flex;gap:10px}
+#next{flex:1;background:var(--blue);border-color:var(--blue);color:#fff;font-size:18px;min-height:52px}
+#next:disabled{background:var(--panel);border-color:var(--line);color:var(--mute);cursor:default}
+#back{min-height:52px}
+.drawer{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.35);display:flex;justify-content:flex-start}
+.drawer .in{background:var(--bg);width:min(360px,88vw);height:100%;overflow:auto;padding:18px}
+.drawer h2{font-size:22px;margin:0 0 10px}
+.drawer button{display:block;width:100%;text-align:left;margin:6px 0;font-weight:600}
+.drawer button small{display:block;color:var(--mute);font-weight:500}
+.drawer .tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}.drawer .tr .rs{width:auto;margin:6px 0;font-size:14px;padding:0 12px;white-space:nowrap}.drawer .tr .rs:disabled{opacity:.4;cursor:default}
+</style>
+<div class="foot"><div class="row"><button id="back" aria-label="back">←</button><button id="next">Continue</button></div></div>
+<div class="drawer" id="drawer" hidden><div class="in"><h2>Contents</h2><div id="toc"></div><p class="tagline" style="margin-top:16px">Your place is saved in this browser. ↺ Reset clears one chapter's answers so you can redo it. Arrow keys work too: → continue, ← back.</p><button id="reset">Start over</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);const R=String.raw;
+const tex=el=>{try{renderMathInElement(el,{delimiters:[{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}],throwOnError:false})}catch(e){}};
+const fmt=(v,d=4)=>{if(!isFinite(v))return '—';const a=Math.abs(v);if(a!==0&&(a<1e-4||a>=1e5))return v.toExponential(2);return (+v.toFixed(d)).toString()};
+const range=(a,b)=>{const r=[];for(let i=a;i<=b;i++)r.push(i);return r};
+/* ---------- special functions ---------- */
+const LC=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+const lg=x=>{if(x<0.5)return Math.log(Math.PI/Math.abs(Math.sin(Math.PI*x)))-lg(1-x);x-=1;let a=LC[0];const t=x+7.5;for(let i=1;i<9;i++)a+=LC[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)};
+const lC=(n,k)=>lg(n+1)-lg(k+1)-lg(n-k+1);
+const erf=x=>{const s=Math.sign(x);x=Math.abs(x);const t=1/(1+0.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x))};
+const Phi=z=>0.5*(1+erf(z/Math.SQRT2));
+const T=1e-300;
+const gammp=(a,x)=>{if(x<=0)return 0;const ln=-x+a*Math.log(x)-lg(a);if(x<a+1){let ap=a,s=1/a,d=s;for(let n=0;n<600;n++){ap++;d*=x/ap;s+=d;if(Math.abs(d)<Math.abs(s)*1e-13)break}return s*Math.exp(ln)}let b=x+1-a,c=1/T,d=1/b,h=d;for(let i=1;i<600;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<T)d=T;c=b+an/c;if(Math.abs(c)<T)c=T;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-13)break}return 1-Math.exp(ln)*h};
+const bcf=(a,b,x)=>{const qab=a+b,qap=a+1,qam=a-1;let c=1,d=1-qab*x/qap;if(Math.abs(d)<T)d=T;d=1/d;let h=d;for(let m=1;m<=400;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<T)d=T;c=1+aa/c;if(Math.abs(c)<T)c=T;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<T)d=T;c=1+aa/c;if(Math.abs(c)<T)c=T;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-13)break}return h};
+const ibeta=(a,b,x)=>{if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lg(a+b)-lg(a)-lg(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*bcf(a,b,x)/a:1-bt*bcf(b,a,1-x)/b};
+
+/* ---------- distributions ---------- */
+// P: [label, key, min, max, step, init]
+const DIST={
+bern:{n:'Bernoulli(p)',d:1,P:[['p','p',.05,.95,.01,.3]],sup:q=>[0,1],f:(x,q)=>x===1?q.p:1-q.p,m:q=>q.p,v:q=>q.p*(1-q.p),
+ tx:R`p(1)=p,\ p(0)=1-p.\ \ E[X]=p,\ \mathrm{Var}(X)=p(1-p).\ \text{Not on the sheet.}`},
+bin:{n:'Binomial(n, p)',d:1,P:[['n','n',1,60,1,12],['p','p',.02,.98,.01,.35]],sup:q=>range(0,q.n),f:(x,q)=>Math.exp(lC(q.n,x)+x*Math.log(q.p)+(q.n-x)*Math.log(1-q.p)),m:q=>q.n*q.p,v:q=>q.n*q.p*(1-q.p),
+ tx:R`p(i)=\binom{n}{i}p^i(1-p)^{n-i},\ i=0,\dots,n.\ \ E[X]=np,\ \mathrm{Var}(X)=np(1-p).\ \text{Sheet T7.1.}`},
+pois:{n:'Poisson(λ)',d:1,P:[['λ','l',.2,20,.1,3]],sup:q=>range(0,Math.ceil(q.l+6*Math.sqrt(q.l)+4)),f:(x,q)=>Math.exp(-q.l+x*Math.log(q.l)-lg(x+1)),m:q=>q.l,v:q=>q.l,
+ tx:R`p(i)=e^{-\lambda}\frac{\lambda^i}{i!},\ i=0,1,\dots\ \ E[X]=\mathrm{Var}(X)=\lambda.\ \text{Sheet T7.1.}`},
+geom:{n:'Geometric(p)',d:1,P:[['p','p',.05,.95,.01,.3]],sup:q=>range(1,Math.min(200,Math.ceil(Math.log(1e-7)/Math.log(1-q.p))+1)),f:(x,q)=>Math.pow(1-q.p,x-1)*q.p,m:q=>1/q.p,v:q=>(1-q.p)/q.p**2,
+ tx:R`P(X=n)=(1-p)^{n-1}p,\ n=1,2,\dots\ \text{(trials until first success)}.\ \ E[X]=\tfrac1p,\ \mathrm{Var}(X)=\tfrac{1-p}{p^2}.`},
+nbin:{n:'Negative binomial(r, p)',d:1,P:[['r','r',1,10,1,3],['p','p',.1,.95,.01,.4]],sup:q=>range(q.r,Math.ceil(q.r/q.p+11*Math.sqrt(q.r*(1-q.p))/q.p+12)),f:(x,q)=>Math.exp(lC(x-1,q.r-1)+q.r*Math.log(q.p)+(x-q.r)*Math.log(1-q.p)),m:q=>q.r/q.p,v:q=>q.r*(1-q.p)/q.p**2,
+ tx:R`P(X=n)=\binom{n-1}{r-1}p^r(1-p)^{n-r},\ n\ge r\ \text{(trials until the }r\text{th success)}.\ \ E[X]=\tfrac rp,\ \mathrm{Var}(X)=\tfrac{r(1-p)}{p^2}.`},
+hyp:{n:'Hypergeometric(n, N, m)',d:1,P:[['N (balls)','N',4,60,1,20],['m (white)','m',1,60,1,8],['n (drawn)','n',1,60,1,6]],
+ fix:q=>{q.m=Math.min(q.m,q.N);q.n=Math.min(q.n,q.N)},
+ sup:q=>range(Math.max(0,q.n-(q.N-q.m)),Math.min(q.n,q.m)),f:(i,q)=>Math.exp(lC(q.m,i)+lC(q.N-q.m,q.n-i)-lC(q.N,q.n)),m:q=>q.n*q.m/q.N,v:q=>q.N>1?q.n*(q.m/q.N)*(1-q.m/q.N)*(q.N-q.n)/(q.N-1):0,
+ tx:R`P(X=i)=\frac{\binom{m}{i}\binom{N-m}{n-i}}{\binom{N}{n}}.\ \ E[X]=\tfrac{nm}{N},\ \mathrm{Var}(X)=n\tfrac mN\big(1-\tfrac mN\big)\tfrac{N-n}{N-1}.\ \text{Not on the sheet.}`},
+unif:{n:'Uniform(α, β)',d:0,P:[['α','a',-5,4,.1,0],['β','b',-4,6,.1,2]],fix:q=>{if(q.b<q.a+.2)q.b=+(q.a+.2).toFixed(1)},
+ dom:q=>{const w=q.b-q.a;return[q.a-.3*w,q.b+.3*w]},f:(x,q)=>x>=q.a&&x<=q.b?1/(q.b-q.a):0,F:(x,q)=>Math.min(1,Math.max(0,(x-q.a)/(q.b-q.a))),m:q=>(q.a+q.b)/2,v:q=>(q.b-q.a)**2/12,
+ tx:R`f(x)=\frac{1}{\beta-\alpha},\ \alpha\lt x\lt\beta.\ \ E[X]=\tfrac{\alpha+\beta}2,\ \mathrm{Var}(X)=\tfrac{(\beta-\alpha)^2}{12}.\ \text{Sheet T7.2.}`},
+norm:{n:'Normal(μ, σ²)',d:0,P:[['μ','mu',-5,5,.1,0],['σ','s',.2,4,.05,1]],dom:q=>[q.mu-4*q.s,q.mu+4*q.s],f:(x,q)=>Math.exp(-((x-q.mu)**2)/(2*q.s*q.s))/(q.s*Math.sqrt(2*Math.PI)),F:(x,q)=>Phi((x-q.mu)/q.s),m:q=>q.mu,v:q=>q.s*q.s,
+ tx:R`f(x)=\frac{1}{\sqrt{2\pi}\sigma}e^{-(x-\mu)^2/2\sigma^2}.\ \ F(x)=\Phi\!\big(\tfrac{x-\mu}{\sigma}\big),\ \Phi(-x)=1-\Phi(x).`},
+expo:{n:'Exponential(λ)',d:0,P:[['λ','l',.1,5,.05,1.5]],dom:q=>{const r=6.9/q.l;return[-.06*r,r]},f:(x,q)=>x<0?0:q.l*Math.exp(-q.l*x),F:(x,q)=>x<0?0:1-Math.exp(-q.l*x),m:q=>1/q.l,v:q=>1/q.l**2,
+ tx:R`f(x)=\lambda e^{-\lambda x},\ x\ge0;\ \ F(x)=1-e^{-\lambda x}.\ \ E[X]=\tfrac1\lambda,\ \mathrm{Var}(X)=\tfrac1{\lambda^2}.\ \text{Memoryless.}`},
+gam:{n:'Gamma(α, λ)',d:0,P:[['α','a',.5,12,.1,2.5],['λ','l',.2,5,.05,1]],dom:q=>[0,(q.a+6*Math.sqrt(q.a)+2)/q.l],f:(x,q)=>x<=0?0:Math.exp(Math.log(q.l)-q.l*x+(q.a-1)*Math.log(q.l*x)-lg(q.a)),F:(x,q)=>gammp(q.a,q.l*Math.max(0,x)),m:q=>q.a/q.l,v:q=>q.a/q.l**2,
+ tx:R`f(x)=\frac{\lambda e^{-\lambda x}(\lambda x)^{\alpha-1}}{\Gamma(\alpha)},\ x\ge0.\ \ E[X]=\tfrac\alpha\lambda,\ \mathrm{Var}(X)=\tfrac{\alpha}{\lambda^2}.\ \text{Sheet T7.2 (as } (s,\lambda)).`},
+beta:{n:'Beta(a, b)',d:0,P:[['a','a',.5,8,.1,2],['b','b',.5,8,.1,5]],dom:q=>[-.05,1.05],f:(x,q)=>x<=0||x>=1?0:Math.exp((q.a-1)*Math.log(x)+(q.b-1)*Math.log(1-x)+lg(q.a+q.b)-lg(q.a)-lg(q.b)),F:(x,q)=>ibeta(q.a,q.b,x),m:q=>q.a/(q.a+q.b),v:q=>q.a*q.b/((q.a+q.b)**2*(q.a+q.b+1)),
+ tx:R`f(x)=\frac{x^{a-1}(1-x)^{b-1}}{B(a,b)},\ 0\lt x<1,\ B(a,b)=\tfrac{\Gamma(a)\Gamma(b)}{\Gamma(a+b)}.\ \ E[X]=\tfrac{a}{a+b}.\ \text{Not on the sheet.}`}
+};
+const ABOUT={
+bern:['X = 1 if a single yes/no trial succeeds, 0 if it fails.',[['p','the probability that the one trial is a success']],'One free throw by a 70% shooter: X = 1 if it goes in, so p = 0.7. Every Binomial is a sum of n independent Bernoullis.'],
+bin:['X = the number of successes in n independent trials that all have the same success probability.',[['n','the number of trials'],['p','the success probability on each trial']],'Guessing on 12 four-option multiple-choice questions: the number right is Bin(12, 0.25). Slide example: 2 of 5 children showing a dominant gene from Aa × Aa parents is Bin(5, ¾).'],
+pois:['X = the number of events in a fixed stretch of time or space, when events happen independently at a steady average rate.',[['λ','the average number of events in that stretch (it is also the variance)']],'Typos per page, calls per hour. Slide example: earthquakes are Poisson(3t) in t weeks. It also approximates Bin(n, p) when n is large and p small, with λ = np.'],
+geom:['X = the number of trials up to and including the first success.',[['p','the success probability on each trial']],'Rolling a die until the first 6: p = 1/6, so you wait E[X] = 6 rolls on average. Ross counts the success itself, so X starts at 1.'],
+nbin:['X = the number of trials up to and including the r-th success.',[['r','how many successes you are waiting for'],['p','the success probability on each trial']],'At-bats until a .300 hitter gets 3 hits: r = 3, p = 0.3. With r = 1 it is the geometric, and it is a sum of r independent geometrics.'],
+hyp:['X = the number of "special" items in a sample of n drawn without replacement from a population of N, of which m are special.',[['N','the population size'],['m','how many in the population are special (white balls, defectives)'],['n','the sample size']],'Hearts in a 5-card hand: N = 52, m = 13, n = 5. It is like a binomial with p = m/N, but drawing without replacement shrinks the variance by the factor (N − n)/(N − 1).'],
+unif:['X is equally likely to land anywhere between α and β: the density is flat.',[['α','the lower end'],['β','the upper end']],'A bus comes at a completely random moment in the next 10 minutes: U(0, 10). Slide example: breaking a stick at a uniform point on [0, 1].'],
+norm:['The bell curve. It shows up for sums and averages of many small independent effects (that is the central limit theorem, or CLT).',[['μ','the center: the mean, median and mode'],['σ','the spread: the standard deviation (σ² is the variance)']],'Measurement error and heights. It approximates Bin(n, p) for large n with μ = np and σ² = np(1 − p) (DeMoivre–Laplace).'],
+expo:['X = the waiting time until the first event, when events arrive at a constant rate (a Poisson process).',[['λ','the rate: the average number of events per unit time, so the mean wait is 1/λ']],'Slide example: earthquakes at 3 per week means the wait for the next one is Exp(3), with a mean of ⅓ week. It is memoryless: having already waited doesn\'t shorten the remaining wait.'],
+gam:['X = the waiting time until the α-th event in a Poisson process (for whole-number α); equivalently, a sum of α independent Exp(λ) waits.',[['α','the shape: how many events you wait for (any α > 0 is allowed)'],['λ','the rate of events per unit time']],'Slide example: 100 light bulbs, each lasting Exp(mean 5), used one after another, have a total lifetime of Gamma(100, 1/5). With α = 1 it is the exponential.'],
+beta:['X is a proportion or probability between 0 and 1. It is very flexible in shape.',[['a','the shape: think of it as "successes + 1"'],['b','the shape: think of it as "failures + 1"; the mean is a/(a + b)']],'Slide example (§6): an unknown success rate starts out U(0, 1). After n successes in n + m trials, it is Beta(n + 1, m + 1). Beta(1, 1) is U(0, 1).']};
+const discF=(x,q,D)=>{let s=0;for(const k of D.sup(q)){if(k<=x+1e-9)s+=D.f(k,q);else break}return Math.min(1,s)};
+const Fv=(D,q,x)=>D.d?discF(x,q,D):D.F(x,q);
+const ticks=(lo,hi,n=6)=>{const span=hi-lo,st=Math.pow(10,Math.floor(Math.log10(span/n)));const err=n/span*st;const m=err<=.15?10:err<=.35?5:err<=.75?2:1;const s=st*m;const r=[];for(let v=Math.ceil(lo/s)*s;v<=hi+1e-9;v+=s)r.push(+v.toFixed(10));return r};
+const L=40,Rm=14;
+const parse=s=>{s=String(s).trim().replace(/,/g,'');if(s.includes('/')){const[a,b]=s.split('/').map(Number);return a/b}return Number(s)};
+
+
+/* ================= widgets: STAT 525 ================= */
+const axisX=(W,X,lo,hi,y,n)=>`<line class="ax" x1="${L}" x2="${W-Rm}" y1="${y}" y2="${y}"/>`+ticks(lo,hi,n).map(t=>`<text x="${X(t)}" y="${y+16}" text-anchor="middle">${fmt(t,2)}</text>`).join('');
+const gridY=(W,Y,lo,hi,n)=>ticks(lo,hi,n).map(v=>`<line class="grid" x1="${L}" x2="${W-Rm}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${fmt(v,2)}</text>`).join('');
+const tcdf=(t,v)=>{const x=v/(v+t*t),p=.5*ibeta(v/2,.5,x);return t>0?1-p:p};
+const fcdf=(f,a,b)=>f<=0?0:ibeta(a/2,b/2,a*f/(a*f+b));
+const inv=(cdf,p,lo,hi)=>{for(let i=0;i<80;i++){const m=(lo+hi)/2;cdf(m)<p?lo=m:hi=m}return(lo+hi)/2};
+const tq=(p,v)=>inv(t=>tcdf(t,v),p,-60,60),fq=(p,a,b)=>inv(f=>fcdf(f,a,b),p,0,200);
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=r=>{let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())};
+const solve=(A,b)=>{const n=A.length,M=A.map((r,i)=>[...r,...A.map((_,j)=>i===j?1:0)]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];for(let k=0;k<2*n;k++)M[c][k]/=d;for(let r=0;r<n;r++)if(r!==c){const f=M[r][c];for(let k=0;k<2*n;k++)M[r][k]-=f*M[c][k]}}const Inv=M.map(r=>r.slice(n));return{inv:Inv,x:Inv.map(r=>r.reduce((s,v,j)=>s+v*b[j],0))}};
+const ols=(X,y)=>{const k=X[0].length,XtX=[...Array(k)].map((_,i)=>[...Array(k)].map((_,j)=>X.reduce((s,r)=>s+r[i]*r[j],0))),Xty=[...Array(k)].map((_,i)=>X.reduce((s,r,n)=>s+r[i]*y[n],0));const{inv,x}=solve(XtX,Xty);const fit=X.map(r=>r.reduce((s,v,j)=>s+v*x[j],0));return{b:x,inv,sse:y.reduce((s,v,i)=>s+(v-fit[i])**2,0),df:y.length-k}};
+
+/* leverage & influence */
+const BASE=[[1,3.1],[2,4.4],[2.8,4.9],[3.5,6.2],[4.1,6.0],[4.9,7.4],[5.6,7.9],[6.2,8.8],[7,9.1],[7.7,10.4],[8.5,10.8],[9.2,12.1]];
+const fit1=P=>{const n=P.length,mx=P.reduce((s,p)=>s+p[0],0)/n,my=P.reduce((s,p)=>s+p[1],0)/n,sxx=P.reduce((s,p)=>s+(p[0]-mx)**2,0),b1=P.reduce((s,p)=>s+(p[0]-mx)*(p[1]-my),0)/sxx;return{b0:my-b1*mx,b1,mx,sxx}};
+function mountDiag(el,o,onC){const S={pts:BASE.map(p=>[...p]),sel:o.sel};if(o.move)S.pts[o.sel]=[...o.move];
+ el.innerHTML=`<svg id="ds" height="250"></svg><div class="pt">Cook's D, one bar per case (dashed: cutoff)</div><svg id="dc" height="80"></svg><div class="read" id="dr"></div>`;
+ const n=12,p=2,hcut=2*p/n,tcut=tq(1-.05/(2*n),n-p-1),dcut=fq(.5,p,n-p);Object.assign(S,{hcut,tcut,dcut});
+ const draw=()=>{const P=S.pts,F=fit1(P),e=P.map(q=>q[1]-F.b0-F.b1*q[0]),SSE=e.reduce((s,v)=>s+v*v,0),MSE=SSE/(n-p),h=P.map(q=>1/n+(q[0]-F.mx)**2/F.sxx),t=e.map((v,i)=>v*Math.sqrt((n-p-1)/(SSE*(1-h[i])-v*v))),D=e.map((v,i)=>v*v/(p*MSE)*h[i]/(1-h[i])**2);
+  const Fm=fit1(P.filter((_,i)=>i!==S.sel)),sv=el.querySelector('#ds'),W=sv.clientWidth||360,xl=0,xh=18,yl=-2,yh=22,X=x=>L+(x-xl)/(xh-xl)*(W-L-Rm),Y=y=>225-(y-yl)/(yh-yl)*218;
+  let s=gridY(W,Y,yl,yh,5)+`<line x1="${X(xl)}" x2="${X(xh)}" y1="${Y(Fm.b0)}" y2="${Y(Fm.b0+Fm.b1*xh)}" style="stroke:var(--mute);stroke-width:2;stroke-dasharray:6 5"/><line x1="${X(xl)}" x2="${X(xh)}" y1="${Y(F.b0)}" y2="${Y(F.b0+F.b1*xh)}" style="stroke:var(--blue);stroke-width:3"/>`;
+  s+=P.map((q,i)=>{const red=D[i]>dcut,me=i===S.sel;return `<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="${5+h[i]*22}" style="fill:${red?'var(--red)':'var(--blue)'};fill-opacity:${me?.55:.25};stroke:${me?'var(--ink)':red?'var(--red)':'var(--blue)'};stroke-width:${me?3:1.2}"/>`}).join('')+axisX(W,X,xl,xh,225,6);
+  const q=P[S.sel];s+=`<text x="${X(q[0])}" y="${Y(q[1])-12-h[S.sel]*22}" text-anchor="middle" style="fill:var(--ink);font-weight:700">drag me</text>`;sv.innerHTML=s;
+  const cb=el.querySelector('#dc'),Wc=cb.clientWidth||360,dm=Math.max(dcut*1.4,...D),bw=(Wc-L-Rm)/n,Yc=v=>68-Math.min(v,dm)/dm*62;
+  cb.innerHTML=D.map((v,i)=>`<rect x="${L+i*bw+2}" y="${Yc(v)}" width="${bw-4}" height="${68-Yc(v)}" style="fill:${v>dcut?'var(--red)':'var(--bluep)'};stroke:${i===S.sel?'var(--ink)':'none'};stroke-width:2"/>`).join('')+`<line x1="${L}" x2="${Wc-RM}" y1="${Yc(dcut)}" y2="${Yc(dcut)}" style="stroke:var(--red);stroke-dasharray:4 3"/><line class="ax" x1="${L}" x2="${Wc-Rm}" y1="68" y2="68"/>`;
+  const i=S.sel;Object.assign(S,{h:h[i],t:t[i],D:D[i],e:e[i],x:q[0]});const fl=(c,v)=>c?`<b style="color:var(--red)">${v}</b>`:`<b>${v}</b>`;
+  el.querySelector('#dr').innerHTML=`<span>leverage h ${fl(h[i]>hcut,fmt(h[i],3))} (cut ${fmt(hcut,3)})</span><span>deleted t ${fl(Math.abs(t[i])>tcut,fmt(t[i],2))} (cut ${fmt(tcut,2)})</span><span>Cook's D ${fl(D[i]>dcut,fmt(D[i],3))} (cut ${fmt(dcut,3)})</span><span>slope ${fmt(F.b1,3)}; without it ${fmt(Fm.b1,3)}</span>`;onC&&onC(S)};
+ const sv=el.querySelector('#ds');let dn=false;const at=e=>{const r=sv.getBoundingClientRect();S.pts[S.sel]=[Math.max(.2,Math.min(17.8,(e.clientX-r.left-L)/(r.width-L-Rm)*18)),Math.max(-2,Math.min(22,-2+(225-(e.clientY-r.top))/218*24))];draw()};
+ sv.addEventListener('pointerdown',e=>{dn=true;sv.setPointerCapture(e.pointerId);at(e)});sv.addEventListener('pointermove',e=>{if(dn)at(e)});sv.addEventListener('pointerup',()=>dn=false);
+ S.redraw=draw;draw();return S}
+const RM=Rm;
+
+/* extra SS */
+function mountESS(el,onC){const S={r:.2};
+ el.innerHTML=`<div class="sl"><label>corr(X₁, X₂)<span id="ev"></span><input type="range" id="er" min="0" max="0.98" step="0.01" value="0.2"></label></div><div id="eb"></div><div class="read" id="ek"></div>`;
+ const draw=()=>{const r0=rng(7),n=40,z1=[],z2=[],ep=[];for(let i=0;i<n;i++){z1.push(gauss(r0));z2.push(gauss(r0));ep.push(gauss(r0))}
+  const x1=z1,x2=z1.map((v,i)=>S.r*v+Math.sqrt(1-S.r*S.r)*z2[i]),y=x1.map((v,i)=>5+2*v+2*x2[i]+3*ep[i]),my=y.reduce((a,b)=>a+b)/n,SSTO=y.reduce((s,v)=>s+(v-my)**2,0);
+  const F12=ols(x1.map((v,i)=>[1,v,x2[i]]),y),F1=ols(x1.map(v=>[1,v]),y),F2=ols(x2.map(v=>[1,v]),y),SSR=SSTO-F12.sse,a=SSTO-F1.sse,b2g1=F1.sse-F12.sse,b=SSTO-F2.sse,a1g2=F2.sse-F12.sse,MSE=F12.sse/F12.df;
+  const m1=x1.reduce((a,b)=>a+b)/n,m2=x2.reduce((a,b)=>a+b)/n,r12=x1.reduce((s,v,i)=>s+(v-m1)*(x2[i]-m2),0)/Math.sqrt(x1.reduce((s,v)=>s+(v-m1)**2,0)*x2.reduce((s,v)=>s+(v-m2)**2,0));S.VIF=1/(1-r12*r12);
+  const se1=Math.sqrt(MSE*F12.inv[1][1]),se2=Math.sqrt(MSE*F12.inv[2][2]),p1=2*(1-tcdf(Math.abs(F12.b[1]/se1),n-3)),p2=2*(1-tcdf(Math.abs(F12.b[2]/se2),n-3)),Fo=(SSR/2)/MSE,po=1-fcdf(Fo,2,n-3),shared=Math.max(0,SSR-a1g2-b2g1);
+  const seg=(v,c,l)=>`<span style="display:flex;align-items:center;justify-content:center;width:${v/SSTO*100}%;background:${c};color:#fff;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden">${v/SSTO>.12?l:''}</span>`,row=(lab,inner)=>`<div style="margin:8px 0"><div style="font-size:14px;font-weight:700">${lab}</div><div style="display:flex;height:28px;border-radius:6px;overflow:hidden;background:var(--panel)">${inner}</div></div>`;
+  el.querySelector('#eb').innerHTML=`<div style="font-size:14px;color:var(--mute)"><span style="color:var(--blue);font-weight:700">■ X₁</span> &nbsp; <span style="color:#d39500;font-weight:700">■ X₂</span> &nbsp; <span style="font-weight:700">■ shared</span> &nbsp; each bar = SSTO; grey = SSE</div>`+row('Type I, X₁ entered first',seg(a,'var(--blue)','X₁ '+fmt(a,0))+seg(b2g1,'#d39500','X₂|X₁ '+fmt(b2g1,0)))+row('Type I, X₂ entered first',seg(b,'#d39500','X₂ '+fmt(b,0))+seg(a1g2,'var(--blue)','X₁|X₂ '+fmt(a1g2,0)))+row('Type III (each given the other)',seg(a1g2,'var(--blue)','X₁|X₂')+seg(b2g1,'#d39500','X₂|X₁')+seg(shared,'#5a6270','shared'));
+  const pf=v=>v<.0001?'<0.0001':fmt(v,4);el.querySelector('#ev').textContent=S.r;
+  el.querySelector('#ek').innerHTML=`<span>VIF <b style="${S.VIF>10?'color:var(--red)':''}">${fmt(S.VIF,2)}</b></span><span>p(β₁ | X₂) <b>${pf(p1)}</b></span><span>p(β₂ | X₁) <b>${pf(p2)}</b></span><span>overall F <b>${fmt(Fo,1)}</b>, p <b>${pf(po)}</b></span>`;onC&&onC(S)};
+ el.querySelector('#er').oninput=e=>{S.r=+e.target.value;draw()};S.redraw=draw;draw();return S}
+
+/* two-way ANOVA */
+function mountAnova(el,onC){const S={m:[[10,14,18],[12,16,26]]};el.innerHTML=`<svg id="as" height="250"></svg><div class="read" id="ar"></div>`;
+ const draw=()=>{const m=S.m,g=(m[0].reduce((a,b)=>a+b)+m[1].reduce((a,b)=>a+b))/6,ai=m.map(r=>r.reduce((a,b)=>a+b)/3-g),bj=[0,1,2].map(j=>(m[0][j]+m[1][j])/2-g),ab=m.map((r,i)=>r.map((v,j)=>v-g-ai[i]-bj[j]));
+  const sv=el.querySelector('#as'),W=sv.clientWidth||360,yl=0,yh=32,X=j=>L+30+j*(W-L-Rm-70)/2,Y=y=>225-(y-yl)/(yh-yl)*215,col=['var(--blue)','var(--red)'];
+  let s=gridY(W,Y,yl,yh,4);m.forEach((r,i)=>{s+=`<path d="${r.map((v,j)=>(j?'L':'M')+X(j)+','+Y(v)).join('')}" style="fill:none;stroke:${col[i]};stroke-width:3"/>`+r.map((v,j)=>`<circle data-i="${i}" data-j="${j}" cx="${X(j)}" cy="${Y(v)}" r="13" style="fill:${col[i]};stroke:var(--bg);stroke-width:2;cursor:ns-resize"/>`).join('')+`<text x="${X(2)+18}" y="${Y(r[2])+4}" style="fill:${col[i]};font-weight:700">A${i+1}</text>`});
+  s+=`<line class="ax" x1="${L}" x2="${W-Rm}" y1="225" y2="225"/>`+[0,1,2].map(j=>`<text x="${X(j)}" y="243" text-anchor="middle">B${j+1}</text>`).join('');sv.innerHTML=s;
+  S.maxab=Math.max(...ab.flat().map(Math.abs));const gaps=[0,1,2].map(j=>m[1][j]-m[0][j]);
+  el.querySelector('#ar').innerHTML=`<span>A2 − A1 at B1, B2, B3 <b>${gaps.map(v=>fmt(v,1)).join(', ')}</b></span><span>largest |(αβ)ᵢⱼ| <b>${fmt(S.maxab,2)}</b></span>`;onC&&onC(S)};
+ const sv=el.querySelector('#as');let dn=null;sv.addEventListener('pointerdown',e=>{const c=e.target.closest('circle');if(!c)return;dn=[+c.dataset.i,+c.dataset.j];sv.setPointerCapture(e.pointerId)});
+ sv.addEventListener('pointermove',e=>{if(!dn)return;const r=sv.getBoundingClientRect();S.m[dn[0]][dn[1]]=Math.max(0,Math.min(32,Math.round((225-(e.clientY-r.top))/215*32*2)/2));draw()});sv.addEventListener('pointerup',()=>dn=null);
+ S.redraw=draw;draw();return S}
+
+/* ANCOVA */
+function mountAncova(el,onC){const S={t:2,g:0};
+ el.innerHTML=`<div class="sl"><label>true effect τ (A − B at equal x)<span id="tv"></span><input type="range" id="ct" min="-4" max="6" step="0.5" value="2"></label><label>how much larger B's x values are<span id="gv"></span><input type="range" id="cg" min="0" max="4" step="0.25" value="0"></label></div><svg id="cs" height="240"></svg><div class="read" id="cr"></div>`;
+ const draw=()=>{const r0=rng(11),n=30,pts=[];for(let k=0;k<2;k++)for(let i=0;i<n;i++){const x=(k?5+S.g/2:5-S.g/2)+gauss(r0)*.8;pts.push([x,10+2*x+(k?0:S.t)+gauss(r0)*1.1,k])}
+  const F=ols(pts.map(p=>[1,p[0],p[2]?0:1]),pts.map(p=>p[1])),xb=pts.reduce((s,p)=>s+p[0],0)/pts.length,raw=[0,1].map(k=>{const q=pts.filter(p=>p[2]===k);return[q.reduce((s,p)=>s+p[0],0)/q.length,q.reduce((s,p)=>s+p[1],0)/q.length]}),adj=[F.b[0]+F.b[1]*xb+F.b[2],F.b[0]+F.b[1]*xb];
+  const sv=el.querySelector('#cs'),W=sv.clientWidth||360,xl=1,xh=9,yl=10,yh=34,X=x=>L+(x-xl)/(xh-xl)*(W-L-Rm),Y=y=>215-(y-yl)/(yh-yl)*208,col=['var(--blue)','var(--red)'];
+  let s=gridY(W,Y,yl,yh,4)+pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" style="fill:${col[p[2]]};opacity:.5"/>`).join('');
+  [0,1].forEach(k=>{const b0=F.b[0]+(k?0:F.b[2]);s+=`<line x1="${X(xl)}" x2="${X(xh)}" y1="${Y(b0+F.b[1]*xl)}" y2="${Y(b0+F.b[1]*xh)}" style="stroke:${col[k]};stroke-width:2.5"/><rect x="${X(raw[k][0])-7}" y="${Y(raw[k][1])-7}" width="14" height="14" style="fill:var(--bg);stroke:${col[k]};stroke-width:3"/>`});
+  s+=`<line x1="${X(xb)}" x2="${X(xb)}" y1="4" y2="215" class="cur"/>`+adj.map((v,k)=>`<circle cx="${X(xb)}" cy="${Y(v)}" r="7" style="fill:var(--amber);stroke:${col[k]};stroke-width:3"/>`).join('')+axisX(W,X,xl,xh,215,6)+`<text x="${L+4}" y="14"><tspan style="fill:var(--blue);font-weight:700">A</tspan> · <tspan style="fill:var(--red);font-weight:700">B</tspan> · squares = raw means · amber = adjusted at x̄</text>`;sv.innerHTML=s;
+  S.rd=raw[0][1]-raw[1][1];S.ad=adj[0]-adj[1];el.querySelector('#tv').textContent=S.t;el.querySelector('#gv').textContent=S.g;
+  el.querySelector('#cr').innerHTML=`<span>raw difference A − B <b>${fmt(S.rd,2)}</b></span><span>adjusted difference <b>${fmt(S.ad,2)}</b></span>`;onC&&onC(S)};
+ el.querySelector('#ct').oninput=e=>{S.t=+e.target.value;draw()};el.querySelector('#cg').oninput=e=>{S.g=+e.target.value;draw()};S.redraw=draw;draw();return S}
+
+/* logistic */
+const sig=z=>1/(1+Math.exp(-z));
+function mountLogit(el,onC){const S={b0:-3,b1:.4,x:0};
+ el.innerHTML=`<div class="sl"><label>x<span id="xv"></span><input type="range" id="lx" min="-5" max="19" step="0.1" value="0"></label></div><svg id="lp" height="220"></svg><div class="read" id="lr"></div>`;
+ const draw=()=>{const{b0,b1,x}=S,lo=-5,hi=20,sv=el.querySelector('#lp'),W=sv.clientWidth||360,X=v=>L+(v-lo)/(hi-lo)*(W-L-Rm),Y=p=>190-p*182;
+  let c='';for(let k=0;k<=200;k++){const v=lo+(hi-lo)*k/200;c+=(k?'L':'M')+X(v)+','+Y(sig(b0+b1*v))}
+  const p0=sig(b0+b1*x),p1=sig(b0+b1*(x+1));
+  sv.innerHTML=[0,.25,.5,.75,1].map(t=>`<line class="grid" x1="${L}" x2="${W-Rm}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end">${t}</text>`).join('')+`<path d="${c}" style="fill:none;stroke:var(--red);stroke-width:3"/><rect x="${X(x)}" y="${Y(p1)}" width="${X(x+1)-X(x)}" height="${Y(p0)-Y(p1)}" style="fill:var(--amber);opacity:.65"/><circle cx="${X(x)}" cy="${Y(p0)}" r="6" style="fill:var(--ink)"/>`+axisX(W,X,lo,hi,190,6)+`<text x="${L+4}" y="12">π(x), with β₀ = −3 and β₁ = 0.4</text>`;
+  S.dp=p1-p0;S.dpmax=sig(b1/2)-sig(-b1/2);const o0=p0/(1-p0),o1=p1/(1-p1);el.querySelector('#xv').textContent=x;
+  el.querySelector('#lr').innerHTML=`<span>π(x) <b>${fmt(p0,3)}</b></span><span>Δπ for x → x + 1 <b>${fmt(S.dp,4)}</b></span><span>odds ratio <b>${fmt(o1/o0,4)}</b> = e<sup>β₁</sup></span>`;onC&&onC(S)};
+ el.querySelector('#lx').oninput=e=>{S.x=+e.target.value;draw()};S.redraw=draw;draw();return S}
+
+/* ================= content: STAT 525 ================= */
+const LKEY='s525-lesson-v2',LINKS=`<p style="margin-top:18px"><a href="https://claude.ai/artifact/V2zseKvtTmEHmhVua9rrKF">MA 519 Part 1</a> &nbsp; <a href="https://claude.ai/artifact/Ag5jQXSrkLMPLz4dyCVFyx">MA 519 Part 2</a></p>`;
+const C=[];const ch=(name,cards)=>cards.forEach(c=>C.push({ch:name,...c}));
+ch('Leverage and influence',[
+ {t:'concept',title:'Leverage: how unusual a case\'s x is',body:R`<p>The fitted values are \(\hat{\vec y}=H\vec y\) with the hat matrix \(H=X(X^\top X)^{-1}X^\top\).</p><p>Its diagonal entries \(h_{ii}\) are the <b>leverages</b>. In simple regression, \(h_{ii}=\tfrac1n+\tfrac{(x_i-\bar x)^2}{\sum(x_j-\bar x)^2}\). They depend only on x, and \(\sum h_{ii}=p\).</p><p>Flag a case when \(h_{ii}\gt 2p/n\).</p>`},
+ {t:'poke',title:'High leverage alone isn\'t influence',goal:'Point 12 sits far to the right, right on the trend: high leverage, small Cook\'s D. Drag it straight down until Cook\'s D turns red.',w:(el,on)=>mountDiag(el,{sel:11,move:[16,18.68]},on),check:s=>s.D>s.dcut,after:'The leverage didn\'t change, because x didn\'t. Only once the point left the trend did it swing the line (compare the dashed fit without it). Influence needs an unusual x and a large residual together.'},
+ {t:'concept',title:'Residuals and influence measures',body:R`<p>Studentized: \(r_i=\dfrac{e_i}{\sqrt{MSE(1-h_{ii})}}\). Deleted studentized: \(t_i=e_i\sqrt{\dfrac{n-p-1}{SSE(1-h_{ii})-e_i^2}}\). Test outliers with Bonferroni, \(t(1-\alpha/2n;\,n-p-1)\).</p><p>Cook's distance: \(D_i=\dfrac{e_i^2}{p\,MSE}\cdot\dfrac{h_{ii}}{(1-h_{ii})^2}\), compared with \(F(0.5;\,p,\,n-p)\).</p>`},
+ {t:'poke',title:'An outlier that doesn\'t matter',goal:'Drag point 6 (in the middle) up until its deleted t passes the Bonferroni cut, while Cook\'s D stays below its cutoff.',w:(el,on)=>mountDiag(el,{sel:5},on),check:s=>Math.abs(s.t)>s.tcut&&s.D<s.dcut,after:'It\'s an outlier in Y, but near x̄ its leverage is low, so the line barely tilts. Outlying and influential are different questions.'},
+ {t:'q',num:true,q:'n = 20, p = 3. Case 7 has eᵢ = 4, hᵢᵢ = 0.42, MSE = 4. Cook\'s Dᵢ = ?',a:1.6647,why:R`\(D_i=\dfrac{16}{3\cdot4}\cdot\dfrac{0.42}{0.58^2}=1.665\gt F(0.5;3,17)=0.82\), so it's influential. Its leverage, 0.42 > 2p/n = 0.30, is high too.`},
+ {t:'q',num:true,q:'Same case, with SSE = MSE(n − p) = 68. Deleted studentized residual tᵢ = ?',a:3.3048,why:R`\(t_i=4\sqrt{\dfrac{16}{68(0.58)-16}}=3.30\), below the Bonferroni cut \(t(1-0.05/40;16)=3.58\). Not an outlier by that test, but still influential.`},
+ {t:'q',q:'A case has h = 0.6 (very high leverage) but a tiny residual. Most likely:',opts:['It\'s an outlier and should be removed','It may sit on the trend: check Cook\'s D before calling it influential','High leverage proves it\'s influential'],a:1,why:'Leverage depends only on x. A high-leverage point on the trend pulls the fit toward itself, which keeps its raw residual small. Use D, DFFITS or DFBETAS.'}]);
+ch('Extra sums of squares',[
+ {t:'concept',title:'Extra SS and the general linear test',body:R`<p>\(SSR(X_2\mid X_1)=SSE(X_1)-SSE(X_1,X_2)\): the drop in error from adding X₂.</p><p><b>Type I</b> (sequential) depends on the order. <b>Type II/III</b> (partial) gives each variable given all the others.</p><p>To test a reduced model nested in a full one: \(F^*=\dfrac{(SSE(R)-SSE(F))/(df_R-df_F)}{SSE(F)/df_F}\).</p>`},
+ {t:'poke',title:'Overlapping predictors',goal:'Y = 5 + 2X₁ + 2X₂ + ε. Raise the correlation between X₁ and X₂ until VIF > 10.',w:(el,on)=>mountESS(el,on),check:s=>s.VIF>10,after:'The two Type I orders now disagree, and Type III leaves a big shared chunk to neither variable. The individual p-values weaken while the overall F stays huge, because SEs inflate by √VIF. That\'s the body-fat pattern from Lec 12.'},
+ {t:'q',num:true,q:'n = 30. Full model p = 4 with SSE(F) = 120; reduced model p = 2 with SSE(R) = 180. F* = ?',a:6.5,why:R`\(\dfrac{60/2}{120/26}=6.50\gt F(0.95;2,26)=3.37\): reject, so the two dropped predictors matter jointly.`},
+ {t:'q',q:'SAS shows Type I SS for X₂ equal to its Type III SS. Why?',opts:['Type I and Type III always match','X₂ was entered last in the MODEL statement','X₁ and X₂ are uncorrelated'],a:1,why:'The last variable\'s sequential SS is already SSR(X₂ | everything else).'},
+ {t:'q',num:true,q:'Regressing X₃ on the other predictors gives R²₃ = 0.9. VIF₃ = ?',a:10,why:R`\(1/(1-0.9)=10\), right at the usual flag.`}]);
+ch('Model selection',[
+ {t:'concept',title:'Choosing among subsets',body:R`<ul><li>\(R_a^2=1-\tfrac{n-1}{n-p}\tfrac{SSE}{SSTO}\): largest. Unlike R², it penalizes extra terms.</li><li>Mallows \(C_p=\tfrac{SSE_p}{MSE_{\text{full}}}-(n-2p)\): small, and close to p (little bias).</li><li>PRESS: smallest (leave-one-out prediction error).</li><li>AIC / SBC: smallest. SBC penalizes size more once \(n\ge8\).</li></ul>`},
+ {t:'q',num:true,q:'n = 25, p = 4, SSE = 200, SSTO = 800. R²ₐ = ?',a:5/7,why:R`\(1-\tfrac{24}{21}(0.25)=0.714\), versus \(R^2=0.75\).`},
+ {t:'q',num:true,q:'n = 25, full-model MSE = 10. A subset with p = 3 has SSE = 230. Cₚ = ?',a:4,why:R`\(23-(25-6)=4\). It's a bit above p = 3, so there's some bias.`},
+ {t:'q',q:'Why not just pick the model with the largest R²?',opts:['R² can only go up (or stay the same) when you add a variable','R² is biased downward','R² ignores n'],a:0,why:'R² always favors the biggest model. Use R²ₐ, Cₚ, PRESS or AIC/SBC.'},
+ {t:'concept',title:'Unequal variances: weighted least squares',body:R`<p>Gauss–Markov: with zero-mean, uncorrelated, constant-variance errors, OLS is the best <em>linear unbiased</em> estimator. Normality isn't needed.</p><p>When the residual plot fans out, use WLS with weights \(w_i=1/\hat\sigma_i^2\), estimated by regressing \(|e_i|\) or \(e_i^2\) on the predictor. The transformed errors have constant variance, so Gauss–Markov applies again.</p>`},
+ {t:'q',q:'Can you compare R² from an unweighted fit with R² from a weighted fit?',opts:['Yes, the higher one is better','No: they measure fit on different scales','Only if n is large'],a:1,why:'The lecture says this directly: the weighted R² is computed on the transformed scale.'}]);
+ch('ANOVA and ANCOVA',[
+ {t:'concept',title:'Two-way ANOVA and interaction',body:R`<p>\(\mu_{ij}=\mu+\alpha_i+\beta_j+(\alpha\beta)_{ij}\), with the effects summing to 0.</p><p><b>No interaction</b> means parallel lines on the interaction plot: the A difference is the same at every level of B.</p><p>Test the interaction first. If it's significant, compare cell means instead of reading main effects.</p>`},
+ {t:'poke',title:'Make it additive',goal:'These cell means are practice 3.2 from your Daily Review. Drag the dots until the lines are parallel (largest |(αβ)| ≤ 0.25).',w:(el,on)=>mountAnova(el,on),check:s=>s.maxab<=.25,after:'With equal gaps, every interaction effect is 0, and each cell mean is μ + αᵢ + βⱼ.'},
+ {t:'q',num:true,q:'Cell means A1: 10, 14, 18; A2: 12, 16, 26 (balanced). (αβ)₁₁ = ?',a:1,why:R`\(\hat\mu=16\), \(\bar Y_{1\cdot}=14\), \(\bar Y_{\cdot1}=11\), so \(10-14-11+16=1\).`},
+ {t:'q',num:true,q:'One-way ANOVA: 3 groups of 6, means 20, 24, 28, MSE = 18. F* = ?',a:16/3,why:R`\(SSTR=6(16+0+16)=192\), \(MSTR=96\), \(F^*=96/18=5.33\gt F(0.95;2,15)=3.68\).`},
+ {t:'q',q:'You want all 3 pairwise comparisons among 3 means. Which multiplier gives narrower intervals?',opts:['Bonferroni','Tukey','They are always identical'],a:1,why:'Tukey is built for all pairwise comparisons, and Bonferroni is conservative there. Bonferroni can win for a few planned contrasts.'},
+ {t:'concept',title:'ANCOVA: compare at the same x',body:R`<p>\(Y=\beta_0+\beta_1x+\tau\cdot\text{group}+\varepsilon\): parallel lines, one per group.</p><p>Compare groups by <b>adjusted means</b>, each evaluated at the overall \(\bar x\). Raw means mix the group effect with group differences in x.</p><p>Check parallel slopes by testing the group × x interaction.</p>`},
+ {t:'poke',title:'Raw means point the wrong way',goal:'Increase how much larger B\'s x values are until the raw difference and the adjusted difference have opposite signs.',w:(el,on)=>mountAncova(el,on),check:s=>Math.sign(s.rd)!==Math.sign(s.ad)&&Math.abs(s.ad)>.3,after:'B looks better on raw means only because it has larger x. At equal x, A is higher by about τ.'}]);
+ch('Logistic and nonlinear',[
+ {t:'concept',title:'Logistic regression',body:R`<p>\(Y\sim\) Bernoulli(π), with \(\log\dfrac{\pi}{1-\pi}=\beta_0+\beta_1x\).</p><p>A one-unit increase in x multiplies the <b>odds</b> by \(e^{\beta_1}\), at every x. The change in π itself depends on where you start.</p><p>Fit by maximum likelihood. Use Wald or likelihood-ratio tests (deviance drop ~ χ²).</p>`},
+ {t:'poke',title:'Where does a step matter most?',goal:'Slide x to find where a one-unit step raises π the most.',w:(el,on)=>mountLogit(el,on),check:s=>s.dpmax-s.dp<.0008,after:'Around x = 7, where π crosses ½ (at −β₀/β₁ = 7.5). The slope there is β₁/4. The odds ratio stays 1.49 the whole way.'},
+ {t:'q',num:true,q:'b₁ = 0.4 with SE = 0.15. Upper 95% limit for the odds ratio?',a:2.0017,why:R`\(e^{0.4+1.96(0.15)}=e^{0.694}=2.00\). The point estimate is \(e^{0.4}=1.49\).`},
+ {t:'q',num:true,q:'b₀ = −3, b₁ = 0.4. Fitted π̂ at x = 5?',a:1/(1+Math.exp(1)),why:R`\(\hat\eta=-1\), so \(\hat\pi=1/(1+e)=0.269\).`},
+ {t:'q',num:true,q:'Deviance: 40.2 for the intercept-only model, 28.6 with x added. LRT statistic?',a:11.6,why:R`\(G^2=40.2-28.6=11.6\gt\chi^2_1(0.95)=3.84\): reject β₁ = 0.`},
+ {t:'concept',title:'Nonlinear regression',body:R`<p>"Nonlinear" means nonlinear in the <b>parameters</b>, as in \(Y=\gamma_0e^{\gamma_1x}+\varepsilon\).</p><p>There's no closed form. Solve by Gauss–Newton, which needs starting values, often from a linearized fit (e.g. regress \(\log Y\) on x). Inference is large-sample.</p>`},
+ {t:'q',q:R`Is \(Y=\beta_0+\beta_1x+\beta_2x^2+\varepsilon\) a nonlinear regression model?`,opts:['Yes, because of the x²','No: it\'s linear in the parameters, so OLS applies','Only if β₂ ≠ 0'],a:1,why:'Linear in β, even with curvature in x.'}]);
+ch('Review exercises (Dr. Xie)',[
+ {t:'concept',title:'What the review sheet says',body:R`<p>The final is <b>cumulative</b>: simple and multiple regression, least squares properties, tests, diagnostics, WLS, model selection, ANOVA, ANCOVA, logistic and nonlinear regression, random effects.</p><p>"Simple derivations are required": \(E\hat\beta=\beta\), \(\mathrm{var}(\hat\beta)=\sigma^2(X^\top X)^{-1}\), the ANOVA F test as a general linear test, Mallows' \(C_p\), and the expected mean squares of the random effects model.</p><p>Plus: "Review all SAS examples in the lecture notes."</p>`},
+ {t:'concept',title:'Build a one-way ANOVA table from means',body:R`<p>Pressure example: 4 levels, \(n=4\) each, means 15, 25, 20, 30, and MSE = 10.</p><p>\(SSTR=\sum n_i(\bar Y_{i\cdot}-\bar Y_{\cdot\cdot})^2\) needs only the means. \(SSE=MSE\cdot(n_T-r)\) comes from the MSE you're given.</p><p>df: treatment \(r-1\), error \(n_T-r\), total \(n_T-1\).</p>`},
+ {t:'q',num:true,q:'Pressure example: SSTR = ?',a:500,why:R`\(\bar Y_{\cdot\cdot}=22.5\). \(SSTR=4[(-7.5)^2+2.5^2+(-2.5)^2+7.5^2]=4(125)=500\), df 3, so MSTR = 166.7.`},
+ {t:'q',num:true,q:'Pressure example: F* = ?',a:500/3/10,why:R`\(SSE=10\times12=120\), df 12. \(F^*=166.7/10=16.67\gt F(0.95;3,12)=3.49\): pressure affects quality. Total: SS 620, df 15.`},
+ {t:'concept',title:'Raspberry regression: incomplete SAS tables',body:R`<p>n = 30 plots, \(\texttt{model production = nitrogen potassium phosphorous pH / ss1 ss2;}\)</p><p>Given: Model SS 10721, Corrected Total 13055. Type I: 5731, 3105, 1301, 584. Type II: 4900, 1935, 476, ?.</p><p>Keys: Type I SS add up to the Model SS. The <b>last</b> variable's Type I SS equals its Type II SS, because both are "given all the others".</p>`},
+ {t:'q',num:true,q:'Raspberry: Error SS = ?',a:2334,why:R`\(13055-10721=2334\), df \(30-5=25\), MSE = 93.36. Model df 4, MS 2680.25, F = 28.71.`},
+ {t:'q',num:true,q:'Raspberry: Type II SS for pH = ?',a:584,why:'pH is last in the MODEL statement, so its Type I SS (pH | N, K, P) is already "given all others". Type II = 584.'},
+ {t:'q',num:true,q:'Raspberry (b): F for reduced = N K vs full = N K P (round to 2 decimals).',a:11.59,tol:.02,why:R`Extra SS = Type I SS of phosphorous = 1301 (df 1). The full model here is N K P, without pH: \(SSE=13055-(5731+3105+1301)=2918\), df \(30-4=26\). \(F=1301/(2918/26)=11.59\gt F(0.95;1,26)=4.23\).`},
+ {t:'q',q:'Raspberry (c): backward elimination ends with 3 covariates. Which model?',opts:['nitrogen, potassium, phosphorous','nitrogen, potassium, pH','potassium, phosphorous, pH'],a:1,why:R`Backward drops the variable with the smallest partial F = Type II SS / MSE. Phosphorous has the smallest Type II SS (476, so \(F=5.10\)). That leaves N, K, pH. Its \(C_p=\frac{2334+476}{93.36}-(30-8)=8.10\).`},
+ {t:'concept',title:'Why Mallows C_p works (derivation)',body:R`<p>For a subset with p coefficients, \(E(SSE_p)=(n-p)\sigma^2+B_p\), where \(B_p\) is the total squared bias of the fitted values.</p><p>Total mean squared error, scaled: \(\Gamma_p=\dfrac{B_p+p\sigma^2}{\sigma^2}\).</p><p>Plug in \(\hat\sigma^2=MSE_{\text{full}}\) and \(B_p\approx SSE_p-(n-p)\hat\sigma^2\): \(C_p=\dfrac{SSE_p}{MSE_{\text{full}}}-(n-2p)\).</p><p>No bias gives \(E(C_p)\approx p\). Pick small \(C_p\) close to p.</p>`}]);
+ch('Random effects',[
+ {t:'concept',title:'Fixed vs. random effects',body:R`<p><b>Fixed</b>: the r levels are the ones you care about (10 specific classes). \(Y_{ij}=\mu_i+\varepsilon_{ij}\), \(\mu_i\) are parameters. \(H_0:\mu_1=\dots=\mu_r\).</p><p><b>Random</b>: the levels are a random sample from a population (10 classes drawn from all NY classes). \(\mu_i\sim N(\mu,\sigma_\mu^2)\) independent of \(\varepsilon_{ij}\sim N(0,\sigma^2)\). Three parameters: \(\mu,\sigma_\mu^2,\sigma^2\). \(H_0:\sigma_\mu^2=0\).</p><p>Same ANOVA table, same \(F^*=MSTR/MSE\). Only the hypothesis and the interpretation change.</p>`},
+ {t:'concept',title:'Derivation: expected mean squares',body:R`<p>Balanced, n per level. <b>Within</b>: \(Y_{ij}-\bar Y_{i\cdot}=\varepsilon_{ij}-\bar\varepsilon_{i\cdot}\), so each \(s_i^2\) is a sample variance of errors, \(E s_i^2=\sigma^2\), and \(E(MSE)=\sigma^2\).</p><p><b>Between</b>: \(\bar Y_{i\cdot}-\bar Y_{\cdot\cdot}=(\mu_i-\bar\mu_\cdot)+(\bar\varepsilon_{i\cdot}-\bar\varepsilon_{\cdot\cdot})\). The cross term has mean 0. Each piece is a sample-variance numerator: \(E\sum_i(\mu_i-\bar\mu_\cdot)^2=(r-1)\sigma_\mu^2\) and \(E\sum_i(\bar\varepsilon_{i\cdot}-\bar\varepsilon_{\cdot\cdot})^2=(r-1)\sigma^2/n\).</p><p>\(E(MSTR)=\frac{n}{r-1}\big[(r-1)\sigma_\mu^2+(r-1)\tfrac{\sigma^2}{n}\big]=\sigma^2+n\sigma_\mu^2\).</p>`},
+ {t:'q',q:'Under H₀: σ²_μ = 0, E(MSTR)/E(MSE) equals',opts:['n','1','r − 1'],a:1,why:R`\(E(MSTR)=\sigma^2+n\cdot0=\sigma^2=E(MSE)\), so F* should be near 1. Large F* means \(\sigma_\mu^2\gt0\).`},
+ {t:'concept',title:'Other random-effects facts',body:R`<p>\(\mathrm{var}(Y_{ij})=\sigma_\mu^2+\sigma^2\). \(\mathrm{cov}(Y_{ij},Y_{ik})=\sigma_\mu^2\) for \(j\ne k\) (same level). Different levels: 0.</p><p>Intraclass correlation: \(\rho_{IC}=\dfrac{\sigma_\mu^2}{\sigma_\mu^2+\sigma^2}\), the share of total variability due to the factor.</p><p>Estimates: \(\hat\sigma^2=MSE\), \(\hat\sigma_\mu^2=\dfrac{MSTR-MSE}{n}\), \(\hat\mu=\bar Y_{\cdot\cdot}\). SAS: \(\texttt{random officer;}\) in GLM, or \(\texttt{proc varcomp method=type1}\).</p>`},
+ {t:'q',num:true,q:'Officer example (r = 5, n = 4): MSTR = 394.925, MSE = 73.283. σ̂²_μ = ?',a:80.41,tol:.05,why:R`\((394.925-73.283)/4=80.41\), matching SAS VARCOMP "Var(officer)". F = 5.39, p = 0.0068: reject \(\sigma_\mu^2=0\).`},
+ {t:'q',num:true,q:'Same example: estimated intraclass correlation = ? (2 decimals)',a:.52,tol:.01,why:R`\(80.41/(80.41+73.28)=0.52\): about half the rating variance comes from which officer you get.`}]);
+ch('SAS outputs from Lec 17–25',[
+ {t:'q',q:'Cereal (r = 4, n_T = 19). SAS lists critical values 2.131, 2.836 (studentized range 4.076), 3.036. Which is Tukey for all 6 pairs?',opts:['2.131','4.076/√2 = 2.88','3.036'],a:1,why:'2.131 is LSD (no adjustment), 3.036 is Bonferroni with g = 6, and Tukey uses q(0.95; 4, 15)/√2 = 2.88. Tukey sits between them, narrower than Bonferroni.'},
+ {t:'q',q:'Tukey LINES output: design 4 gets A; designs 3, 1, 2 share B. Conclusion?',opts:['All four designs differ','Design 4 differs from the others; 3, 1, 2 are not significantly different','Only 4 vs 2 differs'],a:1,why:'Means with the same letter are not significantly different.'},
+ {t:'q',q:'Bakery two-way: height F = 74.71 (p < .0001), width F = 1.16 (p = .33), height*width F = 1.16 (p = .37). Read it as',opts:['Interaction present; compare cell means','No interaction, so read main effects: height matters, width doesn\'t','Width matters most'],a:1,why:'Check interaction first. p = .37 means no interaction, so main effects are interpretable. Middle shelf sells best.'},
+ {t:'q',q:'ANCOVA example 2: trt Type I SS p = .0017, but Type III SS p = .92. Conclusion?',opts:['Treatments differ','After adjusting for x, no evidence treatments differ','Type I is the right one to report'],a:1,why:'Type I for trt ignores x. The groups have different x values, and x explains the difference. Type III tests trt given x, the ANCOVA question.'},
+ {t:'concept',title:'ANCOVA in the course notation',body:R`<p>\(y_{ij}=\nu+\alpha_i+\beta x_{ij}+e_{ij}\): one intercept per group, common slope.</p><p>Adjusted group mean: \(\tau_i=\nu+\alpha_i+\beta\bar x_{\cdot\cdot}\), estimated by \(\hat\tau_i=\bar y_{i\cdot}-\hat\beta(\bar x_{i\cdot}-\bar x_{\cdot\cdot})\). \(\hat\tau_1-\hat\tau_2\) is the vertical gap between the parallel lines.</p><p>ANCOVA table: between (r − 1), slope (1), residual (n − r − 1). Between tests \(\alpha_1=\dots=\alpha_r\) <b>after adjusting for x</b>.</p>`},
+ {t:'concept',title:'Logistic likelihood',body:R`<p>\(L=\prod\pi_i^{y_i}(1-\pi_i)^{1-y_i}\), so \(\log L=\sum y_i(\beta_0+\beta_1x_i)-\sum\log(1+e^{\beta_0+\beta_1x_i})\).</p><p>MLE maximizes it, by iteratively reweighted least squares (weights \(1/\pi_i(1-\pi_i)\)). It can't be fit by plain least squares, because Y is 0/1 with \(\mathrm{var}=\pi(1-\pi)\).</p><p>Deviance \(=-2\log L\). LRT = drop in deviance.</p>`},
+ {t:'q',q:'Dues example: LR χ² = 3.99 (p = .046), Wald χ² = 3.51 (p = .061). At α = .05:',opts:['Both reject','LRT rejects β₁ = 0, Wald doesn\'t: they are asymptotic and can disagree','Wald is exact, so don\'t reject'],a:1,why:'LR = 41.455 − 37.465 (the two −2 Log L values). Both tests are large-sample. The course circles the likelihood-ratio result.'},
+ {t:'q',num:true,q:'Dues: b₁ = −0.1251. Odds ratio for a $10 larger increase? (3 decimals)',a:Math.exp(-1.251),tol:.002,why:R`\(e^{10(-0.1251)}=0.286\): the odds of renewing fall by about 71%. Per $1 it's 0.882, as in SAS.`},
+ {t:'q',num:true,q:'Dues: b₀ = 4.8075. π̂ (renew) at a $40 increase? (3 decimals)',a:1/(1+Math.exp(-(4.8075-5.004))),tol:.002,why:R`\(\eta=4.8075-0.1251(40)=-0.1965\), \(\hat\pi=1/(1+e^{0.1965})=0.451\).`},
+ {t:'q',num:true,q:'Poisson (log link), x4 = distance to competitor, b₄ = 0.1684. Multiplier on mean customers per unit of x4? (3 decimals)',a:Math.exp(.1684),tol:.002,why:R`\(e^{0.1684}=1.183\): about 18% more customers per extra unit of distance. Deviance/DF = 1.11, near 1, so no overdispersion.`},
+ {t:'q',q:'PROC NLIN sulfate fit: λ̂ = −0.00635, asymptotic 95% CI (−0.00881, −0.00389). Meaning?',opts:['Exact CI; λ could be 0','Approximate (large-sample) CI that excludes 0, so there is decay','The model is linear in λ'],a:1,why:R`Nonlinear inference uses \(\widehat{\mathrm{cov}}(\hat\theta)\approx s^2(J^\top J)^{-1}\), \(s^2=S(\hat\theta)/(n-p)\), and \(\hat\theta_j\pm t\,SE\). It's asymptotic.`}]);
+const QZ=[
+ ['Leverage hᵢᵢ depends on',['the case\'s y value','the case\'s x values only','its residual'],1,'H = X(XᵀX)⁻¹Xᵀ contains no y.'],
+ ['The sum of the leverages Σhᵢᵢ equals',['n','p, the number of coefficients','1'],1,'trace(H) = p, so the average leverage is p/n.'],
+ ['To judge whether a high-leverage case is an outlier, use',['the raw residual eᵢ','the deleted studentized residual tᵢ','R²'],1,'High-leverage cases have small raw residuals because they pull the fit toward themselves.'],
+ ['Type I sums of squares',['don\'t depend on the order of the variables','depend on the order and add up to SSR','give each variable given all the others'],1,'Sequential SS sum to SSR. Type III is order-free.'],
+ ['Multicollinearity typically causes',['biased coefficient estimates','inflated standard errors and unstable signs','a lower overall F'],1,'Estimates stay unbiased, but their variances blow up.'],
+ ['The general linear test requires',['the reduced model nested in the full model','equal sample sizes','a single predictor'],0,'Nested models, plus normal errors with constant variance.'],
+ ['A lack-of-fit test needs',['repeated observations at some x levels','a quadratic term','weighted least squares'],0,'Pure error comes from the replicates.'],
+ ['Gauss–Markov says OLS is BLUE. It does NOT need',['uncorrelated errors','constant error variance','normal errors'],2,'Normality is for exact t and F inference, not for BLUE.'],
+ ['In two-way ANOVA with unbalanced data, test factors with',['Type I SS','Type III SS','the raw cell means'],1,'Unbalanced data makes sums of squares order-dependent.'],
+ ['In a one-way random effects model, "no factor effect" means',['μ₁ = … = μᵣ','σ²_μ = 0','τᵢ = 0 for the sampled levels only'],1,'The levels are a sample, so the hypothesis is about the population variance of level means. Same F = MSTR/MSE.'],
+ ['E(MSTR) in the balanced one-way random effects model is',['σ²','σ² + nσ²_μ','nσ²_μ'],1,'E(MSE) = σ², so σ̂²_μ = (MSTR − MSE)/n.'],
+ ['Likelihood-ratio and Wald tests in logistic regression are',['exact for any n','large-sample, and can disagree','identical'],1,'Dues example: LR p = .046, Wald p = .061.'],
+ ['In ANCOVA, the parallel-slopes assumption is checked by',['comparing raw means','testing the group × covariate interaction','a normal probability plot'],1,'Separate slopes would mean the group effect depends on x.'],
+ ['In logistic regression, e<sup>β₁</sup> is',['the change in π per unit of x','the odds ratio for a one-unit increase in x','the probability at x = 1'],1,'β₁ is the change in log-odds.'],
+ ['A logistic odds-ratio confidence interval is formed by',['b₁ ± 1.96·SE','exponentiating the endpoints of b₁ ± 1.96·SE','e<sup>b₁</sup> ± 1.96·SE'],1,'Exponentiate the endpoints, which gives an asymmetric interval.'],
+ ['SBC vs AIC: SBC',['penalizes model size more once n ≥ 8','never picks a smaller model','ignores SSE'],0,'The penalty is p·ln n versus 2p.']];
+ch('Final quiz',[{t:'concept',title:'Final quiz, STAT 525',body:R`<p>${QZ.length} questions on conditions and interpretation. Scored at the end, and you can retry the ones you miss.</p>`}]);
+QZ.forEach((z,i)=>C.push({ch:'Final quiz',t:'quiz',qi:i,q:z[0],opts:z[1],a:z[2],why:z[3]}));
+C.push({ch:'Final quiz',t:'results'});
+
+/* ================= engine ================= */
+const KEY=LKEY;let S={i:0,done:{},quiz:{}};try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let W=null,retry=null;
+const KIND={concept:'Concept',poke:'Try it',q:'Question',quiz:'Final quiz',results:'Results'};
+function render(){const i=S.i=Math.max(0,Math.min(C.length-1,S.i));save();const c=C[i],el=$('#card');W=null;
+ $('#chap').textContent=c.ch;$('#cnt').textContent=`${i+1} / ${C.length}`;$('#bar').style.width=((i+1)/C.length*100)+'%';$('#back').disabled=i===0;
+ let h=`<div class="kind ${c.t==='poke'?'poke':c.t==='q'?'q':c.t==='quiz'||c.t==='results'?'quiz':''}">${KIND[c.t]}${c.t==='quiz'?` ${c.qi+1} of ${QZ.length}`:''}</div>`;
+ if(c.t==='concept'&&c.dist){const D=DIST[c.dist],a=ABOUT[c.dist];h+=`<h1>${D.n}</h1><div class="body"><p><b>${a[0]}</b></p><ul>${a[1].map(([s,d])=>`<li><b>${s}</b>: ${d}</li>`).join('')}</ul><div class="eg"><b>Example.</b> ${a[2]}</div><div class="fml">\\(${D.tx}\\)</div></div>`}
+ else if(c.t==='concept')h+=`<h1>${c.title}</h1><div class="body">${c.body}</div>${c.fig?'<div id="wid"></div>':''}`;
+ else if(c.t==='poke')h+=`<h1>${c.title}</h1><div class="goal" id="goal"><b>Goal</b><span>${c.goal}</span></div><div id="wid"></div><div class="after" id="after" hidden>${c.after}</div>`;
+ else if(c.t==='q'||c.t==='quiz'){h+=`<h1 style="font-size:clamp(22px,3.4vw,28px)">${c.q}</h1>${c.fig?'<div id="wid"></div>':''}`;
+  if(c.num)h+=`<div class="numrow"><input type="text" id="ans" inputmode="decimal" placeholder="fraction or decimal" aria-label="your answer"><button id="chk" style="background:var(--green);border-color:var(--green);color:#fff">Check</button></div>`;
+  else{const n=c.opts.length;let ord=[...Array(n).keys()],s=i*2654435761+77;const rnd=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};for(let k=n-1;k>0;k--){const r=Math.floor(rnd()*(k+1));[ord[k],ord[r]]=[ord[r],ord[k]]}h+=`<div class="opts">${ord.map(j=>`<button data-j="${j}">${c.opts[j]}</button>`).join('')}</div>`}h+=`<div id="fb"></div>`}
+ else if(c.t==='results'){const n=QZ.length,got=QZ.filter((_,k)=>S.quiz[k]===true).length,ans=QZ.filter((_,k)=>k in S.quiz).length,miss=QZ.map((z,k)=>[z,k]).filter(([,k])=>S.quiz[k]===false);
+  h+=`<h1>${got} / ${n}</h1><div class="res"><div><b>${Math.round(got/n*100)}%</b><span>score</span></div><div><b>${miss.length}</b><span>missed</span></div><div><b>${n-ans}</b><span>skipped</span></div></div>`+(miss.length?`<button id="retry" style="background:var(--red);border-color:var(--red);color:#fff;width:100%;min-height:52px">Retry the ${miss.length} I missed</button><h2 style="font-size:20px;margin:18px 0 4px">What to review</h2>`+miss.map(([z])=>`<div class="miss"><div>${z[0]}</div><div style="margin-top:4px"><b style="color:var(--green)">${z[1][z[2]]}</b>: ${z[3]}</div></div>`).join(''):`<p>Everything right. Go back through any "Try it" card, or move on.</p>`)+`${LINKS}`}
+ el.innerHTML=h;tex(el);window.scrollTo(0,0);
+ const nx=$('#next');nx.textContent=i===C.length-1?'Back to start':'Continue';
+ const answered=(c.t==='q'&&S.done[i]!==undefined)||(c.t==='quiz'&&c.qi in S.quiz);
+ nx.disabled=(c.t==='q'||c.t==='quiz')&&!answered;
+ if(c.t==='q'||c.t==='quiz'){nx.textContent=answered?'Continue':'Answer to continue';if(c.t==='quiz')nx.disabled=false,nx.textContent=answered?'Continue':'Skip'}
+ const wid=$('#wid');
+ if(c.t==='poke'){const onC=s=>{const hit=c.check(s);if(hit&&!S.done[i]){S.done[i]=1;save()}$('#goal').classList.toggle('hit',!!(hit||S.done[i]));$('#after').hidden=!(hit||S.done[i]);if(hit||S.done[i])$('#goal b').textContent='✓ Done'};
+  W=c.w(wid,onC);onC(W)}
+ if(c.fig)W=c.fig(wid);
+ if(c.t==='q'||c.t==='quiz'){const show=(ok,pick)=>{const fb=$('#fb');fb.innerHTML=`<div class="fb ${ok?'ok':'no'}"><b>${ok?'Correct.':'Not quite.'}</b>${c.num&&!ok?`The answer is ${fmt(c.a)}. `:''}${c.why}</div>`;tex(fb);
+   if(!c.num)el.querySelectorAll('.opts button').forEach(b=>{const j=+b.dataset.j;b.disabled=true;if(j===c.a)b.classList.add('right');else if(j===pick)b.classList.add('wrong')});nx.disabled=false;nx.textContent='Continue'};
+  const prev=c.t==='q'?S.done[i]:S.quiz[c.qi];
+  if(prev!==undefined&&!(c.t==='quiz'&&retry)){const p=typeof prev==='object'?prev:{ok:prev};show(p.ok,p.pick);if(c.num&&p.v!=null)$('#ans').value=p.v}
+  if(c.num){const go=()=>{const v=parse($('#ans').value);if(!isFinite(v))return;const ok=Math.abs(v-c.a)<=(c.tol||Math.max(.006,Math.abs(c.a)*.005));if(c.t==='q')S.done[i]={ok,v:$('#ans').value};save();show(ok)};$('#chk').onclick=go;$('#ans').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();go()}})}
+  else el.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{const j=+b.dataset.j,ok=j===c.a;if(c.t==='q')S.done[i]={ok,pick:j};else S.quiz[c.qi]=ok;save();show(ok,j)})}
+ if(c.t==='results'&&$('#retry'))$('#retry').onclick=()=>{retry=QZ.map((_,k)=>k).filter(k=>S.quiz[k]===false);retry.forEach(k=>delete S.quiz[k]);goQuiz()};
+}
+const goQuiz=()=>{const k=retry&&retry.length?retry.shift():null;if(k===null){retry=null;S.i=C.length-1}else S.i=C.findIndex(c=>c.t==='quiz'&&c.qi===k);render()};
+const next=()=>{const c=C[S.i];if($('#next').disabled)return;if(c.t==='quiz'&&retry){goQuiz();return}if(S.i===C.length-1){S.i=0}else S.i++;render()};
+$('#next').onclick=next;$('#back').onclick=()=>{if(S.i>0){S.i--;render()}};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft'&&S.i>0){S.i--;render()}});
+// contents
+const chs=[...new Set(C.map(c=>c.ch))];
+const idxOf=n=>C.map((c,k)=>[c,k]).filter(([c])=>c.ch===n);
+const isAns=([c,k])=>c.t==='quiz'?(c.qi in S.quiz):S.done[k]!==undefined;
+const drawToc=()=>{$('#toc').innerHTML=chs.map(n=>{const ix=idxOf(n),i=ix[0][1],act=ix.filter(([c])=>c.t==='q'||c.t==='poke'||c.t==='quiz'),got=act.filter(isAns).length;return `<div class="tr"><button data-i="${i}">${n}<small>${ix.length} cards${act.length?` · ${got}/${act.length} done`:''}</small></button>${act.length?`<button class="rs" data-r="${n}" ${got?'':'disabled'} aria-label="reset ${n}">↺ Reset</button>`:''}</div>`}).join('')};
+$('#toc').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.r){const n=b.dataset.r,ix=idxOf(n);ix.forEach(([c,k])=>{delete S.done[k];if(c.t==='quiz')delete S.quiz[c.qi]});retry=null;S.i=ix[0][1];save();$('#drawer').hidden=true;render();return}S.i=+b.dataset.i;retry=null;$('#drawer').hidden=true;render()};
+$('#menuBtn').onclick=()=>{drawToc();$('#drawer').hidden=false};$('#drawer').onclick=e=>{if(e.target.id==='drawer')$('#drawer').hidden=true};
+$('#reset').onclick=()=>{S={i:0,done:{},quiz:{}};retry=null;save();$('#drawer').hidden=true;render()};
+render();
+let lw=0;const ro=new ResizeObserver(()=>{const w=document.body.clientWidth;if(w===lw)return;lw=w;W&&W.redraw&&W.redraw()});ro.observe(document.body);
+}
+</script>
+</body>
+</html>

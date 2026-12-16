@@ -15,7 +15,7 @@
 
 ## 3. Flashcard export
 
-- [ ] 3.1 Add the TeX-to-text converter with the statistics mapping table; verify with fixtures, including the unconverted-items report
+- [ ] 3.1 Add the TeX-to-text converter with the mapping table (statistics notation first); verify with fixtures, including the unconverted-items report
 - [ ] 3.2 Add `export_quizlet` with configurable separators; verify that the output imports into Quizlet with the documented settings
 
 ## 4. Exam quiz

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Balance game",
+  "description": "Drag a fulcrum to where a skewed density balances, then check against the true mean.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "x-readouts": [
+    "balanced",
+    "checked",
+    "shape",
+    "guess"
+  ],
+  "x-readout-notes": {
+    "balanced": "1 once a checked guess was within 0.2 SD of the mean",
+    "checked": "1 once the guess was checked",
+    "shape": "which of the shapes is showing",
+    "guess": "the fulcrum position (after the first guess)"
+  }
+}

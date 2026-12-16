@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Normal approximation",
+  "description": "A binomial with p = 0.3 against its normal approximation, with the continuity correction switched on and off.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "x-readouts": [
+    "n",
+    "correction",
+    "toggled",
+    "exact",
+    "normal"
+  ],
+  "x-readout-notes": {
+    "n": "number of trials",
+    "correction": "1 when the continuity correction is on",
+    "toggled": "how many times the learner switched the correction",
+    "exact": "the exact binomial probability",
+    "normal": "the normal approximation"
+  }
+}

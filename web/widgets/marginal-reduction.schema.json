@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Joint to marginal to balance point",
+  "description": "Three steps from f(x, y) = x + y to f_X and its balance point E[X].",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "x-readouts": [
+    "stage",
+    "x",
+    "seen_1",
+    "seen_2",
+    "seen_3"
+  ],
+  "x-readout-notes": {
+    "stage": "the step showing (1 to 3)",
+    "x": "the strip position in step 2",
+    "seen_1, seen_2, seen_3": "1 once that step was shown"
+  }
+}

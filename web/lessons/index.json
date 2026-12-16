@@ -1,0 +1,8 @@
+{
+  "lessons": [
+    "probability/seeing-distributions.json",
+    "probability/joint-sums-and-limits.json",
+    "probability/conditioning-layer-by-layer.json",
+    "regression/regression-you-can-push.json"
+  ]
+}

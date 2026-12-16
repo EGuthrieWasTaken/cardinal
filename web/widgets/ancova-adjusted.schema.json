@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ANCOVA adjusted means",
+  "description": "Two groups with different x ranges: the raw difference in means against the difference adjusted to the same x.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {},
+  "x-readouts": [
+    "tau",
+    "x_gap",
+    "raw_difference",
+    "adjusted_difference",
+    "signs_differ",
+    "abs_adjusted_difference"
+  ],
+  "x-readout-notes": {
+    "tau": "the true effect A − B at equal x",
+    "x_gap": "how much larger B's x values are",
+    "raw_difference": "A − B on raw means",
+    "adjusted_difference": "A − B adjusted to the same x",
+    "signs_differ": "1 when the raw and adjusted differences have opposite signs"
+  }
+}

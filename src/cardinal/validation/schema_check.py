@@ -1,0 +1,153 @@
+"""Schema checks: the lesson schema, widget parameter schemas, and the
+cross-field rules a JSON Schema cannot express."""
+
+from __future__ import annotations
+
+import json
+from functools import lru_cache
+from typing import Any
+
+from jsonschema import Draft202012Validator
+from jsonschema.exceptions import ValidationError
+
+from ..paths import schema_path, widgets_dir
+from .findings import ERROR, Finding
+
+
+@lru_cache(maxsize=1)
+def _lesson_validator() -> Draft202012Validator:
+    return Draft202012Validator(json.loads(schema_path().read_text(encoding="utf-8")))
+
+
+def widget_schemas() -> dict[str, dict[str, Any]]:
+    """Widget name -> parameter schema, from `web/widgets/<name>.schema.json`."""
+    out: dict[str, dict[str, Any]] = {}
+    d = widgets_dir()
+    if d.is_dir():
+        for p in sorted(d.glob("*.schema.json")):
+            out[p.name[: -len(".schema.json")]] = json.loads(p.read_text(encoding="utf-8"))
+    return out
+
+
+def _walk(lesson: dict[str, Any], path: tuple) -> tuple[str | None, str | None]:
+    """Map an error path to (card id, field)."""
+    if len(path) >= 4 and path[0] == "chapters" and path[2] == "cards":
+        try:
+            card = lesson["chapters"][path[1]]["cards"][path[3]]
+        except (KeyError, IndexError, TypeError):
+            return None, None
+        cid = card.get("id") if isinstance(card, dict) else None
+        rest = path[4:]
+        field = None
+        for part in rest:
+            if isinstance(part, int):
+                field = f"{field}[{part}]" if field else f"[{part}]"
+            else:
+                field = f"{field}.{part}" if field else str(part)
+        return cid, field
+    return None, ".".join(str(p) for p in path) or None
+
+
+def _describe(err: ValidationError) -> tuple[str, str | None]:
+    """(message, extra field) for one schema error."""
+    if err.validator == "required":
+        missing = [m for m in err.validator_value if m not in err.instance]
+        name = missing[0] if missing else "?"
+        return f"missing required field `{name}`", name
+    if err.validator == "propertyNames":
+        return err.message.replace("is not one of", "is not allowed on this card type; allowed:"), None
+    if err.validator in ("minItems", "maxItems"):
+        return err.message, None
+    return err.message, None
+
+
+def check_schema(lesson: dict[str, Any]) -> list[Finding]:
+    out: list[Finding] = []
+    for err in sorted(_lesson_validator().iter_errors(lesson), key=lambda e: list(map(str, e.absolute_path))):
+        cid, field = _walk(lesson, tuple(err.absolute_path))
+        message, extra = _describe(err)
+        if extra:
+            field = f"{field}.{extra}" if field else extra
+        if err.validator == "enum" and field == "type":
+            message = f"unknown card type {err.instance!r}; allowed types: " + ", ".join(err.validator_value)
+        if err.validator in ("minItems", "maxItems") and field == "options":
+            message = f"a card needs between 2 and 5 options, found {len(err.instance)}"
+        out.append(Finding(ERROR, cid, field, message))
+    return _dedupe(out)
+
+
+def _dedupe(findings: list[Finding]) -> list[Finding]:
+    seen: set[tuple] = set()
+    out = []
+    for f in findings:
+        key = (f.card_id, f.field, f.message)
+        if key not in seen:
+            seen.add(key)
+            out.append(f)
+    return out
+
+
+def check_card_structure(lesson: dict[str, Any]) -> list[Finding]:
+    """Rules across fields: ids, answer indices, widgets and targets."""
+    out: list[Finding] = []
+    schemas = widget_schemas()
+    seen_ids: dict[str, int] = {}
+    for ch in lesson.get("chapters", []) if isinstance(lesson.get("chapters"), list) else []:
+        for card in ch.get("cards", []) if isinstance(ch, dict) and isinstance(ch.get("cards"), list) else []:
+            if not isinstance(card, dict):
+                continue
+            cid = card.get("id")
+            if isinstance(cid, str):
+                seen_ids[cid] = seen_ids.get(cid, 0) + 1
+                if seen_ids[cid] == 2:
+                    out.append(Finding(ERROR, cid, "id", f"duplicate card id `{cid}` in this lesson"))
+            opts = card.get("options")
+            correct = card.get("correct")
+            if isinstance(opts, list) and isinstance(correct, int) and not isinstance(correct, bool):
+                if correct >= len(opts):
+                    out.append(Finding(ERROR, cid, "correct",
+                                       f"`correct` is {correct} but the card has {len(opts)} options (indices 0 to {len(opts) - 1})"))
+            out.extend(_check_widget(cid, card, schemas))
+    return out
+
+
+def _check_widget(cid: str | None, card: dict[str, Any], schemas: dict[str, dict[str, Any]]) -> list[Finding]:
+    widget = card.get("widget")
+    if not isinstance(widget, dict) or not isinstance(widget.get("name"), str):
+        return []
+    name = widget["name"]
+    schema = schemas.get(name)
+    if schema is None:
+        known = ", ".join(sorted(schemas)) or "(none)"
+        return [Finding(ERROR, cid, "widget.name", f"unknown widget `{name}`; available widgets: {known}")]
+    out: list[Finding] = []
+    params = widget.get("params", {})
+    validator = Draft202012Validator(schema)
+    for err in sorted(validator.iter_errors(params), key=lambda e: list(map(str, e.absolute_path))):
+        path = ".".join(str(p) for p in err.absolute_path)
+        if err.validator == "required":
+            missing = [m for m in err.validator_value if m not in err.instance]
+            for m in missing:
+                full = f"{path}.{m}" if path else m
+                out.append(Finding(ERROR, cid, f"widget.params.{full}", f"parameter `{full}` is required by widget `{name}`"))
+            continue
+        if err.validator == "enum":
+            allowed = ", ".join(repr(v) for v in err.validator_value)
+            msg = f"parameter `{path}` is {err.instance!r}; allowed values: {allowed}"
+        elif err.validator == "additionalProperties":
+            known = set(err.schema.get("properties", {}))
+            extra = ", ".join(f"`{k}`" for k in err.instance if k not in known)
+            where = f" in `{path}`" if path else ""
+            msg = f"widget `{name}` has no parameter {extra}{where}"
+        else:
+            msg = f"parameter `{path or '(params)'}`: {err.message}"
+        out.append(Finding(ERROR, cid, f"widget.params.{path}" if path else "widget.params", msg))
+    # A try-it target may only name readouts the widget reports.
+    readouts = schema.get("x-readouts")
+    target = card.get("target")
+    if isinstance(readouts, list) and isinstance(target, dict):
+        for key in target:
+            if key not in readouts:
+                out.append(Finding(ERROR, cid, f"target.{key}",
+                                   f"widget `{name}` has no readout `{key}`; its readouts: {', '.join(readouts)}"))
+    return out

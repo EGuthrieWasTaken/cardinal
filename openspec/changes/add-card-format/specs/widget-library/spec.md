@@ -7,7 +7,7 @@ A library of reusable interactive widgets (the "pokeable systems" on try-it and 
 ## ADDED Requirements
 
 ### Requirement: Widget catalog
-The library SHALL provide at least these widgets: a distribution explorer, density versus mass, regression with draggable points (leverage and influence), extra sums of squares bars, ANOVA group means, a logistic curve, and a grouping picture for conditioning. It SHALL also include every other widget the four imported finals lessons use.
+The library SHALL provide at least these widgets, the first catalog, drawn from the statistics prototype (the widget contract itself assumes no subject, and other subjects add widgets): a distribution explorer, density versus mass, regression with draggable points (leverage and influence), extra sums of squares bars, ANOVA group means, a logistic curve, and a grouping picture for conditioning. It SHALL also include every other widget the four imported finals lessons use.
 
 #### Scenario: Every catalog widget renders
 - **WHEN** each catalog widget is mounted with its default parameters

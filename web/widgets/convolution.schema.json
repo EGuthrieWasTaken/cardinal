@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Convolution",
+  "description": "The density of X + Y at a, as the overlap of f_X(x) and f_Y(a − x), traced as a slides.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "case": {
+      "enum": [
+        "uniform-plus-uniform",
+        "uniform-plus-wide-uniform",
+        "exponential-plus-exponential"
+      ],
+      "default": "uniform-plus-uniform",
+      "description": "U(0,1) + U(0,1); U(0,1) + U(−2,2); Exp(1) + Exp(1)."
+    }
+  },
+  "x-readouts": [
+    "a",
+    "area"
+  ],
+  "x-readout-notes": {
+    "a": "the point where the sum density is read",
+    "area": "f_{X+Y}(a)"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "id": "no-quiz",
+  "title": "No quiz here",
+  "course": {
+    "id": "demo-course",
+    "code": "DEMO 1",
+    "title": "A demonstration course",
+    "acronyms": []
+  },
+  "chapters": [
+    {
+      "id": "only",
+      "title": "Only chapter",
+      "cards": [
+        {
+          "id": "only-card",
+          "type": "concept",
+          "status": "published",
+          "title": "Just one",
+          "body": "Nothing to answer.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "only-question",
+          "type": "multiple-choice",
+          "status": "published",
+          "title": "One question",
+          "body": "Pick.",
+          "options": [
+            {
+              "text": "a"
+            },
+            {
+              "text": "b"
+            }
+          ],
+          "correct": 0,
+          "explanation": "Because.",
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,578 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Distribution explorer",
+  "description": "The mass or density, the CDF and the variance lens of one named distribution, with sliders for its parameters and an optional draggable cursor.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "family": {
+      "enum": [
+        "bernoulli",
+        "binomial",
+        "poisson",
+        "geometric",
+        "negative-binomial",
+        "hypergeometric",
+        "uniform",
+        "normal",
+        "exponential",
+        "gamma",
+        "beta"
+      ],
+      "default": "binomial",
+      "description": "Which distribution to show."
+    },
+    "values": {
+      "type": "object",
+      "description": "Starting parameter values (defaults come from the family)."
+    },
+    "sliders": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      },
+      "default": [],
+      "description": "Which parameters get a slider. Parameters without one stay fixed at `values`."
+    },
+    "panels": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "default": [
+        "pmf"
+      ],
+      "items": {
+        "enum": [
+          "pmf",
+          "cdf",
+          "lens"
+        ]
+      },
+      "description": "Plots to show: mass or density (`pmf`), the CDF, and the variance lens."
+    },
+    "cursor": {
+      "type": "number",
+      "description": "Start the draggable cursor x here and show the CDF at it; leave out for no cursor."
+    },
+    "show_mean": {
+      "type": "boolean",
+      "default": true,
+      "description": "Mark the mean and one SD."
+    },
+    "show_p_zero": {
+      "type": "boolean",
+      "default": false,
+      "description": "Also show P(X = 0)."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "bernoulli"
+          }
+        },
+        "required": [
+          "family"
+        ]
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "p": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 0.95,
+                "description": "p (starts at 0.3)"
+              }
+            }
+          },
+          "sliders": {
+            "items": {
+              "enum": [
+                "p"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "binomial"
+          }
+        },
+        "required": [
+          "family"
+        ]
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "n": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 60,
+                "description": "n (starts at 12)"
+              },
+              "p": {
+                "type": "number",
+                "minimum": 0.02,
+                "maximum": 0.98,
+                "description": "p (starts at 0.35)"
+              }
+            }
+          },
+          "sliders": {
+            "items": {
+              "enum": [
+                "n",
+                "p"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "poisson"
+          }
+        },
+        "required": [
+          "family"
+        ]
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "l": {
+                "type": "number",
+                "minimum": 0.2,
+                "maximum": 20,
+                "description": "λ (starts at 3)"
+              }
+            }
+          },
+          "sliders": {
+            "items": {
+              "enum": [
+                "l"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "geometric"
+          }
+        },
+        "required": [
+          "family"
+        ]
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "p": {
+                "type": "number",
+                "minimum": 0.05,
+                "maximum": 0.95,
+                "description": "p (starts at 0.3)"
+              }
+            }
+          },
+          "sliders": {
+            "items": {
+              "enum": [
+                "p"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "negative-binomial"
+          }
+        },
+        "required": [
+          "family"
+        ]
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "r": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 10,
+                "description": "r (starts at 3)"
+              },
+              "p": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 0.95,
+                "description": "p (starts at 0.4)"
+              }
+            }
+          },
+          "sliders": {
+            "items": {
+              "enum": [
+                "r",
+                "p"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "hypergeometric"
+          }
+        },
+        "required": [
+          "family"
+        ]
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "N": {
+                "type": "number",
+                "minimum": 4,
+                "maximum": 60,
+                "description": "N (balls) (starts at 20)"
+              },
+              "m": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 60,
+                "description": "m (white) (starts at 8)"
+              },
+              "n": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 60,
+                "description": "n (drawn) (starts at 6)"
+              }
+            }
+          },
+          "sliders": {
+            "items": {
+              "enum": [
+                "N",
+                "m",
+                "n"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "uniform"
+          }
+        },
+        "required": [
+          "family"
+        ]
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "a": {
+                "type": "number",
+                "minimum": -5,
+                "maximum": 4,
+                "description": "α (starts at 0)"
+              },
+              "b": {
+                "type": "number",
+                "minimum": -4,
+                "maximum": 6,
+                "description": "β (starts at 2)"
+              }
+            }
+          },
+          "sliders": {
+            "items": {
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "normal"
+          }
+        },
+        "required": [
+          "family"
+        ]
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "mu": {
+                "type": "number",
+                "minimum": -5,
+                "maximum": 5,
+                "description": "μ (starts at 0)"
+              },
+              "s": {
+                "type": "number",
+                "minimum": 0.2,
+                "maximum": 4,
+                "description": "σ (starts at 1)"
+              }
+            }
+          },
+          "sliders": {
+            "items": {
+              "enum": [
+                "mu",
+                "s"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "exponential"
+          }
+        },
+        "required": [
+          "family"
+        ]
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "l": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 5,
+                "description": "λ (starts at 1.5)"
+              }
+            }
+          },
+          "sliders": {
+            "items": {
+              "enum": [
+                "l"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "gamma"
+          }
+        },
+        "required": [
+          "family"
+        ]
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "a": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 12,
+                "description": "α (starts at 2.5)"
+              },
+              "l": {
+                "type": "number",
+                "minimum": 0.2,
+                "maximum": 5,
+                "description": "λ (starts at 1)"
+              }
+            }
+          },
+          "sliders": {
+            "items": {
+              "enum": [
+                "a",
+                "l"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "family": {
+            "const": "beta"
+          }
+        },
+        "required": [
+          "family"
+        ]
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "a": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 8,
+                "description": "a (starts at 2)"
+              },
+              "b": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 8,
+                "description": "b (starts at 5)"
+              }
+            }
+          },
+          "sliders": {
+            "items": {
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "not": {
+          "required": [
+            "family"
+          ]
+        }
+      },
+      "then": {
+        "properties": {
+          "values": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "n": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 60
+              },
+              "p": {
+                "type": "number",
+                "minimum": 0.02,
+                "maximum": 0.98
+              }
+            }
+          },
+          "sliders": {
+            "items": {
+              "enum": [
+                "n",
+                "p"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "x-readouts": [
+    "p",
+    "n",
+    "l",
+    "a",
+    "b",
+    "mu",
+    "s",
+    "r",
+    "N",
+    "m",
+    "mean",
+    "variance",
+    "sd",
+    "mode",
+    "p_zero",
+    "width",
+    "cursor",
+    "cdf_at_cursor",
+    "p_below_cursor"
+  ],
+  "x-readout-notes": {
+    "p, n, l, a, b, mu, s, r, N, m": "the current value of that parameter of the family (l is the rate λ, s is σ)",
+    "mean, variance, sd": "of the distribution",
+    "mode": "the most likely value (discrete families)",
+    "p_zero": "P(X = 0) (discrete families that can be 0)",
+    "width": "β − α (uniform only)",
+    "cursor, cdf_at_cursor, p_below_cursor": "the cursor position x, F(x) and P(X < x) (when a cursor is set)"
+  }
+}

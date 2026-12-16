@@ -1,0 +1,26 @@
+/* Styles the library widgets share: the plot classes, sliders and readout row.
+   Ported from the statistics prototype; colours come from the player's variables. */
+.widget svg{width:100%}
+.widget .sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 16px;margin:6px 0}
+.widget .sl label{font-weight:700}
+.widget .sl label span{color:var(--blue);margin-left:6px}
+.widget .read{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--mute);margin:6px 0}
+.widget .read b{color:var(--ink);font-size:17px}
+.widget .pt{font-size:14px;font-weight:700;margin:8px 0 0;color:var(--mute)}
+.widget .ax{stroke:var(--line)}
+.widget .grid{stroke:var(--line);stroke-dasharray:2 4}
+.widget .bar{fill:var(--blue)}
+.widget .barp{fill:var(--bluep)}
+.widget .area{fill:var(--blue);opacity:.85}
+.widget .areap{fill:var(--bluep)}
+.widget .curve{fill:none;stroke:var(--blue);stroke-width:2.5}
+.widget .cdf{fill:none;stroke:var(--red);stroke-width:2.5}
+.widget .cdfdot{fill:var(--red)}
+.widget .cdfopen{fill:var(--bg);stroke:var(--red);stroke-width:2}
+.widget .mean{fill:var(--amber);stroke:var(--ink);stroke-width:1}
+.widget .sd{stroke:var(--green);stroke-width:4;stroke-linecap:round}
+.widget .lens{fill:var(--green);opacity:.8}
+.widget .cur{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3}
+.widget .gd{stroke:var(--red);stroke-width:1.2;stroke-dasharray:3 3}
+.widget .eg{font-size:16px}
+.widget svg [tabindex]:focus-visible,.widget svg:focus-visible,.widget canvas:focus-visible,.widget tr:focus-visible{outline:3px solid var(--amber);outline-offset:2px}

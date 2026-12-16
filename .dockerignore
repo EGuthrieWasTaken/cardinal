@@ -1,0 +1,23 @@
+# The image is built from an explicit list of COPY lines; this keeps the build context small
+# and keeps local state out of it.
+.git
+.github
+.claude
+.venv
+venv
+build
+dist
+**/__pycache__
+**/*.pyc
+**/*.egg-info
+**/node_modules
+.pytest_cache
+data
+exports
+*.db
+*.db-wal
+*.db-shm
+tests
+openspec
+docs
+tools
