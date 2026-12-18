@@ -220,6 +220,20 @@ def test_a_card_left_out_of_an_import_is_deleted_with_a_revision_that_keeps_its_
     assert json.loads(kept)["id"] == "c-draft"
 
 
+def test_a_lesson_imported_with_no_cards_at_all_deletes_every_card_it_held(db):
+    store(db, two_chapters())
+    empty = two_chapters()
+    for chapter in empty["chapters"]:
+        chapter["cards"] = []
+    store(db, empty, client="an emptying import")
+    assert rows(db, "SELECT id FROM cards") == []
+    for card in ("c-one", "q-one", "c-draft", "q-num"):
+        last = revs_of(db, card)[-1]
+        assert (last["op"], last["deleted"]) == ("delete", 1)
+    with db.connect() as con:
+        assert revisions.is_reserved(con, COURSE, "q-one")
+
+
 def test_a_card_moved_to_another_lesson_in_one_batch_is_a_move_and_not_a_delete(db, tmp_path):
     first = make_lesson({"ch": [helpers.concept("c-a"), helpers.concept("c-b")]}, lesson_id="first")
     second = make_lesson({"ch": [helpers.concept("c-c")]}, lesson_id="second")

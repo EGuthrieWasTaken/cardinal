@@ -17,18 +17,13 @@ from .. import content
 from ..jsonpatch import diff
 from .cards import fingerprint, is_quiz_only
 from .db import now
+from .refusal import Refused
 
 OPS = ("create", "import", "update", "move", "publish", "delete", "rollback", "restore")
 
 
-class RevisionError(ValueError):
-    """Something a caller asked of a card's revisions cannot be done. `fix` says what to do instead."""
-
-    def __init__(self, problem: str, *, fix: str | None = None, field: str | None = None):
-        super().__init__(problem)
-        self.problem = problem
-        self.fix = fix
-        self.field = field
+class RevisionError(Refused):
+    """Something a caller asked of a card's revisions cannot be done."""
 
 
 @dataclass(frozen=True)

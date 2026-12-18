@@ -31,14 +31,12 @@ class Problem:
     problem: str
     card: str | None = None
     field: str | None = None
-    #: A subject that is neither a card nor a field, such as "lesson `a-course/a-lesson`".
+    #: A place that is neither a card nor a field, such as "lesson `a-course/a-lesson`"; a field can be named with it.
     where: str | None = None
     fix: str | None = None
 
     def subject(self) -> str:
-        if self.where:
-            return self.where
-        parts = []
+        parts = [self.where] if self.where else []
         if self.card:
             parts.append(f"card `{self.card}`")
         if self.field:

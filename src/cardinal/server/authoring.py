@@ -12,9 +12,11 @@ import sqlite3
 from dataclasses import dataclass
 from typing import Any
 
-from ..validation.findings import Finding
+from ..validation.findings import ERROR, Finding
 from ..validation.gate import publish_card
+from ..validation.runner import validate_lesson
 from . import catalog, revisions
+from .refusal import Refused
 from .revisions import Place, RevisionError
 
 
@@ -137,3 +139,112 @@ def _make_room(con: sqlite3.Connection, course_id: str, place: Place) -> Place:
         (course_id, place.lesson, place.chapter, position),
     )
     return Place(place.lesson, place.chapter, position)
+
+
+def _course_block(con: sqlite3.Connection, course_id: str) -> dict[str, Any] | None:
+    """The course record the lessons of an existing course carry, or None if there is no such course."""
+    if con.execute("SELECT 1 FROM courses WHERE id = ?", (course_id,)).fetchone() is None:
+        return None
+    first = con.execute(
+        "SELECT id FROM lessons WHERE course_id = ? ORDER BY position, id LIMIT 1", (course_id,)
+    ).fetchone()
+    doc = catalog.export_lesson(con, course_id, first["id"])
+    assert doc is not None
+    return doc["course"]
+
+
+def put_lesson(
+    con: sqlite3.Connection,
+    course_id: str,
+    lesson_id: str,
+    *,
+    title: str | None,
+    chapters: list[dict[str, str]] | None,
+    course_title: str | None,
+    course_code: str | None,
+    client: str,
+) -> tuple[bool, dict[str, Any]]:
+    """Create a lesson, or change an existing lesson's title and chapters, without touching its cards.
+
+    `chapters` is the whole list wanted: chapter ids and titles, in order. A chapter that is kept keeps
+    its cards; one that is left out may only go if it holds none. A new lesson needs a title and a
+    chapter, and in a new course also `course_title`. Returns (created, the lesson's outline).
+    """
+    where = f"lesson `{course_id}/{lesson_id}`"
+    doc = catalog.export_lesson(con, course_id, lesson_id)
+    course = _course_block(con, course_id)
+    created = doc is None
+    if course is None:
+        if not course_title:
+            raise Refused(
+                "there is no such course, and a new course needs a title",
+                where=f"course `{course_id}`",
+                field="course_title",
+                fix="pass `course_title` (and `course_code`, if it has one) to create the course with this lesson, "
+                    "or check the course id with `list_courses`",
+            )
+        course = {"id": course_id, "title": course_title, "acronyms": []}
+        if course_code:
+            course["code"] = course_code
+    else:
+        for field, given, held in (("course_title", course_title, course["title"]), ("course_code", course_code, course.get("code"))):
+            if given is not None and given != held:
+                raise Refused(
+                    f"the course already exists, as `{held}`; a lesson call cannot rename it",
+                    where=f"course `{course_id}`",
+                    field=field,
+                    fix=f"leave out `{field}` (it only applies when the call creates the course)",
+                )
+    if created:
+        problems = []
+        if not title:
+            problems.append(Refused("a new lesson needs a title", where=where, field="title", fix="pass `title`"))
+        if not chapters:
+            problems.append(Refused(
+                "a new lesson needs at least one chapter", where=where, field="chapters",
+                fix="pass `chapters`: a list of {id, title}, in lesson order",
+            ))
+        if problems:
+            raise Refused(problems[0].problem, where=where, field=problems[0].field, fix=problems[0].fix, also=tuple(problems[1:]))
+        doc = {"schema_version": 1, "id": lesson_id, "title": title, "course": course, "chapters": []}
+    elif title:
+        doc["title"] = title
+    problems: list[Refused] = []
+    if chapters is not None:
+        doc["chapters"], problems = _chapters(doc["chapters"], chapters, where)
+    problems += [
+        Refused(f.message, where=where, field=f.field, fix=f.fix)
+        for f in validate_lesson(doc)
+        if f.severity == ERROR and f.card_id is None
+    ]
+    if problems:
+        raise Refused(problems[0].problem, where=where, field=problems[0].field, fix=problems[0].fix, also=tuple(problems[1:]))
+    catalog.import_lesson(con, doc, client=client)
+    return created, catalog.lesson_outline(con, course_id, lesson_id)
+
+
+def _chapters(
+    held: list[dict[str, Any]], wanted: list[dict[str, str]], where: str
+) -> tuple[list[dict[str, Any]], list[Refused]]:
+    """The chapters of a lesson after a change, `wanted` in order with the cards each holds now, and what is wrong.
+
+    A chapter that is left out but holds cards stays in the result, so the rest can still be checked.
+    """
+    ids = [c["id"] for c in wanted]
+    problems = [
+        Refused(f"chapter id `{i}` is used more than once", where=where, field="chapters", fix="give every chapter its own id")
+        for i in sorted({i for i in ids if ids.count(i) > 1})
+    ]
+    cards = {c["id"]: c["cards"] for c in held}
+    out = [{"id": c["id"], "title": c["title"], "cards": cards.get(c["id"], [])} for c in wanted]
+    for c in held:
+        if c["id"] not in ids and c["cards"]:
+            n = len(c["cards"])
+            problems.append(Refused(
+                f"chapter `{c['id']}` holds {n} card{'s' if n != 1 else ''} ({', '.join(x['id'] for x in c['cards'])}) "
+                "and cannot be dropped",
+                where=where, field="chapters",
+                fix=f"keep chapter `{c['id']}` in the list, or first move its cards to another chapter with `move_card` "
+                    "or remove them with `delete_card`",
+            ))
+    return out, problems

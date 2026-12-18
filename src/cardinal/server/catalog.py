@@ -99,12 +99,11 @@ def import_lesson(
             _store_imported(con, cid, card, revisions.Place(lid, chapter["id"], pi), client)
     # Cards this lesson no longer holds go away, with a last revision. Attempts stay forever. When
     # other lessons are imported in the same batch, one of them may take a card over, so wait.
-    marks = ",".join("?" for _ in keep)
+    kept = set(keep)
     gone = [
         r["id"]
-        for r in con.execute(
-            f"SELECT id FROM cards WHERE course_id = ? AND lesson_id = ? AND id NOT IN ({marks or 'NULL'})", (cid, lid, *keep)
-        )
+        for r in con.execute("SELECT id FROM cards WHERE course_id = ? AND lesson_id = ?", (cid, lid))
+        if r["id"] not in kept
     ]
     others = any(key != (cid, lid) for key in batch)
     if not others:
@@ -181,6 +180,70 @@ def export_lesson(con: sqlite3.Connection, course_id: str, lesson_id: str, *, pu
             "chapters": chapters,
         }
     )
+
+
+def _tally(counts: dict[str, int], status: str, live: bool, n: int) -> None:
+    counts[status] = counts.get(status, 0) + n
+    if status != "published" and live:
+        counts["held_back"] += n
+
+
+def _no_cards() -> dict[str, int]:
+    return {"draft": 0, "published": 0, "held_back": 0}
+
+
+def lesson_outline(con: sqlite3.Connection, course_id: str, lesson_id: str) -> dict | None:
+    """A lesson's title and chapters with how many cards each holds.
+
+    Counts are by the card as last saved: `draft` includes the `held_back` cards, whose newer edit has
+    not been published and who learners still see as they were last published.
+    """
+    lesson = con.execute("SELECT title FROM lessons WHERE course_id = ? AND id = ?", (course_id, lesson_id)).fetchone()
+    if lesson is None:
+        return None
+    chapters = [
+        {"id": r["id"], "title": r["title"], "cards": _no_cards()}
+        for r in con.execute(
+            "SELECT id, title FROM chapters WHERE course_id = ? AND lesson_id = ? ORDER BY position", (course_id, lesson_id)
+        )
+    ]
+    by_id = {c["id"]: c for c in chapters}
+    total = _no_cards()
+    for r in con.execute(
+        "SELECT chapter_id, status, published_rev IS NOT NULL AS live, COUNT(*) AS n FROM cards "
+        "WHERE course_id = ? AND lesson_id = ? GROUP BY chapter_id, status, live",
+        (course_id, lesson_id),
+    ):
+        _tally(by_id[r["chapter_id"]]["cards"], r["status"], bool(r["live"]), r["n"])
+        _tally(total, r["status"], bool(r["live"]), r["n"])
+    return {"id": lesson_id, "title": lesson["title"], "cards": total, "chapters": chapters}
+
+
+def course_outline(con: sqlite3.Connection, course_id: str) -> dict | None:
+    """A course with its lessons, their chapters and card counts, and the acronyms that need no expansion."""
+    course = con.execute("SELECT * FROM courses WHERE id = ?", (course_id,)).fetchone()
+    if course is None:
+        return None
+    lessons = [
+        lesson_outline(con, course_id, r["id"])
+        for r in con.execute("SELECT id FROM lessons WHERE course_id = ? ORDER BY position, id", (course_id,))
+    ]
+    total = _no_cards()
+    for lesson in lessons:
+        for key, n in lesson["cards"].items():
+            total[key] += n
+    first = con.execute(
+        "SELECT course_json FROM lessons WHERE course_id = ? ORDER BY position, id LIMIT 1", (course_id,)
+    ).fetchone()
+    acronyms = json.loads(first["course_json"]).get("acronyms", []) if first else []
+    return {
+        "id": course_id,
+        "code": course["code"],
+        "title": course["title"],
+        "acronyms": acronyms,
+        "cards": total,
+        "lessons": lessons,
+    }
 
 
 def export_text(con: sqlite3.Connection, course_id: str, lesson_id: str) -> str | None:

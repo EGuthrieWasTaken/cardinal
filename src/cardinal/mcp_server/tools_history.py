@@ -2,32 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Callable, TypeVar
+from typing import Annotated
 
 from mcp.server.mcpserver import Context
 from mcp_types import CallToolResult
 from pydantic import Field
 
 from ..server import authoring, revisions
-from .calls import Call, Problem, ToolFailure
-
-T = TypeVar("T")
-
-Course = Annotated[str, Field(description="The course id, as `list_courses` shows it.")]
-CardId = Annotated[str, Field(description="The card id.")]
-
-
-def need_course(call: Call, course: str) -> None:
-    if call.con.execute("SELECT 1 FROM courses WHERE id = ?", (course,)).fetchone() is None:
-        raise ToolFailure(Problem("no such course", where=f"course `{course}`", fix="call `list_courses` for the course ids"))
-
-
-def explain(card: str, work: Callable[[], T]) -> T:
-    """Run `work`, turning a revision problem into a failure about `card`."""
-    try:
-        return work()
-    except revisions.RevisionError as err:
-        raise ToolFailure(Problem(err.problem, card=card, field=err.field, fix=err.fix)) from err
+from .calls import Call
+from .tools_common import CardId, Course, explain, need_course
 
 
 def register(server) -> None:
@@ -45,7 +28,7 @@ def register(server) -> None:
 
         def work(call: Call):
             need_course(call, course)
-            return {"card": card, "revisions": explain(card, lambda: revisions.history(call.con, course, card))}
+            return {"card": card, "revisions": explain(lambda: revisions.history(call.con, course, card), card=card)}
 
         return box.read(ctx, work)
 
@@ -70,7 +53,7 @@ def register(server) -> None:
 
         def work(call: Call):
             need_course(call, course)
-            done = explain(card, lambda: authoring.rollback(call.con, course, card, rev, client=call.client))
+            done = explain(lambda: authoring.rollback(call.con, course, card, rev, client=call.client), card=card)
             return {
                 "card": done.card,
                 "rev": done.rev,
