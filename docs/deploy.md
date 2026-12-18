@@ -37,6 +37,10 @@ Everything is an environment variable; the `--host`, `--port` and `--data-dir` f
 | `CARDINAL_ACCESS_AUDIENCE` | unset | the protected application's audience tag |
 | `CARDINAL_ACCESS_KEYS` | unset | the proxy's signing keys as a JWKS document or the path of a file holding one; unset means they are fetched from the team domain |
 | `CARDINAL_SECURE_COOKIES` | automatic | `1` or `0` forces the pairing cookie's `Secure` flag; by default it is set whenever the request arrived over HTTPS |
+| `CARDINAL_ACCESS_CLIENT_ID` | unset | only for `cardinal mcp --remote` on an agent's own computer: the client id of the access proxy's service token, sent to the remote cardinal; needs `CARDINAL_ACCESS_CLIENT_SECRET` |
+| `CARDINAL_ACCESS_CLIENT_SECRET` | unset | only for `cardinal mcp --remote`: the secret of that service token |
+
+On the computer that runs `cardinal mcp --remote`, `CARDINAL_TOKEN` is not a server setting: it is the bearer token to send to the remote cardinal. The server's own settings are read only by `cardinal serve`, `cardinal import` and `cardinal export`.
 
 Setting both `CARDINAL_TOKEN` and `CARDINAL_TRUST_PROXY` is an error: pick one mode.
 

@@ -1,0 +1,56 @@
+"""Build the MCP server and its HTTP transport settings."""
+
+from __future__ import annotations
+
+from mcp.server.mcpserver import MCPServer
+from mcp.server.transport_security import TransportSecuritySettings
+
+from .. import server as _service  # `cardinal.server`: for the version only
+from ..server.db import Database
+from .calls import Toolbox
+
+NAME = "cardinal"
+MCP_PATH = "/mcp"
+
+INSTRUCTIONS = (
+    "Cardinal turns course material into short, interactive card lessons. "
+    "You write and fix the lessons through these tools; the server validates, stores and renders them."
+)
+
+
+class CardinalServer(MCPServer):
+    """The MCP server, with the toolbox that runs its tools against the database."""
+
+    cardinal: Toolbox
+
+
+def build_server(db: Database, *, transport: str) -> CardinalServer:
+    """The server for one transport (`http` or `stdio`) on one database."""
+    server = CardinalServer(NAME, instructions=INSTRUCTIONS, version=_service.version())
+    server.cardinal = Toolbox(db, transport)
+    return server
+
+
+def run_stdio(db: Database) -> None:
+    """Serve the tools over stdin and stdout on a local database, until the agent closes the pipe.
+
+    Nothing but protocol messages may be written to stdout, so any message goes to stderr.
+    """
+    db.prepare()
+    build_server(db, transport="stdio").run("stdio")
+
+
+def transport_security(*, loopback_only: bool) -> TransportSecuritySettings:
+    """Host and Origin checks for the HTTP endpoint.
+
+    With no access mode (loopback) the only protection against a hostile web page that points its own
+    name at 127.0.0.1 is to accept loopback names alone. Behind a token or a verified proxy the access
+    check is the guard, and the Host header is whatever public name the tunnel uses.
+    """
+    if loopback_only:
+        return TransportSecuritySettings(
+            enable_dns_rebinding_protection=True,
+            allowed_hosts=["127.0.0.1:*", "localhost:*", "[::1]:*"],
+            allowed_origins=["http://127.0.0.1:*", "http://localhost:*", "http://[::1]:*"],
+        )
+    return TransportSecuritySettings(enable_dns_rebinding_protection=False)

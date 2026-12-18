@@ -14,6 +14,8 @@ from starlette.types import Scope
 
 from . import catalog, progress, version
 from .access import PAIR_PAGE, AccessMiddleware, make_verifier, pair_response
+from ..mcp_server import build_server
+from ..mcp_server.server import MCP_PATH, transport_security
 from ..paths import web_dir
 from .db import Database
 from .settings import Settings
@@ -178,14 +180,23 @@ def create_app(settings: Settings, *, check_settings: bool = True) -> FastAPI:
     db = Database(settings.data_dir)
     verifier = make_verifier(settings)
 
+    mcp = build_server(db, transport="http")
+    # Mounted at /mcp itself (not under a prefix), so a client that posts to `/mcp` is never redirected.
+    mcp_app = mcp.streamable_http_app(
+        streamable_http_path=MCP_PATH, transport_security=transport_security(loopback_only=settings.access_mode == "loopback"),
+    )
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         db.prepare()
-        yield
+        async with mcp.session_manager.run():
+            yield
 
     app = FastAPI(title="Cardinal", version=version(), lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.db = db
+    app.state.mcp = mcp
+    app.router.routes.extend(mcp_app.routes)
 
     @app.get("/healthz")
     def healthz() -> JSONResponse:

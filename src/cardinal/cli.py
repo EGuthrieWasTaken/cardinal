@@ -115,6 +115,23 @@ def _export(args: argparse.Namespace) -> int:
     return 0
 
 
+def _mcp(args: argparse.Namespace) -> int:
+    """Serve the MCP tools over stdio, on the local database or relayed to a remote cardinal."""
+    if args.remote:
+        from .mcp_server import relay
+
+        return relay.run(args.remote)
+    from .mcp_server import run_stdio
+    from .server.db import Database, MigrationError
+
+    try:
+        run_stdio(Database(_settings(args).data_dir))
+    except MigrationError as exc:
+        print(f"cardinal: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def _add_server_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--data-dir", help="where the database lives (default: CARDINAL_DATA_DIR, else ~/.local/share/cardinal)")
 
@@ -146,6 +163,13 @@ def main(argv: list[str] | None = None) -> int:
     ex.add_argument("--lesson", help="only this lesson, as <course>/<lesson>")
     _add_server_options(ex)
     ex.set_defaults(func=_export)
+
+    mc = sub.add_parser("mcp", help="serve the MCP tools over stdio, for an agent that starts cardinal itself")
+    mc.add_argument("--remote", metavar="URL",
+                    help="relay to the cardinal server at URL instead of opening a local database; "
+                         "credentials come from CARDINAL_TOKEN, or CARDINAL_ACCESS_CLIENT_ID and CARDINAL_ACCESS_CLIENT_SECRET")
+    _add_server_options(mc)
+    mc.set_defaults(func=_mcp)
     args = parser.parse_args(argv)
     return args.func(args)
 

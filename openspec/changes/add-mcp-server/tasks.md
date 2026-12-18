@@ -2,9 +2,9 @@
 
 ## 1. MCP plumbing
 
-- [ ] 1.1 Mount the SDK's streamable HTTP server at `/mcp` behind the access-mode middleware; verify an unauthenticated call gets 401 in token and trusted-proxy modes
-- [ ] 1.2 Add `cardinal mcp` over stdio, locally and with `--remote`; verify with a test client that both transports list identical tools
-- [ ] 1.3 Add the error convention and per-call transactions; verify a failing batch leaves the database unchanged
+- [x] 1.1 Mount the SDK's streamable HTTP server at `/mcp` behind the access-mode middleware; verify an unauthenticated call gets 401 in token and trusted-proxy modes
+- [x] 1.2 Add `cardinal mcp` over stdio, locally and with `--remote`; verify with a test client that both transports list identical tools
+- [x] 1.3 Add the error convention and per-call transactions; verify a failing batch leaves the database unchanged
 
 ## 2. Revisions
 
