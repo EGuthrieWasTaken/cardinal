@@ -28,7 +28,7 @@
 
 ## 5. Agent guidance
 
-- [ ] 5.1 Add `list_widgets` from the widget schemas; verify every library widget appears with a valid schema
+- [x] 5.1 Add `list_widgets` from the widget schemas; verify every library widget appears with a valid schema
 - [ ] 5.2 Write the authoring guide and serve it as a prompt and a resource; verify each validation rule it states is enforced by a test
 
 ## 6. Export and import
