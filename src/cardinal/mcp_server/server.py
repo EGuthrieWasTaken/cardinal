@@ -7,7 +7,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 
 from .. import server as _service  # `cardinal.server`: for the version only
 from ..server.db import Database
-from . import tools_cards, tools_history, tools_learner, tools_orientation, tools_publish, tools_widgets
+from . import guide, tools_cards, tools_history, tools_learner, tools_orientation, tools_publish, tools_widgets
 from .calls import Toolbox
 
 NAME = "cardinal"
@@ -15,7 +15,8 @@ MCP_PATH = "/mcp"
 
 INSTRUCTIONS = (
     "Cardinal turns course material into short, interactive card lessons. "
-    "You write and fix the lessons through these tools; the server validates, stores and renders them."
+    "You write and fix the lessons through these tools; the server validates, stores and renders them. "
+    f"New to cardinal? Read the authoring guide first: the `{guide.PROMPT}` prompt, or the `{guide.URI}` resource."
 )
 
 
@@ -35,6 +36,7 @@ def build_server(db: Database, *, transport: str) -> CardinalServer:
     tools_history.register(server)
     tools_learner.register(server)
     tools_widgets.register(server)
+    guide.register(server)
     return server
 
 

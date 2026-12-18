@@ -30,6 +30,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "cardinal.server" = ["migrations/*.sql"]
+"cardinal.mcp_server" = ["*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

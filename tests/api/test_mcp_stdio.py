@@ -57,14 +57,20 @@ def test_the_stdio_command_serves_the_same_tools_as_the_http_endpoint(tmp_path, 
         async with http_client(f"{http.url}/mcp") as over_http:
             http_tools = listing((await over_http.list_tools()).tools)
             http_name, http_instructions = over_http.server_info.name, over_http.instructions
+            http_guide = (await over_http.read_resource("cardinal://guide/authoring")).contents[0].text
+            http_prompts = [p.name for p in (await over_http.list_prompts()).prompts]
         async with stdio_client("--data-dir", str(tmp_path / "stdio-data")) as over_stdio:
             stdio_tools = listing((await over_stdio.list_tools()).tools)
-            return http_tools, stdio_tools, (http_name, http_instructions), (over_stdio.server_info.name, over_stdio.instructions)
+            stdio_guide = (await over_stdio.read_resource("cardinal://guide/authoring")).contents[0].text
+            stdio_prompts = [p.name for p in (await over_stdio.list_prompts()).prompts]
+            return (http_tools, stdio_tools, (http_name, http_instructions), (over_stdio.server_info.name, over_stdio.instructions),
+                    (http_guide, http_prompts), (stdio_guide, stdio_prompts))
 
-    http_tools, stdio_tools, http_info, stdio_info = run(both)
+    http_tools, stdio_tools, http_info, stdio_info, http_guide, stdio_guide = run(both)
     assert {"get_card_history", "rollback_card"} <= set(http_tools)  # not two empty lists that happen to match
     assert stdio_tools == http_tools
     assert stdio_info == http_info
+    assert stdio_guide == http_guide and http_guide[1] == ["authoring-guide"] and http_guide[0].startswith("# Cardinal authoring guide")
 
 
 def test_the_stdio_command_creates_its_database_in_the_data_directory(tmp_path):
