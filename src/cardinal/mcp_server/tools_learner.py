@@ -60,3 +60,48 @@ def register(server) -> None:
             )
 
         return box.read(ctx, work)
+
+    @server.tool()
+    def get_mistakes(
+        ctx: Context,
+        course: Annotated[str | None, Field(description="Only this course (an id from `list_courses`). Leave out for every course.")] = None,
+        lesson: Annotated[str | None, Field(description="Only this lesson (an id from `get_course`). Needs `course`.")] = None,
+        since: Annotated[
+            str | None,
+            Field(description="Start of the range, inclusive: `YYYY-MM-DD` (the start of that UTC day) or an ISO 8601 timestamp."),
+        ] = None,
+        until: Annotated[
+            str | None,
+            Field(description="End of the range, inclusive: `YYYY-MM-DD` (the end of that UTC day) or an ISO 8601 timestamp."),
+        ] = None,
+        days: Annotated[
+            int | None, Field(description="The past N days up to now, such as 7 for last week. Use this or `since`, not both.")
+        ] = None,
+        limit: Annotated[
+            int, Field(description=f"The most cards listed in each group (up to {insight.MAX_LIMIT}); counts always cover them all.")
+        ] = insight.DEFAULT_CARDS,
+    ) -> CallToolResult:
+        """Show the learner's wrong answers grouped two ways, so you can see what to teach again.
+
+        `by_misconception` groups them by the misconception tag the chosen option carried (a group named
+        null holds wrong answers that carried none). `by_tag` groups them by the tags of their cards, such
+        as `topic:rates` or `exam:midterm` (null holds cards with no tag); a card with two tags counts under
+        both, and the layout flag `quiz` is not a group. Each group has its `count` of wrong answers,
+        the `cards` involved (most-missed first, the most recently missed among equals, each with its wrong
+        answers newest first: the answer given, its mode and time) and `more_cards`, how many cards `limit` left out of the list.
+
+        An answer that was graded under an answer key the card no longer has is left out, because it may
+        not be wrong today; `summary.left_out_stale` counts them (`get_progress` shows them). An answer
+        given before the learner reset the card stays, marked `before_reset`.
+        """
+
+        def work(call: Call):
+            if course is not None:
+                need_course(call, course)
+            return explain(
+                lambda: insight.mistakes(
+                    call.con, course=course, lesson=lesson, since=since, until=until, days=days, limit=limit
+                )
+            )
+
+        return box.read(ctx, work)

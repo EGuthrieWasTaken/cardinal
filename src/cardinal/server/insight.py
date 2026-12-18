@@ -92,13 +92,19 @@ class _Cards:
             for r in con.execute(f"SELECT course_id, card_id, MAX(at) AS at FROM reset_cards {where} GROUP BY course_id, card_id", args)
         }
 
-    def title(self, course: str, card: str, seen_as: dict | None = None) -> str | None:
-        """The card's title now (as learners see it, else as authored), else the one the learner saw."""
+    def _content(self, course: str, card: str, seen_as: dict | None) -> dict:
+        """The card as it is now (as learners see it, else as authored), else the revision the learner answered."""
         found = self.learner.get((course, card))
         raw = found["data"] if found else self.working.get((course, card))
-        data = _json(raw) if raw else seen_as
-        title = (data or {}).get("title")
+        return (_json(raw) if raw else seen_as) or {}
+
+    def title(self, course: str, card: str, seen_as: dict | None = None) -> str | None:
+        title = self._content(course, card, seen_as).get("title")
         return title if isinstance(title, str) else None
+
+    def tags(self, course: str, card: str, seen_as: dict | None = None) -> list[str]:
+        value = self._content(course, card, seen_as).get("tags")
+        return [t for t in value if isinstance(t, str)] if isinstance(value, list) else []
 
     def fingerprint(self, course: str, card: str) -> str | None:
         found = self.learner.get((course, card))
@@ -128,6 +134,14 @@ def _answer(attempt: sqlite3.Row, content: dict | None) -> dict[str, Any]:
 
 
 _EFFECTIVE_LESSON = "COALESCE(c.lesson_id, {t}.lesson_id)"
+# Attempts with the card as it is now (`c`) and the revision the learner answered (`r`, null if none holds it).
+_FROM_ATTEMPTS = (
+    "FROM attempts a LEFT JOIN cards c ON c.course_id = a.course_id AND c.id = a.card_id "
+    "LEFT JOIN card_revisions r ON r.course_id = a.course_id AND r.card_id = a.card_id AND r.rev = a.rev"
+)
+#: Tags that say how a card is laid out, not what it is about.
+LAYOUT_TAGS = frozenset({"quiz"})
+DEFAULT_CARDS = 20
 
 
 def _scope_sql(table: str, course: str | None, lesson: str | None, first: str | None, last: str | None) -> tuple[str, list]:
@@ -170,10 +184,7 @@ def progress(
 
     a_where, a_args = _scope_sql("a", course, lesson, first, last)
     s_where, s_args = _scope_sql("s", course, lesson, first, last)
-    from_attempts = (
-        "FROM attempts a LEFT JOIN cards c ON c.course_id = a.course_id AND c.id = a.card_id "
-        "LEFT JOIN card_revisions r ON r.course_id = a.course_id AND r.card_id = a.card_id AND r.rev = a.rev"
-    )
+    from_attempts = _FROM_ATTEMPTS
     from_seen = "FROM seen s LEFT JOIN cards c ON c.course_id = s.course_id AND c.id = s.card_id"
 
     def count(sql: str, args: list) -> int:
@@ -243,4 +254,87 @@ def progress(
         "correct": attempts(True),
         "wrong": attempts(False),
         "truncated": any(n > limit for n in totals.values()),
+    }
+
+
+# -- mistakes -------------------------------------------------------------------------------
+
+def _groups(wrongs: list[dict[str, Any]], label: str, names_of, limit: int) -> list[dict[str, Any]]:
+    """Group wrong answers by each name `names_of` gives for them; a name of None is the group of those with none."""
+    groups: dict[str | None, dict[tuple[str, str], dict[str, Any]]] = {}
+    for w in wrongs:
+        for name in names_of(w):
+            card = groups.setdefault(name, {}).setdefault(w["key"], {**w["card"], "count": 0, "answers": []})
+            card["count"] += 1
+            card["answers"].append(w["answer"])
+    out = []
+    for name, by_card in groups.items():
+        # Newest first, then (stably) the card with the most wrong answers first.
+        ordered = sorted(sorted(by_card.values(), key=lambda c: c["answers"][0]["at"], reverse=True), key=lambda c: -c["count"])
+        out.append({
+            label: name,
+            "count": sum(c["count"] for c in ordered),
+            "cards": ordered[:limit],
+            "more_cards": max(0, len(ordered) - limit),
+        })
+    out.sort(key=lambda g: (-g["count"], g[label] is None, g[label] or ""))
+    return out
+
+
+def mistakes(
+    con: sqlite3.Connection,
+    *,
+    course: str | None = None,
+    lesson: str | None = None,
+    since: str | None = None,
+    until: str | None = None,
+    days: int | None = None,
+    limit: int = DEFAULT_CARDS,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Wrong answers grouped by the misconception recorded with them and by the tags of their cards.
+
+    An answer graded under an answer key the card no longer has is left out (and counted), because it may
+    not be wrong today. One answered before a reset stays, marked `before_reset`.
+    """
+    _check_scope(con, course, lesson)
+    first, last = _range(since, until, days, now or datetime.now(timezone.utc))
+    limit = _limit(limit)
+    cards = _Cards(con, course)
+    where, args = _scope_sql("a", course, lesson, first, last)
+
+    wrongs: list[dict[str, Any]] = []
+    left_out = 0
+    for a in con.execute(
+        f"SELECT a.*, {_EFFECTIVE_LESSON.format(t='a')} AS lesson_now, r.content_json AS seen_as {_FROM_ATTEMPTS} "
+        f"WHERE {where} AND a.correct = 0 ORDER BY a.at DESC, a.id DESC",
+        args,
+    ):
+        key = (a["course_id"], a["card_id"])
+        current = cards.fingerprint(*key)
+        if current is not None and current != a["fingerprint"]:
+            left_out += 1
+            continue
+        content = _json(a["seen_as"])
+        reset = cards.resets.get(key)
+        answer: dict[str, Any] = {"answer": _answer(a, content), "mode": a["mode"], "at": a["at"]}
+        if a["misconception"]:
+            answer["misconception"] = a["misconception"]
+        answer["before_reset"] = reset is not None and reset > a["at"]
+        wrongs.append({
+            "key": key,
+            "card": {
+                "course": a["course_id"], "lesson": a["lesson_now"], "card": a["card_id"],
+                "title": cards.title(*key, seen_as=content),
+            },
+            "tags": [t for t in cards.tags(*key, seen_as=content) if t not in LAYOUT_TAGS] or [None],
+            "misconception": a["misconception"] or None,
+            "answer": answer,
+        })
+
+    return {
+        "range": {"since": first, "until": last},
+        "summary": {"wrong": len(wrongs), "cards": len({w["key"] for w in wrongs}), "left_out_stale": left_out},
+        "by_misconception": _groups(wrongs, "misconception", lambda w: [w["misconception"]], limit),
+        "by_tag": _groups(wrongs, "tag", lambda w: w["tags"], limit),
     }
