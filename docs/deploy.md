@@ -201,6 +201,12 @@ Set `CARDINAL_EXPORT_DIR` (or start `cardinal serve` with `--export-dir`) and ca
 - The nightly run happens only while `cardinal serve` is running. If the computer was asleep at that time the export runs when it wakes; if cardinal was not running, that night is skipped, and the next export covers everything anyway, since each one writes all content that differs from the files. `export_now` runs it at any time.
 - `cardinal mcp` serves `export_now` too, from `--export-dir` or `CARDINAL_EXPORT_DIR`; with `--remote` it is the remote cardinal's directory that is used.
 
+## Checking custom widgets
+
+When an agent adds a one-off widget to a course (see [content-format.md](content-format.md)), the server runs it in a headless Chromium before any card can use it, so a widget that throws, reports nothing or reaches for the network never reaches a learner. That check needs Playwright and a Chromium: `pip install 'cardinal[walkthrough]'` and `playwright install chromium` where `cardinal serve` (or `cardinal mcp`) runs. `CARDINAL_CHROMIUM` names a Chromium executable to use instead of Playwright's own.
+
+**The container image has neither**, to stay small. There the check cannot run: a custom widget stays a draft, a card that uses it cannot be published, and the tool result says why (`verification.state` is `unavailable`). Library widgets, and every other tool, are unaffected. To use custom widgets from the image, build an image of your own that adds the extra and Chromium to this one, or run `cardinal serve` on the host.
+
 ## Installing on a phone
 
 A browser installs cardinal as an app only from a secure origin: HTTPS, or `localhost` itself. A server reached over plain HTTP at a LAN address can be used in the browser but cannot be installed. Through the tunnel the address is HTTPS already.
