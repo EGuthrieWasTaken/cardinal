@@ -158,7 +158,7 @@ For [trusted-proxy mode](#mode-3-trusted-proxy-cloudflare-tunnel-and-access) put
 - **Health.** `docker ps` shows `healthy` once `/healthz` answers; the check needs no token in any mode.
 - **Another base image.** `docker build --build-arg PYTHON_IMAGE=<image> .` builds on a different Python 3.11 or newer image, for instance a mirror of `python:3.12-slim`.
 
-CI builds this image and runs exactly this sequence on every pull request: start, wait for healthy, import, answer, remove the container, start a new one on the same volume and look for the data (`tools/check_container.py`).
+CI builds this image and runs exactly this sequence on every pull request: start, wait for healthy, import, answer, add a working and a broken custom widget through `/mcp` and see the browser check pass one and fail the other, remove the container, start a new one on the same volume and look for the data (`tools/check_container.py`).
 
 ## Safe by default
 
@@ -205,7 +205,7 @@ Set `CARDINAL_EXPORT_DIR` (or start `cardinal serve` with `--export-dir`) and ca
 
 When an agent adds a one-off widget to a course (see [content-format.md](content-format.md)), the server runs it in a headless Chromium before any card can use it, so a widget that throws, reports nothing or reaches for the network never reaches a learner. That check needs Playwright and a Chromium: `pip install 'cardinal[walkthrough]'` and `playwright install chromium` where `cardinal serve` (or `cardinal mcp`) runs. `CARDINAL_CHROMIUM` names a Chromium executable to use instead of Playwright's own.
 
-**The container image has neither**, to stay small. There the check cannot run: a custom widget stays a draft, a card that uses it cannot be published, and the tool result says why (`verification.state` is `unavailable`). Library widgets, and every other tool, are unaffected. To use custom widgets from the image, build an image of your own that adds the extra and Chromium to this one, or run `cardinal serve` on the host.
+**The container image has both.** It installs Playwright and Chromium's headless shell (with the system libraries it needs) under `/ms-playwright`, so the check runs inside the container as the unprivileged service user, and CI's container job adds a widget through the running server's `/mcp` endpoint to prove it. This makes the image about three times larger (roughly 0.5 GB without the browser, 1.7 GB with it). Where there is no browser (a `cardinal serve` on a host without the extra, or an image built without these steps), the check cannot run: a custom widget stays a draft, a card that uses it cannot be published, and the tool result says why (`verification.state` is `unavailable`). Library widgets, and every other tool, are unaffected.
 
 ## Installing on a phone
 

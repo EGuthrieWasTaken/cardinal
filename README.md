@@ -172,7 +172,7 @@ In Claude Code, the OpenSpec skills are available in this repository: `/openspec
 | Workflow lint | `actionlint` over the GitHub Actions workflows |
 | Python tests | `pytest` over the validator, schema, writer and packaging (no browser, no server) |
 | API tests | `pytest -m api`: access modes, progress, the deployment guide's configurations |
-| Container image | builds the image, runs it, removes and recreates it on the same volume (`tools/check_container.py`) |
+| Container image | builds the image, runs it, checks a custom widget in its Chromium, removes and recreates it on the same volume (`tools/check_container.py`) |
 | Browser tests | Node unit tests, then the player's tests and the render walk-through in headless Chromium |
 | `ci` | The gate: fails if any job above failed or was cancelled |
 

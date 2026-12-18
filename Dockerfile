@@ -27,14 +27,26 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     CARDINAL_HOST=0.0.0.0 \
     CARDINAL_PORT=8765 \
-    CARDINAL_DATA_DIR=/data
+    CARDINAL_DATA_DIR=/data \
+    PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin cardinal \
  && mkdir /data \
  && chown cardinal:cardinal /data
 
+# A custom widget is run in a headless Chromium before any card can use it (docs/deploy.md, "Checking
+# custom widgets"), so the image carries Playwright and the headless shell, with the libraries it needs.
+# This comes ahead of the wheel so that a new cardinal does not download the browser again. It is
+# installed as root into a folder every user can read, and the service starts it without a sandbox of its own.
+# libatomic1 is for Playwright's own Node, which this image lacks, and is needed before it can install the rest.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libatomic1 \
+ && pip install playwright \
+ && playwright install --with-deps --only-shell chromium \
+ && rm -rf /var/lib/apt/lists/*
+
 COPY --from=wheel /wheels /wheels
-RUN pip install /wheels/cardinal-*.whl && rm -rf /wheels
+RUN pip install "$(ls /wheels/cardinal-*.whl)[walkthrough]" && rm -rf /wheels
 
 USER cardinal
 WORKDIR /data
