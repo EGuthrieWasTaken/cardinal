@@ -8,6 +8,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 
 from .. import server as _service  # `cardinal.server`: for the version only
+from ..server.custom_widgets import Verifier
 from ..server.db import Database
 from . import (
     guide, tools_cards, tools_custom_widgets, tools_export, tools_history, tools_learner, tools_orientation,
@@ -31,13 +32,18 @@ class CardinalServer(MCPServer):
     cardinal: Toolbox
     #: Where `export_now` writes; None when this server was started with no export directory.
     export_dir: Path | None
+    #: The browser check for custom widgets; None when this server has no browser to check with.
+    widget_verifier: Verifier | None
 
 
-def build_server(db: Database, *, transport: str, export_dir: Path | None = None) -> CardinalServer:
+def build_server(
+    db: Database, *, transport: str, export_dir: Path | None = None, widget_verifier: Verifier | None = None
+) -> CardinalServer:
     """The server for one transport (`http` or `stdio`) on one database."""
     server = CardinalServer(NAME, instructions=INSTRUCTIONS, version=_service.version())
     server.cardinal = Toolbox(db, transport)
     server.export_dir = export_dir
+    server.widget_verifier = widget_verifier
     tools_orientation.register(server)
     tools_cards.register(server)
     tools_publish.register(server)
@@ -50,13 +56,13 @@ def build_server(db: Database, *, transport: str, export_dir: Path | None = None
     return server
 
 
-def run_stdio(db: Database, *, export_dir: Path | None = None) -> None:
+def run_stdio(db: Database, *, export_dir: Path | None = None, widget_verifier: Verifier | None = None) -> None:
     """Serve the tools over stdin and stdout on a local database, until the agent closes the pipe.
 
     Nothing but protocol messages may be written to stdout, so any message goes to stderr.
     """
     db.prepare()
-    build_server(db, transport="stdio", export_dir=export_dir).run("stdio")
+    build_server(db, transport="stdio", export_dir=export_dir, widget_verifier=widget_verifier).run("stdio")
 
 
 def transport_security(*, loopback_only: bool) -> TransportSecuritySettings:

@@ -15,14 +15,23 @@ import copy
 import json
 import re
 import sqlite3
-from typing import Any
+from typing import Any, Callable
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
 from ..jsonpatch import diff, merge
+from ..validation.findings import Finding
+from ..validation.runner import validate_lesson
+from ..validation.schema_check import CustomWidget
+from ..validation.verification import FAILED, PASSED, UNAVAILABLE, Verification
 from .db import now
 from .refusal import Refused, clip, raise_all
+
+__all__ = ["Verification"]  # the browser check's outcome, re-exported for the callers of `verify`
+
+#: A browser check: `(course, name, record) -> Verification`, where `record` is what `served` returns.
+Verifier = Callable[[str, str, dict[str, Any]], Verification]
 
 #: What a card's `widget.name` starts with when it names a custom widget.
 PREFIX = "custom:"
@@ -177,9 +186,58 @@ def _latest(con: sqlite3.Connection, course_id: str, name: str) -> sqlite3.Row:
     return row
 
 
+def stored_check(con: sqlite3.Connection, course_id: str, name: str, rev: int) -> dict[str, Any]:
+    """How a revision stands: `passed`, `failed` (with what failed) or `unverified` (never checked)."""
+    row = con.execute(
+        "SELECT ok, findings_json, time FROM custom_widget_checks WHERE course_id = ? AND name = ? AND rev = ?",
+        (course_id, name, rev),
+    ).fetchone()
+    if row is None:
+        return {"state": "unverified", "findings": []}
+    return {"state": PASSED if row["ok"] else FAILED, "findings": json.loads(row["findings_json"]), "time": row["time"]}
+
+
 def status(con: sqlite3.Connection, course_id: str, name: str, rev: int) -> str:
-    """Where a revision stands. Every widget is a draft until it is verified (see the walk-through)."""
-    return "draft"
+    """`published` when the revision passed its check (learners get the newest such revision), else `draft`."""
+    return "published" if stored_check(con, course_id, name, rev)["state"] == PASSED else "draft"
+
+
+def live_rev(con: sqlite3.Connection, course_id: str, name: str) -> int | None:
+    """The revision learners get: the newest that passed its check, or None."""
+    row = con.execute(
+        "SELECT MAX(rev) FROM custom_widget_checks WHERE course_id = ? AND name = ? AND ok = 1", (course_id, name)
+    ).fetchone()
+    return row[0]
+
+
+def record_check(con: sqlite3.Connection, course_id: str, name: str, rev: int, result: Verification) -> None:
+    """Keep what a check found for a revision, replacing an earlier result. A check that could not run keeps nothing."""
+    if result.state == UNAVAILABLE:
+        return
+    con.execute(
+        "INSERT OR REPLACE INTO custom_widget_checks (course_id, name, rev, time, ok, findings_json) VALUES (?, ?, ?, ?, ?, ?)",
+        (course_id, name, rev, now(), 1 if result.state == PASSED else 0, json.dumps(list(result.findings), ensure_ascii=False)),
+    )
+
+
+NO_BROWSER = (
+    "this cardinal has no headless browser to check widgets with. Install the walkthrough extra where it runs "
+    "(`pip install 'cardinal[walkthrough]'`, then `playwright install chromium`), then call `verify_widget`; "
+    "until a widget passes, it stays a draft and cards that use it cannot be published"
+)
+
+
+def run_check(verifier: Verifier | None, course_id: str, name: str, record: dict[str, Any]) -> Verification:
+    """Run the browser check on a widget record. It never raises: a check that breaks is a failed check."""
+    if verifier is None:
+        return Verification(UNAVAILABLE, message=NO_BROWSER)
+    try:
+        result = verifier(course_id, name, record)
+    except Exception as err:  # the check itself broke: fail closed, and say so
+        return Verification(FAILED, (f"the check could not be completed: {clip(str(err) or type(err).__name__, 200)}",))
+    if result.state == UNAVAILABLE and not result.message:
+        return Verification(UNAVAILABLE, message=NO_BROWSER)
+    return result
 
 
 def get(con: sqlite3.Connection, course_id: str, name: str, rev: int | None = None) -> dict[str, Any]:
@@ -200,40 +258,44 @@ def get(con: sqlite3.Connection, course_id: str, name: str, rev: int | None = No
         "rev": row["rev"],
         "current": row["rev"] == latest["rev"],
         "status": status(con, course_id, name, row["rev"]),
+        "verification": stored_check(con, course_id, name, row["rev"]),
+        "live_rev": live_rev(con, course_id, name),
         **_content(row),
         "revisions": history(con, course_id, name),
     }
 
 
 def history(con: sqlite3.Connection, course_id: str, name: str) -> list[dict[str, Any]]:
-    """The widget's revisions, newest first, each with a JSON Patch from the revision before it."""
+    """The widget's revisions, newest first, each with how its check went and a JSON Patch from the revision before it."""
     out, before = [], None
     for r in con.execute(
         "SELECT * FROM custom_widget_revisions WHERE course_id = ? AND name = ? ORDER BY rev", (course_id, name)
     ):
         content = _content(r)
+        state = stored_check(con, course_id, name, r["rev"])["state"]
         out.append({
             "rev": r["rev"], "time": r["time"], "client": r["client"], "op": r["op"],
-            "status": status(con, course_id, name, r["rev"]),
+            "verification": None if state == "unverified" else state,
             "diff": None if before is None else diff(before, content),
         })
         before = content
     return out[::-1]
 
 
-def served(con: sqlite3.Connection, course_id: str, name: str) -> dict[str, Any] | None:
-    """What the player needs to run a widget: its code, parameter schema, readouts and height; None if there is none."""
+def record_of(con: sqlite3.Connection, course_id: str, name: str, rev: int) -> dict[str, Any]:
+    """A revision as the player and the browser check need it: its code, parameter schema, readouts and height."""
     row = con.execute(
-        "SELECT r.* FROM custom_widgets w JOIN custom_widget_revisions r "
-        "ON r.course_id = w.course_id AND r.name = w.name AND r.rev = w.latest_rev "
-        "WHERE w.course_id = ? AND w.name = ?",
-        (course_id, name),
+        "SELECT * FROM custom_widget_revisions WHERE course_id = ? AND name = ? AND rev = ?", (course_id, name, rev)
     ).fetchone()
-    if row is None:
-        return None
     content = _content(row)
-    return {"widget": widget_id(course_id, name), "rev": row["rev"], "title": content["title"], "code": content["code"],
+    return {"widget": widget_id(course_id, name), "rev": rev, "title": content["title"], "code": content["code"],
             "params": content["params"], "readouts": content["readouts"], "height": content["height"]}
+
+
+def served(con: sqlite3.Connection, course_id: str, name: str) -> dict[str, Any] | None:
+    """What the player runs: the newest revision that passed its check; None when none has."""
+    rev = live_rev(con, course_id, name)
+    return None if rev is None else record_of(con, course_id, name, rev)
 
 
 def catalog(con: sqlite3.Connection, course_id: str) -> list[dict[str, Any]]:
@@ -252,8 +314,29 @@ def catalog(con: sqlite3.Connection, course_id: str) -> list[dict[str, Any]]:
             "height": content["height"],
             "status": status(con, course_id, name, row["rev"]),
             "rev": row["rev"],
+            "live_rev": live_rev(con, course_id, name),
         })
     return out
+
+
+# -- what validation needs ---------------------------------------------------------------------------
+
+def checks(con: sqlite3.Connection, course_id: str) -> dict[str, CustomWidget]:
+    """The course's custom widgets as validation sees them, by `custom:<course>/<name>`: newest revision and its check."""
+    out = {}
+    for name in names(con, course_id):
+        row = _latest(con, course_id, name)
+        content = _content(row)
+        notes = {r["name"]: r["note"] for r in content["readouts"]}
+        schema = {**content["params"], "x-readouts": list(notes), "x-readout-notes": notes}
+        check = stored_check(con, course_id, name, row["rev"])
+        out[widget_id(course_id, name)] = CustomWidget(schema, row["rev"], check["state"], tuple(check["findings"]))
+    return out
+
+
+def validate(con: sqlite3.Connection, course_id: str, lesson: dict[str, Any]) -> list[Finding]:
+    """`validate_lesson` for a lesson of this course, with the course's custom widgets in view."""
+    return validate_lesson(lesson, custom=checks(con, course_id))
 
 
 # -- changing ----------------------------------------------------------------------------------------

@@ -13,15 +13,23 @@ import copy
 import json
 import os
 import re
+import threading
 from pathlib import Path
+from typing import Any, Callable, TypeVar
 from urllib.parse import quote
 
 from ..content import iter_cards, read_lesson
 from ..devserver import serve
 from ..paths import repo_root, widgets_dir
-from .findings import ERROR, Finding
+from .findings import ERROR, WARNING, Finding
 from .runner import lesson_files
 from .textfields import card_text_fields
+from .verification import FAILED, PASSED, UNAVAILABLE, Verification
+
+T = TypeVar("T")
+
+#: The pattern of a card's `widget.name` for a one-off widget of a course, as the server and the player have it.
+CUSTOM = re.compile(r"^custom:([a-z0-9]+(?:-[a-z0-9]+)*)/([a-z0-9]+(?:-[a-z0-9]+)*)$")
 
 
 class WalkthroughUnavailable(RuntimeError):
@@ -51,7 +59,9 @@ def _publish_all(lesson: dict) -> dict:
     return doc
 
 
-def walk_lesson(page, base: str, lesson: dict, rel: str) -> list[Finding]:
+def walk_lesson(page, base: str, lesson: dict, rel: str, custom: dict[str, dict[str, Any]] | None = None) -> list[Finding]:
+    """Walk one lesson in `page`. `custom` maps `custom:<course>/<name>` to the widget record the server would send
+    (code, parameter schema, readouts, height); a custom widget not in it does not load, which is reported."""
     cards = {c.get("id"): c for _ch, c in iter_cards(lesson) if isinstance(c, dict)}
     page.route(re.compile(r"^[^?#]*/__lesson__\.json$"), lambda r: r.fulfill(
         status=200, content_type="application/json", body=json.dumps(_publish_all(lesson))))
@@ -66,6 +76,16 @@ def walk_lesson(page, base: str, lesson: dict, rel: str) -> list[Finding]:
             route.fulfill(status=404, body="not found")
 
     page.route(re.compile(r"^[^?#]*/__widgets__/[^/?#]+$"), widget_route)
+
+    def custom_route(route):
+        course, name = re.search(r"/api/widgets/([^/?#]+)/([^/?#]+)$", route.request.url.split("?", 1)[0]).groups()
+        record = (custom or {}).get(f"custom:{course}/{name}")
+        if record is None:
+            route.fulfill(status=404, content_type="application/json", body=json.dumps({"detail": f"no custom widget {course}/{name}"}))
+        else:
+            route.fulfill(status=200, content_type="application/json", body=json.dumps(record))
+
+    page.route(re.compile(r"^[^?#]*/api/widgets/[^/?#]+/[^/?#]+$"), custom_route)
     errors: list[str] = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     # The widgets are served from beside the player's own files (`/web/__widgets__/`), so that a widget's
@@ -84,7 +104,9 @@ def walk_lesson(page, base: str, lesson: dict, rel: str) -> list[Finding]:
                 ERROR, cid, _field_containing(card, t["source"]),
                 f"TeX expression `{t['source']}` failed to render: {t['message']}", file=rel))
         for w in r["widget"]:
-            findings.append(Finding(ERROR, cid, "widget", f"widget failed to load or mount: {w['message']}", file=rel))
+            # A sandbox refusal and a silent widget already say what happened; anything else failed to load or mount.
+            said = w["message"] if w.get("kind") in ("violation", "silent") else f"widget failed to load or mount: {w['message']}"
+            findings.append(Finding(ERROR, cid, "widget", said, file=rel))
         for p in r["page"]:
             findings.append(Finding(ERROR, cid, None, f"the card threw an error: {p.splitlines()[0]}", file=rel))
         a = r["answer"]
@@ -96,27 +118,130 @@ def walk_lesson(page, base: str, lesson: dict, rel: str) -> list[Finding]:
     return findings
 
 
-def walk_path(path: str | Path) -> list[Finding]:
-    """Walk every lesson file under `path`. Lessons that fail the schema are skipped
-    (the static checks already report them)."""
+# -- custom widgets ---------------------------------------------------------------------------------------------------
+
+#: What stands in for a custom widget the command line cannot reach: it mounts, reports one value and does nothing else.
+_HELD = {
+    "title": "Held by the server", "code": "readout({ held: 1 });", "height": 120,
+    "params": {"type": "object", "properties": {}}, "readouts": [{"name": "held", "note": "stands in for the widget"}],
+}
+
+
+def held_custom(lesson: dict, rel: str) -> tuple[list[Finding], dict[str, dict[str, Any]]]:
+    """For a lesson read from a file: a warning for each card that names a custom widget, and a stand-in for each.
+
+    A custom widget's code lives on the server, not in the lesson file, so the command line cannot walk it. The
+    server checks it when it is added, and does not publish a card that uses one that failed.
+    """
+    findings, stand_ins = [], {}
+    for _ch, card in iter_cards(lesson):
+        widget = card.get("widget") if isinstance(card, dict) else None
+        name = widget.get("name") if isinstance(widget, dict) else None
+        if isinstance(name, str) and CUSTOM.match(name):
+            stand_ins[name] = {**_HELD, "widget": name, "rev": 0}
+            findings.append(Finding(
+                WARNING, card.get("id"), "widget.name",
+                f"custom widget `{name}` is held by the server, not walked here: it is checked when it is added or changed, "
+                "and a card that uses it cannot be published until it passes", file=rel))
+    return findings, stand_ins
+
+
+def _in_thread(work: Callable[[], T]) -> T:
+    """Run `work` on a thread of its own and return what it returns (or raise what it raised).
+
+    Playwright's sync API refuses to start on a thread that already runs an event loop or another Playwright, so the
+    browser check never uses the caller's thread.
+    """
+    box: dict[str, Any] = {}
+
+    def run() -> None:
+        try:
+            box["value"] = work()
+        except BaseException as err:  # re-raised on the caller's thread
+            box["error"] = err
+
+    thread = threading.Thread(target=run, name="widget-check", daemon=True)
+    thread.start()
+    thread.join()
+    if "error" in box:
+        raise box["error"]
+    return box["value"]
+
+
+def _probe_lesson(widget: str) -> dict:
+    """A lesson of one card that uses the widget with no params of its own (so the widget's defaults apply)."""
+    card = {"id": "widget-check", "type": "try-it", "status": "published", "title": "Widget check", "body": "Checking the widget.",
+            "prompt": "Checking the widget.", "widget": {"name": widget, "params": {}}}
+    return {"schema_version": 1, "id": "widget-check", "title": "Widget check",
+            "course": {"id": "widget-check", "code": "CHECK", "title": "Widget check", "acronyms": []},
+            "chapters": [{"id": "check", "title": "Check", "cards": [card]}]}
+
+
+def verify_custom_widget(course: str, name: str, record: dict[str, Any]) -> Verification:
+    """Run a custom widget in the real player, in headless Chromium, and say whether it works.
+
+    It passes when the widget mounts, reports at least one of the readouts it declares, and breaks no rule of its
+    sandbox. The widget runs exactly as a learner's card would run it (the same player, the same sandboxed frame), on
+    a one-card lesson that gives it no params, so the schema's defaults apply. `unavailable` when this machine has no
+    Playwright or Chromium: that is no verdict on the widget.
+    """
+    widget = f"custom:{course}/{name}"
+    try:
+        findings = walk_in_browser(_probe_lesson(widget), {widget: record})
+    except WalkthroughUnavailable as exc:
+        return Verification(UNAVAILABLE, message=str(exc))
+    problems = tuple(dict.fromkeys(f.message for f in findings if f.severity == ERROR))
+    return Verification(FAILED, problems) if problems else Verification(PASSED)
+
+
+def walk_in_browser(lesson: dict, custom: dict[str, dict[str, Any]] | None = None, rel: str = "") -> list[Finding]:
+    """Walk one lesson held in memory in a headless Chromium of its own (see `walk_lesson` for `custom`).
+
+    Raises `WalkthroughUnavailable` where there is no Playwright or Chromium.
+    """
+    return _in_thread(lambda: _walk_in_browser(lesson, custom, rel))
+
+
+def _walk_in_browser(lesson: dict, custom: dict[str, dict[str, Any]] | None, rel: str) -> list[Finding]:
+    with serve(repo_root()) as base, _playwright() as p:
+        browser = _launch(p)
+        try:
+            page = browser.new_context().new_page()
+            page.set_default_timeout(15000)
+            return walk_lesson(page, base, lesson, rel, custom=custom)
+        finally:
+            browser.close()
+
+
+def _playwright():
     try:
         from playwright.sync_api import sync_playwright
-    except ImportError as exc:  # pragma: no cover
+    except ImportError as exc:
         raise WalkthroughUnavailable("the walk-through needs Playwright: pip install 'cardinal[walkthrough]' && playwright install chromium") from exc
+    return sync_playwright()
 
+
+def _launch(p):
+    kwargs: dict = {"args": ["--no-sandbox"]}
+    exe = _chromium()
+    if exe:
+        kwargs["executable_path"] = exe
+    try:
+        return p.chromium.launch(**kwargs)
+    except Exception as exc:
+        reason = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+        raise WalkthroughUnavailable(f"could not start headless Chromium ({reason}); try `playwright install chromium`") from exc
+
+
+def walk_path(path: str | Path) -> list[Finding]:
+    """Walk every lesson file under `path`. Lessons that fail the schema are skipped
+    (the static checks already report them). A custom widget is left to the server, with a warning."""
     from .runner import validate_lesson
 
     path = Path(path)
     findings: list[Finding] = []
-    with serve(repo_root()) as base, sync_playwright() as p:
-        kwargs: dict = {"args": ["--no-sandbox"]}
-        exe = _chromium()
-        if exe:
-            kwargs["executable_path"] = exe
-        try:
-            browser = p.chromium.launch(**kwargs)
-        except Exception as exc:  # pragma: no cover
-            raise WalkthroughUnavailable(f"could not start headless Chromium ({exc}); try `playwright install chromium`") from exc
+    with serve(repo_root()) as base, _playwright() as p:
+        browser = _launch(p)
         try:
             for f in lesson_files(path):
                 rel = str(f.relative_to(path)) if path.is_dir() else f.name
@@ -129,11 +254,13 @@ def walk_path(path: str | Path) -> list[Finding]:
                 if any(x.card_id is None and x.severity == ERROR for x in validate_lesson(lesson)
                        if x.field in ("chapters", "course", "schema_version", "id", "title")):
                     continue  # not a lesson the player can open
+                held, stand_ins = held_custom(lesson, rel)
+                findings.extend(held)
                 ctx = browser.new_context()
                 page = ctx.new_page()
                 page.set_default_timeout(15000)
                 try:
-                    findings.extend(walk_lesson(page, base, lesson, rel))
+                    findings.extend(walk_lesson(page, base, lesson, rel, custom=stand_ins))
                 finally:
                     ctx.close()
         finally:

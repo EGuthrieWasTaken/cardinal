@@ -10,7 +10,7 @@ Cardinal turns course material into short card lessons that one learner studies.
 4. `publish` makes cards visible. Valid cards go live and the others are held back with their errors, so one bad card never blocks the rest.
 5. Later, `get_progress`, `get_mistakes` and `start_review` show what the learner did, so you can fix a confusing card or write a better one. `get_card` finds a card by the number the learner saw. `get_card_history` and `rollback_card` undo an edit.
 
-A published card keeps showing its last published version while you work on a newer draft of it. Use `list_widgets` before writing a `try-it` card, because it lists the widgets and their parameters.
+A published card keeps showing its last published version while you work on a newer draft of it. Use `list_widgets` before writing a `try-it` card, because it lists the widgets and their parameters. If no library widget fits, `add_widget` adds a one-off widget to the course: it is code that runs in a sandboxed frame, so reach for it only when you must, and expect to fix it until its check passes.
 
 ## Card types
 
@@ -143,6 +143,7 @@ Text fields are Markdown with TeX between `\(` and `\)` (inline) or `\[` and `\]
 - `new-cards-are-drafts` — `create_cards` makes drafts. It refuses `status: "published"`, and a card goes live only through `publish`.
 - `errors-hold-back` — `publish` publishes every valid card you name and lists the others as held back with their errors, so the learner never sees a card that fails these rules.
 - `warnings-do-not-block` — A card with only warnings is published and the warnings come back with the result. Read them anyway.
+- `custom-widget-passes` — A card that names a custom widget (`custom:<course>/<name>`) is published only while the newest revision of that widget has passed its browser check. `add_widget`, `update_widget` and `rollback_widget` run the check and return what failed in `verification`; fix it with `update_widget`, or call `verify_widget` to check again.
 
 ## Conventions validation cannot check
 

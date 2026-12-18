@@ -4,8 +4,9 @@ cross-field rules a JSON Schema cannot express."""
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from functools import lru_cache
-from typing import Any
+from typing import Any, Mapping
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
@@ -15,6 +16,20 @@ from .findings import ERROR, Finding
 
 #: What a card's `widget.name` starts with when it names a custom widget (`custom:<course>/<name>`).
 CUSTOM_PREFIX = "custom:"
+
+
+@dataclass(frozen=True)
+class CustomWidget:
+    """What validation needs to know about a course's custom widget, as the server holds it.
+
+    `schema` has the shape of a library widget's schema (its `x-readouts` name the readouts); `rev` is the
+    newest revision and `check` how it stands: `passed`, `failed` (with `findings`) or `unverified`.
+    """
+
+    schema: dict[str, Any]
+    rev: int
+    check: str
+    findings: tuple[str, ...] = ()
 
 
 @lru_cache(maxsize=1)
@@ -90,8 +105,12 @@ def _dedupe(findings: list[Finding]) -> list[Finding]:
     return out
 
 
-def check_card_structure(lesson: dict[str, Any]) -> list[Finding]:
-    """Rules across fields: ids, answer indices, widgets and targets."""
+def check_card_structure(lesson: dict[str, Any], custom: Mapping[str, CustomWidget] | None = None) -> list[Finding]:
+    """Rules across fields: ids, answer indices, widgets and targets.
+
+    `custom` holds the custom widgets of the lesson's course, by `custom:<course>/<name>`. Without it a custom
+    widget's name is accepted unjudged: a lesson file alone cannot say what a course holds.
+    """
     out: list[Finding] = []
     schemas = widget_schemas()
     seen_ids: dict[str, int] = {}
@@ -110,18 +129,28 @@ def check_card_structure(lesson: dict[str, Any]) -> list[Finding]:
                 if correct >= len(opts):
                     out.append(Finding(ERROR, cid, "correct",
                                        f"`correct` is {correct} but the card has {len(opts)} options (indices 0 to {len(opts) - 1})"))
-            out.extend(_check_widget(cid, card, schemas))
+            out.extend(_check_widget(cid, card, schemas, custom))
     return out
 
 
-def _check_widget(cid: str | None, card: dict[str, Any], schemas: dict[str, dict[str, Any]]) -> list[Finding]:
+def _check_widget(
+    cid: str | None, card: dict[str, Any], schemas: dict[str, dict[str, Any]], custom: Mapping[str, CustomWidget] | None = None,
+) -> list[Finding]:
     widget = card.get("widget")
     if not isinstance(widget, dict) or not isinstance(widget.get("name"), str):
         return []
     name = widget["name"]
     schema = schemas.get(name)
+    held: CustomWidget | None = None
     if schema is None and name.startswith(CUSTOM_PREFIX):
-        return []  # a custom widget belongs to a course: only the server knows its schema
+        if custom is None:
+            return []  # a custom widget belongs to a course: only the server knows its schema
+        held = custom.get(name)
+        if held is None:
+            known = ", ".join(f"`{n}`" for n in sorted(custom)) or "none"
+            return [Finding(ERROR, cid, "widget.name", f"unknown custom widget `{name}`; this course's custom widgets: {known}",
+                            fix="add it with `add_widget`, or use a library widget (`list_widgets` lists both)")]
+        schema = held.schema
     if schema is None:
         known = ", ".join(sorted(schemas)) or "(none)"
         return [Finding(ERROR, cid, "widget.name", f"unknown widget `{name}`; available widgets: {known}")]
@@ -155,4 +184,18 @@ def _check_widget(cid: str | None, card: dict[str, Any], schemas: dict[str, dict
             if key not in readouts:
                 out.append(Finding(ERROR, cid, f"target.{key}",
                                    f"widget `{name}` has no readout `{key}`; its readouts: {', '.join(readouts)}"))
+    if held is not None and held.check != "passed":
+        out.append(_unchecked(cid, name, held))
     return out
+
+
+def _unchecked(cid: str | None, name: str, held: CustomWidget) -> Finding:
+    """A card cannot be published while the newest revision of its custom widget has not passed its check."""
+    if held.check == "failed":
+        why = f" ({'; '.join(held.findings)})" if held.findings else ""
+        message = f"custom widget `{name}` has not passed its checks: revision {held.rev} failed{why}"
+    else:
+        message = f"custom widget `{name}` has not been checked: revision {held.rev} has no passing check yet"
+    return Finding(ERROR, cid, "widget.name", message,
+                   fix="`get_widget` shows what is wrong; fix it with `update_widget` (or undo with `rollback_widget`), "
+                       "and `verify_widget` checks it again")

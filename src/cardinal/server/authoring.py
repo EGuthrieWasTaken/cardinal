@@ -17,9 +17,8 @@ from typing import Any
 from ..jsonpatch import merge
 from ..validation.findings import ERROR, Finding
 from ..validation.gate import publish_card
-from ..validation.runner import validate_lesson
 from ..validation.textfields import card_text_fields
-from . import catalog, revisions
+from . import catalog, custom_widgets, revisions
 from .cards import card_types, is_slug
 from .lookup import own_card
 from .refusal import Refused, clip, raise_all
@@ -55,7 +54,7 @@ def judge(
             chapter["cards"][here[0]] = draft
         else:
             chapter["cards"].insert(len(chapter["cards"]) if position is None else position, draft)
-    result = publish_card(doc, card["id"])
+    result = publish_card(doc, card["id"], custom=custom_widgets.checks(con, course_id))
     wants = card.get("status") == "published"
     return ("published" if wants and result.published else "draft"), tuple(result.findings)
 
@@ -220,7 +219,7 @@ def put_lesson(
         doc["chapters"], problems = _chapters(doc["chapters"], chapters, where)
     problems += [
         Refused(f.message, where=where, field=f.field, fix=f.fix)
-        for f in validate_lesson(doc)
+        for f in custom_widgets.validate(con, course_id, doc)
         if f.severity == ERROR and f.card_id is None
     ]
     if problems:
@@ -349,7 +348,7 @@ def create_cards(
         )
     ids = [card["id"] for card in cards]
     doc = catalog.export_lesson(con, course_id, lesson_id)
-    return ids, [f for f in validate_lesson(doc) if f.card_id in ids]
+    return ids, [f for f in custom_widgets.validate(con, course_id, doc) if f.card_id in ids]
 
 
 def delete_card(con: sqlite3.Connection, course_id: str, card_id: str, *, client: str) -> int:
@@ -536,7 +535,7 @@ def _findings_by_card(con: sqlite3.Connection, course_id: str, lesson_id: str) -
     doc = catalog.export_lesson(con, course_id, lesson_id)
     by_card: dict[str, list[Finding]] = {}
     lesson_level: list[Finding] = []
-    for f in validate_lesson(doc):
+    for f in custom_widgets.validate(con, course_id, doc):
         if f.card_id is None:
             lesson_level.append(f)
         else:

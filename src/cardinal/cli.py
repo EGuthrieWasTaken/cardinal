@@ -128,10 +128,11 @@ def _mcp(args: argparse.Namespace) -> int:
         return relay.run(args.remote)
     from .mcp_server import run_stdio
     from .server.db import Database, MigrationError
+    from .validation.walkthrough import verify_custom_widget
 
     try:
         settings = _settings(args)
-        run_stdio(Database(settings.data_dir), export_dir=settings.export_dir)
+        run_stdio(Database(settings.data_dir), export_dir=settings.export_dir, widget_verifier=verify_custom_widget)
     except MigrationError as exc:
         print(f"cardinal: {exc}", file=sys.stderr)
         return 1

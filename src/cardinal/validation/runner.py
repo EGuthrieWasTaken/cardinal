@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 from ..content import is_lesson_file, iter_cards, read_lesson
 from .computation import ComputationError, evaluate, within_tolerance
 from .findings import ERROR, WARNING, Finding, Report
-from .schema_check import check_card_structure, check_schema
+from .schema_check import CustomWidget, check_card_structure, check_schema
 from .text_checks import check_acronyms, check_card_text
 
 
@@ -34,14 +34,17 @@ def check_computation(card: dict[str, Any]) -> list[Finding]:
     return []
 
 
-def validate_lesson(lesson: Any) -> list[Finding]:
-    """All static findings for one lesson document, in lesson order."""
+def validate_lesson(lesson: Any, *, custom: Mapping[str, CustomWidget] | None = None) -> list[Finding]:
+    """All static findings for one lesson document, in lesson order.
+
+    `custom` is the course's custom widgets (see `check_card_structure`); the server passes it, a file check does not.
+    """
     if not isinstance(lesson, dict):
         return [Finding(ERROR, None, None, "lesson must be a JSON object")]
     findings = check_schema(lesson)
     if not isinstance(lesson.get("chapters"), list):
         return findings
-    findings += check_card_structure(lesson)
+    findings += check_card_structure(lesson, custom)
     cards = list(iter_cards(lesson)) if isinstance(lesson.get("chapters"), list) else []
     cards = [(ch, c) for ch, c in cards if isinstance(c, dict)]
     for _ch, card in cards:

@@ -337,7 +337,7 @@ def test_the_rule_ids_are_unique_across_the_guide():
 
 # -- rules the tools enforce ---------------------------------------------------------------------------
 
-TOOL_RULES = {"course-unique-id", "reserved-id", "new-cards-are-drafts", "errors-hold-back", "warnings-do-not-block"}
+TOOL_RULES = {"course-unique-id", "reserved-id", "new-cards-are-drafts", "errors-hold-back", "warnings-do-not-block", "custom-widget-passes"}
 
 
 def test_the_guide_states_exactly_the_tool_rules_these_tests_cover():
@@ -399,6 +399,23 @@ def test_warnings_do_not_block_a_card_with_only_a_warning_is_published_and_the_w
 
     assert got["published"] == ["c-warn"] and got["held_back"] == []
     assert any(w["card_id"] == "c-warn" and w["severity"] == "warning" for w in got["warnings"])
+
+
+def test_custom_widget_passes_a_card_waits_for_its_widget_to_pass_the_browser_check_and_is_then_published(lesson):
+    from cardinal.validation.verification import Verification
+
+    outcomes = [Verification("failed", ("the widget threw on mount: boom",)), Verification("passed")]
+    widget = dict(course=COURSE, name="w", title="W", description="Shows n.", code="readout({ n: 1 });",
+                  params={"type": "object", "properties": {}}, readouts=[{"name": "n", "note": "a number"}])
+    verifier = lambda course, name, record: outcomes.pop(0)  # noqa: E731
+    tool(lesson, "add_widget", widget_verifier=verifier, **widget)
+    create(lesson, [{**new("c-use"), "type": "try-it", "prompt": "Look.", "widget": {"name": f"custom:{COURSE}/w", "params": {}}}])
+
+    held = data_of(tool(lesson, "publish", course=COURSE, lesson=LESSON))
+    assert held["published"] == [] and [h["card"] for h in held["held_back"]] == ["c-use"]
+
+    tool(lesson, "update_widget", widget_verifier=verifier, course=COURSE, name="w", set={"description": "Shows a number."})
+    assert data_of(tool(lesson, "publish", course=COURSE, lesson=LESSON))["published"] == ["c-use"]
 
 
 # -- the guide's own examples --------------------------------------------------------------------------

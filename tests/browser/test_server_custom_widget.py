@@ -5,6 +5,7 @@ from __future__ import annotations
 import helpers
 from conftest import LAPTOP, server_lesson_url
 from cardinal.server import custom_widgets
+from cardinal.validation.verification import Verification
 from serverkit import make_lesson
 
 COURSE, LESSON = "study-course", "study-lesson"
@@ -18,12 +19,14 @@ input.addEventListener('input', () => readout({ level: Number(input.value), word
 
 
 def add_widget(server, name="slider", code=SLIDER):
+    """Store the widget as a revision that passed its check (learners are served nothing else)."""
     with server.db.write() as con:
-        custom_widgets.add(con, COURSE, name, dict(
+        rev = custom_widgets.add(con, COURSE, name, dict(
             title="Slider", description="A slider that reports its level.", code=code, height=150,
             params={"type": "object", "properties": {"start": {"type": "integer", "default": 2}}},
             readouts=[{"name": "level", "note": "the slider's value"}, {"name": "words", "note": "the value in words"}],
         ), client="test")
+        custom_widgets.record_check(con, COURSE, name, rev, Verification("passed"))
 
 
 def lesson_with(widget_name):

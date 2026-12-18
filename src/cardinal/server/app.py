@@ -15,6 +15,7 @@ from starlette.types import Scope
 from . import catalog, custom_widgets, exporter, progress, version
 from .access import PAIR_PAGE, AccessMiddleware, make_verifier, pair_response
 from ..mcp_server import build_server
+from ..validation.walkthrough import verify_custom_widget
 from ..mcp_server.server import MCP_PATH, transport_security
 from ..paths import web_dir
 from .db import Database
@@ -181,14 +182,20 @@ def build_api(db: Database) -> APIRouter:
     return api
 
 
-def create_app(settings: Settings, *, check_settings: bool = True) -> FastAPI:
-    """Build the service. Raises `SettingsError` if the settings would expose it unprotected."""
+def create_app(
+    settings: Settings, *, check_settings: bool = True, widget_verifier: custom_widgets.Verifier | None = verify_custom_widget
+) -> FastAPI:
+    """Build the service. Raises `SettingsError` if the settings would expose it unprotected.
+
+    `widget_verifier` is the browser check a custom widget passes before cards that use it can be published:
+    by default the real one (headless Chromium through Playwright), which says `unavailable` where there is none.
+    """
     if check_settings:
         settings.validate()
     db = Database(settings.data_dir)
     verifier = make_verifier(settings)
 
-    mcp = build_server(db, transport="http", export_dir=settings.export_dir)
+    mcp = build_server(db, transport="http", export_dir=settings.export_dir, widget_verifier=widget_verifier)
     nightly = exporter.nightly(db, settings.export_dir, settings.export_time) if settings.export_dir else None
     # Mounted at /mcp itself (not under a prefix), so a client that posts to `/mcp` is never redirected.
     mcp_app = mcp.streamable_http_app(

@@ -1,4 +1,8 @@
-"""Tools that write the one-off widgets of a course: `add_widget`, `update_widget`, `get_widget` and `rollback_widget`."""
+"""Tools for the one-off widgets of a course: `add_widget`, `update_widget`, `get_widget`, `rollback_widget` and `verify_widget`.
+
+A write that changes a widget is followed by a browser check of the new revision, run after the write has
+committed (it takes seconds, and the database has one writer). A revision that passes is what learners get;
+one that fails stays a draft, and so do the cards that use it."""
 
 from __future__ import annotations
 
@@ -9,6 +13,7 @@ from mcp_types import CallToolResult
 from pydantic import BaseModel, Field
 
 from ..server import custom_widgets
+from ..validation.verification import FAILED, PASSED
 from .calls import Call
 from .tools_common import Course, explain, need_course
 
@@ -29,8 +34,26 @@ class Replacement(BaseModel):
     new: str = Field(description="What to put there instead.")
 
 
+def _advice(state: str, status: str, name: str) -> str:
+    if state == PASSED:
+        return "passed its checks: a card can name it as `widget.name`"
+    if state == FAILED:
+        return (f"kept as a draft because it failed its checks: read what failed in `verification`, change `{name}` with "
+                "`update_widget` (or go back with `rollback_widget`), and it is checked again")
+    return "kept as a draft: it has not been checked (see `verification`), and cards that use it cannot be published"
+
+
 def register(server) -> None:
     box = server.cardinal
+
+    def checked(data: dict[str, Any], course: str, name: str, record: dict[str, Any], lead: str) -> dict[str, Any]:
+        """Run the browser check on a revision just committed, keep its result and say where the widget stands."""
+        result = custom_widgets.run_check(server.widget_verifier, course, name, record)
+        with box.db.write() as con:
+            custom_widgets.record_check(con, course, name, record["rev"], result)
+            status = custom_widgets.status(con, course, name, record["rev"])
+        return {**data, "status": status, "verification": result.to_dict(),
+                "message": f"{lead}; {_advice(result.state, status, name)}"}
 
     @server.tool()
     def add_widget(
@@ -57,10 +80,11 @@ def register(server) -> None:
     ) -> CallToolResult:
         """Add a one-off interactive widget to a course, for when no library widget fits (see `list_widgets`).
 
-        The widget is stored as a draft. A card uses it by naming it as `widget.name`, as `custom:<course>/<name>`
-        (the `widget` this call returns), with `widget.params` that fit `params`. Use a library widget when one
-        does the job: a custom widget is code the learner's browser runs, in a sandbox, and it is checked before
-        any card that uses it can be published. Change it later with `update_widget`.
+        A card uses it by naming it as `widget.name`, as `custom:<course>/<name>` (the `widget` this call returns),
+        with `widget.params` that fit `params`. Use a library widget when one does the job: a custom widget is code
+        the learner's browser runs, in a sandbox. It is run in a headless browser first, and only a widget that
+        mounts, reports one of its `readouts` and breaks no sandbox rule is published (`status`), so the cards that
+        use it can be. What the check found is in `verification`. Change the widget later with `update_widget`.
         """
 
         def work(call: Call):
@@ -70,14 +94,9 @@ def register(server) -> None:
                 "readouts": [r.model_dump() for r in readouts], "height": height,
             }
             rev = explain(lambda: custom_widgets.add(call.con, course, name, content, client=call.client))
-            return {
-                "widget": custom_widgets.widget_id(course, name),
-                "rev": rev,
-                "status": custom_widgets.status(call.con, course, name, rev),
-                "message": "stored as a draft: name it as a card's `widget.name` once it passes its checks",
-            }
+            return {"widget": custom_widgets.widget_id(course, name), "rev": rev}, custom_widgets.record_of(call.con, course, name, rev)
 
-        return box.write(ctx, work)
+        return box.write(ctx, work, after=lambda out: checked(out[0], course, name, out[1], "the widget is stored"))
 
     @server.tool()
     def update_widget(
@@ -98,8 +117,9 @@ def register(server) -> None:
     ) -> CallToolResult:
         """Change a custom widget in one call, without sending the rest of it.
 
-        The result is checked like a new widget. Every change is a revision, so `rollback_widget` undoes it, and
-        setting what is already there changes nothing.
+        The new revision is checked like a new widget (see `add_widget`); learners keep the newest revision that
+        passed until it does. Every change is a revision, so `rollback_widget` undoes it, and setting what is
+        already there changes nothing (and is not checked again).
         """
 
         def work(call: Call):
@@ -110,15 +130,21 @@ def register(server) -> None:
                     replace=None if replace is None else [r.model_dump() for r in replace], client=call.client,
                 )
             )
-            return {
-                "widget": custom_widgets.widget_id(course, name),
-                "changed": changed,
-                "rev": rev,
-                "status": custom_widgets.status(call.con, course, name, rev),
-                "message": "saved as a new revision" if changed else "nothing changed: the widget already says this",
-            }
+            data = {"widget": custom_widgets.widget_id(course, name), "changed": changed, "rev": rev}
+            if not changed:  # nothing new to check: say where the widget stands
+                check = custom_widgets.stored_check(call.con, course, name, rev)
+                return data, None, {**data, "status": custom_widgets.status(call.con, course, name, rev),
+                                    "verification": check,
+                                    "message": "nothing changed: the widget already says this"}
+            return data, custom_widgets.record_of(call.con, course, name, rev), None
 
-        return box.write(ctx, work)
+        def after(out):
+            data, record, unchanged = out
+            if unchanged is not None:
+                return unchanged
+            return checked(data, course, name, record, "saved as a new revision")
+
+        return box.write(ctx, work, after=after)
 
     @server.tool()
     def get_widget(
@@ -158,11 +184,23 @@ def register(server) -> None:
         def work(call: Call):
             need_course(call, course)
             new, restored = explain(lambda: custom_widgets.rollback(call.con, course, name, rev, client=call.client))
-            return {
-                "widget": custom_widgets.widget_id(course, name),
-                "rev": new,
-                "restored": restored,
-                "status": custom_widgets.status(call.con, course, name, new),
-            }
+            data = {"widget": custom_widgets.widget_id(course, name), "rev": new, "restored": restored}
+            return data, custom_widgets.record_of(call.con, course, name, new)
 
-        return box.write(ctx, work)
+        return box.write(ctx, work, after=lambda out: checked(out[0], course, name, out[1], "rolled back as a new revision"))
+
+    @server.tool()
+    def verify_widget(ctx: Context, course: Course, name: WidgetName) -> CallToolResult:
+        """Check a custom widget's newest revision in the headless browser again, and say where it stands.
+
+        Use it when the check could not run before (`verification.state` is `unavailable`: there was no browser),
+        or to see a widget's problems again. `add_widget`, `update_widget` and `rollback_widget` already check.
+        """
+
+        def work(call: Call):
+            need_course(call, course)
+            latest = explain(lambda: custom_widgets.get(call.con, course, name))["rev"]
+            data = {"widget": custom_widgets.widget_id(course, name), "rev": latest}
+            return data, custom_widgets.record_of(call.con, course, name, latest)
+
+        return box.write(ctx, work, after=lambda out: checked(out[0], course, name, out[1], "checked again"))

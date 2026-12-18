@@ -108,12 +108,18 @@ class Toolbox:
         self.db = db
         self.transport = transport
 
-    def write(self, ctx: Context, work: Callable[[Call], Any]) -> CallToolResult:
-        """Run `work` in one write transaction: committed if it returns, rolled back if it raises."""
+    def write(self, ctx: Context, work: Callable[[Call], Any], *, after: Callable[[Any], Any] | None = None) -> CallToolResult:
+        """Run `work` in one write transaction: committed if it returns, rolled back if it raises.
+
+        `after`, when given, runs once the transaction has committed and is not part of it: it gets what `work`
+        returned and returns what the caller is told. Slow follow-up work (a browser check) goes there, so
+        it does not hold the database's one writer.
+        """
         client = client_label(ctx, self.transport)
         try:
             with self.db.write() as con:
-                return ok(work(Call(con, client)))
+                data = work(Call(con, client))
+            return ok(data if after is None else after(data))
         except ToolFailure as failure:
             return failed(failure)
 

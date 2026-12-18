@@ -6,8 +6,7 @@ import json
 import sqlite3
 from typing import Any
 
-from ..validation.runner import validate_lesson
-from . import catalog, revisions
+from . import catalog, custom_widgets, revisions
 from .cards import player_order
 from .refusal import Refused
 
@@ -95,5 +94,5 @@ def find(
         "number": number_of(con, course_id, row["lesson_id"], card) if row["published_rev"] is not None else None,
         "card": working,
         "learner_sees": seen,
-        "findings": [f.to_dict() for f in validate_lesson(doc) if f.card_id == card],
+        "findings": [f.to_dict() for f in custom_widgets.validate(con, course_id, doc) if f.card_id == card],
     }

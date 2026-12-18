@@ -407,7 +407,7 @@ export class Player {
         onReadout: (readout) => this.#onReadout(card, readout),
         onError: (err) => this.widgetErrors.push({ card: card.id, message: String(err?.message ?? err) }),
         onViolation: (v) => this.widgetErrors.push({
-          card: card.id, message: `the widget's sandbox refused something (${v.directive}: ${v.blocked})`,
+          card: card.id, kind: 'violation', message: `the widget's sandbox refused something (${v.directive}: ${v.blocked})`,
         }),
       }).then((handle) => {
         if (this.cardEl.contains(host)) this.widget = handle;
