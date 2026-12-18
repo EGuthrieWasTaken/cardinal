@@ -10,7 +10,7 @@ from pydantic import Field
 
 from ..server import insight
 from .calls import Call
-from .tools_common import explain, need_course
+from .tools_common import Course, explain, need_course
 
 
 def register(server) -> None:
@@ -103,5 +103,42 @@ def register(server) -> None:
                     call.con, course=course, lesson=lesson, since=since, until=until, days=days, limit=limit
                 )
             )
+
+        return box.read(ctx, work)
+
+    @server.tool()
+    def start_review(
+        ctx: Context,
+        course: Course,
+        count: Annotated[
+            int, Field(description=f"How many cards, at most (1 to {insight.MAX_REVIEW}).")
+        ] = insight.DEFAULT_REVIEW,
+        exam: Annotated[
+            str | None,
+            Field(description="An exam to review for, by the name after `exam:` in the cards' tags (`midterm` for `exam:midterm`)."),
+        ] = None,
+        days: Annotated[
+            int, Field(description="How far back a mistake counts as recent, in days.")
+        ] = insight.RECENT_DAYS,
+    ) -> CallToolResult:
+        """Pick a short set of published cards for a voice or chat review with the learner.
+
+        Up to `count` cards (ten by default), weighted toward the learner's recent mistakes: a card's weight
+        is its wrong answers from the past `days`, each worth half as much for every week since it was
+        given, and answers graded under an answer key the card no longer has do not count. Name an `exam`
+        and about 70% of the places go to those mistakes and the rest to the cards tagged `exam:<name>`
+        that the learner practised longest ago; either side takes any places the other leaves empty.
+
+        Each card has its `title`, `type`, `lesson`, `reason` (its recent `mistakes`, with the
+        misconceptions they showed, and the `exam`) and its `spoken_summary`: plain words meant to be read
+        aloud. A card with none has `spoken_summary` null and `spoken_summary_missing` true, so you can
+        write one or call `get_card` for its full content. Only what learners are shown is picked, so a
+        card nobody has published, or a newer draft of one, is not reviewed. Nothing is recorded: the
+        learner's spoken answers are not attempts.
+        """
+
+        def work(call: Call):
+            need_course(call, course)
+            return explain(lambda: insight.review(call.con, course=course, count=count, exam=exam, days=days))
 
         return box.read(ctx, work)

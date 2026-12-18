@@ -9,6 +9,7 @@ changed since.
 from __future__ import annotations
 
 import json
+import math
 import re
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
@@ -338,3 +339,148 @@ def mistakes(
         "by_misconception": _groups(wrongs, "misconception", lambda w: [w["misconception"]], limit),
         "by_tag": _groups(wrongs, "tag", lambda w: w["tags"], limit),
     }
+
+
+# -- review sets ----------------------------------------------------------------------------
+
+DEFAULT_REVIEW = 10
+MAX_REVIEW = 50
+#: How far back a mistake counts as recent, unless the request says otherwise.
+RECENT_DAYS = 14
+#: A wrong answer weighs half as much for every week since it was given.
+HALF_LIFE_DAYS = 7
+#: With an exam named, about this share of the places goes to mistakes and the rest to the exam's topics.
+MISTAKE_SHARE = 0.7
+_EXAM_NAME = re.compile(r"[a-z0-9][a-z0-9-]*")
+
+
+def _exam_tag(exam: str) -> tuple[str, str]:
+    """(name, tag) for `midterm` or `exam:midterm`."""
+    name = exam.strip()
+    name = name[len("exam:"):] if name.startswith("exam:") else name
+    if not _EXAM_NAME.fullmatch(name):
+        raise Refused(
+            f"`{exam}` is not an exam name", field="exam", fix="use the part after `exam:` in the cards' tags, such as `midterm`"
+        )
+    return name, f"exam:{name}"
+
+
+def _tags_of(data: dict | None) -> list[str]:
+    value = (data or {}).get("tags")
+    return [t for t in value if isinstance(t, str)] if isinstance(value, list) else []
+
+
+def review(
+    con: sqlite3.Connection,
+    *,
+    course: str,
+    count: int = DEFAULT_REVIEW,
+    exam: str | None = None,
+    days: int = RECENT_DAYS,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """A short set of published cards for a voice or chat review, weighted toward recent mistakes.
+
+    A card's weight is its wrong answers in the past `days`, each worth half as much for every week
+    since it was given; answers under an answer key the card no longer has do not count. With an exam
+    named, about 70% of the places go to those mistakes and the rest to the cards tagged `exam:<name>`
+    that the learner practised longest ago; either side takes the places the other leaves. Nothing is written.
+    """
+    now = now or datetime.now(timezone.utc)
+    if isinstance(count, bool) or not 1 <= count <= MAX_REVIEW:
+        raise Refused(f"`count` must be between 1 and {MAX_REVIEW}", field="count", fix=f"pass a number from 1 to {MAX_REVIEW}")
+    first, _ = _range(None, None, days, now)
+    published = {
+        r["id"]: r
+        for r in con.execute("SELECT id, lesson_id, type, fingerprint, data FROM learner_cards WHERE course_id = ?", (course,))
+    }
+    contents = {cid: _json(r["data"]) for cid, r in published.items()}
+
+    weights: dict[str, dict[str, Any]] = {}
+    stale, unpublished = 0, set()
+    for a in con.execute(
+        "SELECT card_id, at, fingerprint, misconception FROM attempts WHERE course_id = ? AND correct = 0 AND at >= ?",
+        (course, first),
+    ):
+        card = published.get(a["card_id"])
+        if card is None:
+            unpublished.add(a["card_id"])
+            continue
+        if card["fingerprint"] != a["fingerprint"]:
+            stale += 1
+            continue
+        age = max(0.0, (now - datetime.strptime(a["at"], STAMP).replace(tzinfo=timezone.utc)).total_seconds() / 86400)
+        w = weights.setdefault(a["card_id"], {"score": 0.0, "count": 0, "latest": "", "misconceptions": set()})
+        w["score"] += 0.5 ** (age / HALF_LIFE_DAYS)
+        w["count"] += 1
+        w["latest"] = max(w["latest"], a["at"])
+        if a["misconception"]:
+            w["misconceptions"].add(a["misconception"])
+    # Heaviest first; among equals by id, so the order is steady.
+    missed = sorted(weights)
+    missed.sort(key=lambda c: weights[c]["score"], reverse=True)
+
+    name = None
+    on_exam: list[str] = []
+    if exam is not None:
+        name, tag = _exam_tag(exam)
+        on_exam = [cid for cid, data in contents.items() if tag in _tags_of(data)]
+        if not on_exam:
+            exams = sorted({t for data in contents.values() for t in _tags_of(data) if t.startswith("exam:")})
+            raise Refused(
+                f"no published card is tagged `{tag}`",
+                field="exam",
+                fix=f"use one of {', '.join(f'`{t}`' for t in exams)}" if exams else "tag cards `exam:<name>` first (in their `tags`)",
+            )
+        practised: dict[str, str] = {}
+        for r in con.execute("SELECT card_id, MAX(at) AS at FROM attempts WHERE course_id = ? GROUP BY card_id", (course,)):
+            practised[r["card_id"]] = r["at"]
+        for r in con.execute("SELECT card_id, at FROM seen WHERE course_id = ?", (course,)):
+            practised[r["card_id"]] = max(practised.get(r["card_id"], ""), r["at"])
+        on_exam.sort(key=lambda c: (practised.get(c, ""), c))
+
+    picks = missed[: math.ceil(count * MISTAKE_SHARE) if name else count]
+    from_exam = [c for c in on_exam if c not in set(picks)][: count - len(picks)]
+    spare = count - len(picks) - len(from_exam)
+    if spare > 0:
+        picks += [c for c in missed[len(picks):] if c not in set(from_exam)][:spare]
+    chosen = [*picks, *from_exam]
+
+    exam_set = set(on_exam)
+    cards = []
+    for cid in chosen:
+        data = contents[cid] or {}
+        summary = data.get("spoken_summary")
+        summary = summary.strip() if isinstance(summary, str) else ""
+        reason: dict[str, Any] = {}
+        if cid in weights:
+            w = weights[cid]
+            reason["mistakes"] = {"count": w["count"], "latest": w["latest"], "misconceptions": sorted(w["misconceptions"])}
+        if cid in exam_set:
+            reason["exam"] = name
+        title = data.get("title")
+        cards.append({
+            "card": cid,
+            "title": title if isinstance(title, str) else None,
+            "type": published[cid]["type"],
+            "lesson": published[cid]["lesson_id"],
+            "spoken_summary": summary or None,
+            "spoken_summary_missing": not summary,
+            "reason": reason,
+        })
+
+    out: dict[str, Any] = {
+        "course": course,
+        "requested": count,
+        "window_days": days,
+        "exam": name,
+        "cards": cards,
+        "missing_spoken_summary": sum(c["spoken_summary_missing"] for c in cards),
+        "left_out": {"stale_answers": stale, "unpublished_cards": len(unpublished)},
+    }
+    if not cards:
+        out["note"] = (
+            f"no mistakes in the past {days} days to draw from; pass `exam` to review an exam's topics "
+            "or a larger `days` to look further back"
+        )
+    return out
