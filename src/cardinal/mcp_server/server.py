@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 
 from .. import server as _service  # `cardinal.server`: for the version only
 from ..server.db import Database
-from . import guide, tools_cards, tools_history, tools_learner, tools_orientation, tools_publish, tools_widgets
+from . import (
+    guide, tools_cards, tools_export, tools_history, tools_learner, tools_orientation, tools_publish, tools_widgets,
+)
 from .calls import Toolbox
 
 NAME = "cardinal"
@@ -24,29 +28,33 @@ class CardinalServer(MCPServer):
     """The MCP server, with the toolbox that runs its tools against the database."""
 
     cardinal: Toolbox
+    #: Where `export_now` writes; None when this server was started with no export directory.
+    export_dir: Path | None
 
 
-def build_server(db: Database, *, transport: str) -> CardinalServer:
+def build_server(db: Database, *, transport: str, export_dir: Path | None = None) -> CardinalServer:
     """The server for one transport (`http` or `stdio`) on one database."""
     server = CardinalServer(NAME, instructions=INSTRUCTIONS, version=_service.version())
     server.cardinal = Toolbox(db, transport)
+    server.export_dir = export_dir
     tools_orientation.register(server)
     tools_cards.register(server)
     tools_publish.register(server)
     tools_history.register(server)
     tools_learner.register(server)
     tools_widgets.register(server)
+    tools_export.register(server)
     guide.register(server)
     return server
 
 
-def run_stdio(db: Database) -> None:
+def run_stdio(db: Database, *, export_dir: Path | None = None) -> None:
     """Serve the tools over stdin and stdout on a local database, until the agent closes the pipe.
 
     Nothing but protocol messages may be written to stdout, so any message goes to stderr.
     """
     db.prepare()
-    build_server(db, transport="stdio").run("stdio")
+    build_server(db, transport="stdio", export_dir=export_dir).run("stdio")
 
 
 def transport_security(*, loopback_only: bool) -> TransportSecuritySettings:

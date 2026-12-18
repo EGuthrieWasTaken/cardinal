@@ -36,6 +36,8 @@ Everything is an environment variable; the `--host`, `--port` and `--data-dir` f
 | `CARDINAL_ACCESS_TEAM_DOMAIN` | unset | the proxy team's domain, for example `<team>.cloudflareaccess.com` |
 | `CARDINAL_ACCESS_AUDIENCE` | unset | the protected application's audience tag |
 | `CARDINAL_ACCESS_KEYS` | unset | the proxy's signing keys as a JWKS document or the path of a file holding one; unset means they are fetched from the team domain |
+| `CARDINAL_EXPORT_DIR` | unset | turns on the [export](#exporting-lessons): the folder the nightly export (and the `export_now` tool) writes lesson JSON into; created if missing |
+| `CARDINAL_EXPORT_AT` | `03:00` | the time of day the nightly export runs, `HH:MM` in the server's local time (set `TZ` to change it); only used with `CARDINAL_EXPORT_DIR` |
 | `CARDINAL_SECURE_COOKIES` | automatic | `1` or `0` forces the pairing cookie's `Secure` flag; by default it is set whenever the request arrived over HTTPS |
 | `CARDINAL_ACCESS_CLIENT_ID` | unset | only for `cardinal mcp --remote` on an agent's own computer: the client id of the access proxy's service token, sent to the remote cardinal; needs `CARDINAL_ACCESS_CLIENT_SECRET` |
 | `CARDINAL_ACCESS_CLIENT_SECRET` | unset | only for `cardinal mcp --remote`: the secret of that service token |
@@ -180,6 +182,22 @@ All state is in `CARDINAL_DATA_DIR`: one SQLite database in WAL mode, created an
 - Run **one cardinal process** per data directory.
 - **Back up** by stopping cardinal and copying the directory, or while it runs with `sqlite3 <data dir>/cardinal.db ".backup '<copy>'"`.
 - **Lessons** come in with `cardinal import <file or folder>` (or `cardinal import --bundled` for the lessons that ship with cardinal) and go out, byte for byte, with `cardinal export <folder>`. Both take `--data-dir` and read `CARDINAL_DATA_DIR`. Importing validates first and changes nothing if a lesson has errors.
+
+## Exporting lessons
+
+Set `CARDINAL_EXPORT_DIR` (or start `cardinal serve` with `--export-dir`) and cardinal writes every lesson out as lesson JSON each night at `CARDINAL_EXPORT_AT`, and whenever an agent calls the `export_now` tool. Each course gets a folder:
+
+```text
+<export dir>/<course id>/<lesson id>.json
+<export dir>/<course id>/course.json
+```
+
+- The files use the same fixed serializer as `cardinal export`, and include drafts and edits not yet published, so a file is the course as last saved.
+- A file that would not change is not touched, so an export that finds nothing new writes nothing and its folder's modification times stay put.
+- Cardinal only ever writes its own files. It never deletes anything, including the file of a lesson that has since been removed.
+- Two lesson ids cannot be exported, because their files would be taken for something else: `course` (the course record) and `index` (the catalog that import skips). Such a lesson is named in the export's report and in the log; rename it.
+- The nightly run happens only while `cardinal serve` is running. If the computer was asleep at that time the export runs when it wakes; if cardinal was not running, that night is skipped, and the next export covers everything anyway, since each one writes all content that differs from the files. `export_now` runs it at any time.
+- `cardinal mcp` serves `export_now` too, from `--export-dir` or `CARDINAL_EXPORT_DIR`; with `--remote` it is the remote cardinal's directory that is used.
 
 ## Installing on a phone
 

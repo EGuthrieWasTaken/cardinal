@@ -37,6 +37,8 @@ def _settings(args: argparse.Namespace):
     return Settings.from_env().with_overrides(
         host=getattr(args, "host", None), port=getattr(args, "port", None),
         data_dir=Path(args.data_dir) if getattr(args, "data_dir", None) else None,
+        export_dir=Path(args.export_dir) if getattr(args, "export_dir", None) else None,
+        export_at=getattr(args, "export_at", None),
     )
 
 
@@ -125,11 +127,19 @@ def _mcp(args: argparse.Namespace) -> int:
     from .server.db import Database, MigrationError
 
     try:
-        run_stdio(Database(_settings(args).data_dir))
+        settings = _settings(args)
+        run_stdio(Database(settings.data_dir), export_dir=settings.export_dir)
     except MigrationError as exc:
         print(f"cardinal: {exc}", file=sys.stderr)
         return 1
     return 0
+
+
+def _add_export_options(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--export-dir", metavar="DIR",
+                   help="write lesson JSON here each night and on demand (default: CARDINAL_EXPORT_DIR; unset means no export)")
+    p.add_argument("--export-at", metavar="HH:MM",
+                   help="time of day for the nightly export, server local time (default: CARDINAL_EXPORT_AT, else 03:00)")
 
 
 def _add_server_options(p: argparse.ArgumentParser) -> None:
@@ -150,6 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     sv.add_argument("--host", help="address to listen on (default: CARDINAL_HOST, else 127.0.0.1)")
     sv.add_argument("--port", type=int, help="port (default: CARDINAL_PORT, else 8765; 0 picks a free one)")
     _add_server_options(sv)
+    _add_export_options(sv)
     sv.set_defaults(func=_serve)
 
     im = sub.add_parser("import", help="load lesson JSON (a file or folder) into the database")
@@ -169,6 +180,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="relay to the cardinal server at URL instead of opening a local database; "
                          "credentials come from CARDINAL_TOKEN, or CARDINAL_ACCESS_CLIENT_ID and CARDINAL_ACCESS_CLIENT_SECRET")
     _add_server_options(mc)
+    mc.add_argument("--export-dir", metavar="DIR",
+                    help="where the export_now tool writes lesson JSON (default: CARDINAL_EXPORT_DIR); not used with --remote")
     mc.set_defaults(func=_mcp)
     args = parser.parse_args(argv)
     return args.func(args)

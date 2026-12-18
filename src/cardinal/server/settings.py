@@ -8,12 +8,16 @@ from __future__ import annotations
 
 import ipaddress
 import os
+import re
 from dataclasses import dataclass, replace
+from datetime import time
 from pathlib import Path
 
 DEFAULT_PORT = 8765
 TRUST_PROXY_MODES = ("cloudflare-access",)
 MIN_TOKEN_LENGTH = 16
+DEFAULT_EXPORT_AT = "03:00"
+EXPORT_AT = re.compile(r"([01]\d|2[0-3]):([0-5]\d)")
 
 
 class SettingsError(ValueError):
@@ -51,6 +55,10 @@ class Settings:
     #: Force the pairing cookie's Secure flag on or off. By default it is Secure whenever the
     #: request arrived over HTTPS (directly, or through a proxy that says so).
     secure_cookies: bool | None = None
+    #: Where the nightly (and on-demand) export writes lesson JSON. Unset means no export.
+    export_dir: Path | None = None
+    #: The time of day the nightly export runs, `HH:MM` in the server's local time.
+    export_at: str = DEFAULT_EXPORT_AT
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "Settings":
@@ -62,6 +70,7 @@ class Settings:
 
         port = get("CARDINAL_PORT")
         secure = get("CARDINAL_SECURE_COOKIES")
+        export_dir = get("CARDINAL_EXPORT_DIR")
         return cls(
             host=get("CARDINAL_HOST") or "127.0.0.1",
             port=int(port) if port else DEFAULT_PORT,
@@ -72,10 +81,18 @@ class Settings:
             access_audience=get("CARDINAL_ACCESS_AUDIENCE"),
             access_keys=get("CARDINAL_ACCESS_KEYS"),
             secure_cookies=None if secure is None else secure.lower() in ("1", "true", "yes", "on"),
+            export_dir=Path(export_dir) if export_dir else None,
+            export_at=get("CARDINAL_EXPORT_AT") or DEFAULT_EXPORT_AT,
         )
 
     def with_overrides(self, **changes: object) -> "Settings":
         return replace(self, **{k: v for k, v in changes.items() if v is not None})
+
+    @property
+    def export_time(self) -> time:
+        """`export_at` as a time of day. Only meaningful once `validate` has accepted it."""
+        hour, minute = self.export_at.split(":")
+        return time(int(hour), int(minute))
 
     # -- access mode ------------------------------------------------------------------
 
@@ -119,6 +136,12 @@ class Settings:
                     f"Trusted-proxy mode ({self.trust_proxy}) also needs {' and '.join(missing)}, "
                     "so that every request's assertion can be verified."
                 )
+        if not EXPORT_AT.fullmatch(self.export_at):
+            raise SettingsError(
+                f"CARDINAL_EXPORT_AT={self.export_at!r} is not a time of day; write it as HH:MM, 24-hour, for example 03:00."
+            )
+        if self.export_dir is not None and self.export_dir.exists() and not self.export_dir.is_dir():
+            raise SettingsError(f"CARDINAL_EXPORT_DIR={str(self.export_dir)!r} exists and is not a directory.")
         if not (0 <= self.port < 65536):
             raise SettingsError(f"CARDINAL_PORT must be between 0 and 65535, not {self.port}.")
         if self.access_mode == "loopback" and not is_loopback(self.host):

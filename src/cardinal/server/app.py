@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.types import Scope
 
-from . import catalog, progress, version
+from . import catalog, exporter, progress, version
 from .access import PAIR_PAGE, AccessMiddleware, make_verifier, pair_response
 from ..mcp_server import build_server
 from ..mcp_server.server import MCP_PATH, transport_security
@@ -180,7 +180,8 @@ def create_app(settings: Settings, *, check_settings: bool = True) -> FastAPI:
     db = Database(settings.data_dir)
     verifier = make_verifier(settings)
 
-    mcp = build_server(db, transport="http")
+    mcp = build_server(db, transport="http", export_dir=settings.export_dir)
+    nightly = exporter.nightly(db, settings.export_dir, settings.export_time) if settings.export_dir else None
     # Mounted at /mcp itself (not under a prefix), so a client that posts to `/mcp` is never redirected.
     mcp_app = mcp.streamable_http_app(
         streamable_http_path=MCP_PATH, transport_security=transport_security(loopback_only=settings.access_mode == "loopback"),
@@ -189,13 +190,20 @@ def create_app(settings: Settings, *, check_settings: bool = True) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         db.prepare()
-        async with mcp.session_manager.run():
-            yield
+        if nightly:
+            nightly.start()
+        try:
+            async with mcp.session_manager.run():
+                yield
+        finally:
+            if nightly:
+                nightly.stop()
 
     app = FastAPI(title="Cardinal", version=version(), lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.db = db
     app.state.mcp = mcp
+    app.state.nightly = nightly
     app.router.routes.extend(mcp_app.routes)
 
     @app.get("/healthz")

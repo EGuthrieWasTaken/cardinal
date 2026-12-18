@@ -44,18 +44,18 @@ async def call(client: Client, tool: str, **arguments: Any) -> Any:
 
 # -- in-process tools: the same server, without a transport -----------------------------------
 
-def tool(db, name: str, *, client: str = "claude-code", transport: str = "http", **arguments: Any) -> Any:
+def tool(db, name: str, *, client: str = "claude-code", transport: str = "http", export_dir=None, **arguments: Any) -> Any:
     """Call one tool on a fresh server over `db`, as `client` would, and return its result.
 
     Results come back as the SDK delivers them: `is_error`, `structured_content` and `content`. Use
-    `data_of` for the data and `text_of` for the text.
+    `data_of` for the data and `text_of` for the text. `export_dir` is where `export_now` writes.
     """
     from mcp_types import Implementation
 
     from cardinal.mcp_server import build_server
 
     async def go():
-        server = build_server(db, transport=transport)
+        server = build_server(db, transport=transport, export_dir=export_dir)
         async with Client(server, client_info=Implementation(name=client, version="1.0"), mode="legacy") as c:
             return await c.call_tool(name, arguments)
 
