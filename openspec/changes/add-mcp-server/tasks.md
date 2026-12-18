@@ -11,7 +11,7 @@
 - [x] 2.1 Add the append-only revisions table, latest and latest-published pointers, and `rev` on attempts; verify with a migration test on an M1 database
 - [x] 2.2 Add `get_card_history` with JSON Patch diffs and `rollback_card`, including restoring deleted cards; verify history, rollback and restore with tests
 - [x] 2.3 Reserve ids of deleted cards; verify creating a card with a deleted id fails with a restore hint
-- [ ] 2.4 Serve each card's latest published revision to the player and the study API; verify with a browser test that a card with a held-back edit shows as last published and that publishing it shows the new content
+- [x] 2.4 Serve each card's latest published revision to the player and the study API; verify with a browser test that a card with a held-back edit shows as last published and that publishing it shows the new content
 
 ## 3. Content tools
 
