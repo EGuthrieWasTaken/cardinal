@@ -69,7 +69,7 @@ cardinal import --bundled
 cardinal serve
 ```
 
-Then open the address it prints. Putting it on a home server, behind a tunnel or in a container is covered in [`docs/deploy.md`](docs/deploy.md).
+Then open the address it prints. Putting it on a home server, behind a tunnel or in a container is covered in [`docs/deploy.md`](docs/deploy.md). Connecting Claude (claude.ai, Claude Code, Claude Desktop) or another MCP client, so an agent can write and fix the lessons, is covered in [`docs/mcp.md`](docs/mcp.md).
 
 For development, install the package with its test tools and run the checks:
 
@@ -134,6 +134,7 @@ docs/
   product-brief.md       intent, boundaries, roadmap and decisions
   content-format.md      the lesson JSON format
   deploy.md              running cardinal: install, access modes, container, phone install
+  mcp.md                 connecting an agent over MCP: claude.ai, Claude Code, Claude Desktop, others
 .github/workflows/
   ci.yml                 CI: spec validation, workflow lint and the `ci` gate
 .agents/skills/          OpenSpec workflow skills (linked into .claude/skills/)

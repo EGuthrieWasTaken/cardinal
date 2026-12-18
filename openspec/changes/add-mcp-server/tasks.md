@@ -46,5 +46,5 @@
 
 ## 8. Docs and gate
 
-- [ ] 8.1 Write `docs/mcp.md` covering claude.ai, Claude Code, Claude Desktop and generic MCP clients; verify each setup against a running instance
+- [x] 8.1 Write `docs/mcp.md` covering claude.ai, Claude Code, Claude Desktop and generic MCP clients; verify each setup against a running instance
 - [ ] 8.2 During a study session, have an agent fix a card the learner points at; verify the M2 gate: one call, and the fix is visible on the learner's next view of the card

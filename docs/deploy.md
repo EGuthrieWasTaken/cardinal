@@ -42,7 +42,7 @@ Everything is an environment variable; the `--host`, `--port` and `--data-dir` f
 | `CARDINAL_ACCESS_CLIENT_ID` | unset | only for `cardinal mcp --remote` on an agent's own computer: the client id of the access proxy's service token, sent to the remote cardinal; needs `CARDINAL_ACCESS_CLIENT_SECRET` |
 | `CARDINAL_ACCESS_CLIENT_SECRET` | unset | only for `cardinal mcp --remote`: the secret of that service token |
 
-On the computer that runs `cardinal mcp --remote`, `CARDINAL_TOKEN` is not a server setting: it is the bearer token to send to the remote cardinal. The server's own settings are read only by `cardinal serve`, `cardinal import` and `cardinal export`.
+On the computer that runs `cardinal mcp --remote` (see [mcp.md](mcp.md)), `CARDINAL_TOKEN` is not a server setting: it is the bearer token to send to the remote cardinal. The server's own settings are read only by `cardinal serve`, `cardinal import` and `cardinal export`.
 
 Setting both `CARDINAL_TOKEN` and `CARDINAL_TRUST_PROXY` is an error: pick one mode.
 
