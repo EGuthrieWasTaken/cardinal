@@ -267,8 +267,7 @@ def _chapter_ids(con: sqlite3.Connection, course_id: str, lesson_id: str) -> lis
 
 def _check_chapter(con: sqlite3.Connection, course_id: str, lesson_id: str, chapter_id: str) -> None:
     where = f"lesson `{course_id}/{lesson_id}`"
-    if con.execute("SELECT 1 FROM lessons WHERE course_id = ? AND id = ?", (course_id, lesson_id)).fetchone() is None:
-        raise Refused("no such lesson", where=where, fix="call `get_course` for the lesson ids, or create it with `put_lesson`")
+    _check_lesson(con, course_id, lesson_id)
     chapters = _chapter_ids(con, course_id, lesson_id)
     if chapter_id not in chapters:
         raise Refused(
@@ -506,3 +505,143 @@ def update_card(
     status, findings = judge(con, course_id, place.lesson, place.chapter, None, wish)
     rev = revisions.store_card(con, course_id, {**new, "status": status}, place, op="update", client=client)
     return Updated(card_id, True, rev, status, status == "published", live and status != "published", findings)
+
+
+@dataclass(frozen=True)
+class Published:
+    published: list[str]
+    #: (card id, its errors) for each card that has an error and so was not published.
+    held_back: list[tuple[str, list[Finding]]]
+    #: Cards in scope that were already published.
+    unchanged: list[str]
+    warnings: list[Finding]
+
+
+def _lesson_ids(con: sqlite3.Connection, course_id: str, lesson_id: str, chapter_id: str | None) -> list[str]:
+    """The card ids of a lesson, or of one of its chapters, in order."""
+    if chapter_id is None:
+        _check_lesson(con, course_id, lesson_id)
+    else:
+        _check_chapter(con, course_id, lesson_id, chapter_id)
+    where, args = ("", ())
+    if chapter_id is not None:
+        where, args = (" AND c.chapter_id = ?", (chapter_id,))
+    return [
+        r["id"]
+        for r in con.execute(
+            "SELECT c.id FROM cards c JOIN chapters h ON h.course_id = c.course_id AND h.lesson_id = c.lesson_id AND h.id = c.chapter_id "
+            f"WHERE c.course_id = ? AND c.lesson_id = ?{where} ORDER BY h.position, c.position",
+            (course_id, lesson_id, *args),
+        )
+    ]
+
+
+def _check_lesson(con: sqlite3.Connection, course_id: str, lesson_id: str) -> None:
+    if con.execute("SELECT 1 FROM lessons WHERE course_id = ? AND id = ?", (course_id, lesson_id)).fetchone() is None:
+        raise Refused(
+            "no such lesson", where=f"lesson `{course_id}/{lesson_id}`",
+            fix="call `get_course` for the lesson ids, or create it with `put_lesson`",
+        )
+
+
+def _findings_by_card(con: sqlite3.Connection, course_id: str, lesson_id: str) -> tuple[dict[str, list[Finding]], list[Finding]]:
+    """Every finding for a lesson as last saved: by card id, and those about the lesson itself."""
+    doc = catalog.export_lesson(con, course_id, lesson_id)
+    by_card: dict[str, list[Finding]] = {}
+    lesson_level: list[Finding] = []
+    for f in validate_lesson(doc):
+        if f.card_id is None:
+            lesson_level.append(f)
+        else:
+            by_card.setdefault(f.card_id, []).append(f)
+    return by_card, lesson_level
+
+
+def validate(
+    con: sqlite3.Connection, course_id: str, *, card: str | None, lesson: str | None, chapter: str | None
+) -> dict[str, Any]:
+    """Validation findings for a card, a chapter or a lesson, as last saved (drafts and published cards alike)."""
+    if card is not None and (lesson is not None or chapter is not None):
+        raise Refused("give a card, or a lesson (with a chapter if you like), not both", fix="drop `lesson` and `chapter`, or drop `card`")
+    if card is None and lesson is None:
+        raise Refused(
+            "say what to validate" + (": `chapter` needs `lesson` too" if chapter is not None else ""),
+            fix="pass `card`, or `lesson` (and `chapter` for one chapter of it)",
+        )
+    if card is not None:
+        row = own_card(con, course_id, card)
+        lesson, ids, scope = row["lesson_id"], [card], {"card": card}
+    else:
+        ids = _lesson_ids(con, course_id, lesson, chapter)
+        scope = {"lesson": lesson} if chapter is None else {"lesson": lesson, "chapter": chapter}
+    by_card, lesson_level = _findings_by_card(con, course_id, lesson)
+    findings = [f for i in ids for f in by_card.get(i, [])]
+    if card is None and chapter is None:
+        findings = lesson_level + findings
+    errors = sum(f.severity == ERROR for f in findings)
+    return {
+        "scope": scope,
+        "ok": errors == 0,
+        "errors": errors,
+        "warnings": len(findings) - errors,
+        "findings": [f.to_dict() for f in findings],
+    }
+
+
+def publish(
+    con: sqlite3.Connection,
+    course_id: str,
+    *,
+    cards: list[str] | None,
+    lesson: str | None,
+    chapter: str | None,
+    client: str,
+) -> Published:
+    """Publish the drafts in scope that have no validation errors; report the ones that do.
+
+    The scope is the named `cards`, or every card of a lesson or of one chapter. A card with errors is
+    left as it is, so learners keep whatever they were shown. Warnings never hold a card back.
+    """
+    if cards is not None and (lesson is not None or chapter is not None):
+        raise Refused("give `cards`, or a lesson (with a chapter if you like), not both", fix="drop `lesson` and `chapter`, or drop `cards`")
+    if cards is None and lesson is None:
+        raise Refused(
+            "say what to publish" + (": `chapter` needs `lesson` too" if chapter is not None else ""),
+            fix="pass `cards` (a list of ids), or `lesson` (and `chapter` for one chapter of it)",
+        )
+    if cards is not None:
+        if not cards:
+            raise Refused("`cards` is empty", field="cards", fix="name the cards to publish, or publish a whole lesson or chapter")
+        ids = list(dict.fromkeys(cards))
+        problems: list[Refused] = []
+        rows = {}
+        for card_id in ids:
+            try:
+                rows[card_id] = own_card(con, course_id, card_id)
+            except Refused as err:
+                problems.append(err)
+        _raise_all(problems)
+    else:
+        ids = _lesson_ids(con, course_id, lesson, chapter)
+        rows = {i: con.execute("SELECT * FROM cards WHERE course_id = ? AND id = ?", (course_id, i)).fetchone() for i in ids}
+    findings: dict[str, dict[str, list[Finding]]] = {}
+    for lesson_id in dict.fromkeys(r["lesson_id"] for r in rows.values()):
+        findings[lesson_id] = _findings_by_card(con, course_id, lesson_id)[0]
+    done = Published([], [], [], [])
+    for card_id in ids:
+        row = rows[card_id]
+        mine = findings[row["lesson_id"]].get(card_id, [])
+        if row["status"] == "published":
+            done.unchanged.append(card_id)
+            continue
+        errors = [f for f in mine if f.severity == ERROR]
+        if errors:
+            done.held_back.append((card_id, errors))
+            continue
+        revisions.store_card(
+            con, course_id, {**json.loads(row["data"]), "status": "published"},
+            Place(row["lesson_id"], row["chapter_id"], row["position"]), op="publish", client=client,
+        )
+        done.published.append(card_id)
+        done.warnings.extend(f for f in mine if f.severity != ERROR)
+    return done
