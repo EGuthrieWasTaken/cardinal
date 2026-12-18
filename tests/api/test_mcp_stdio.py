@@ -62,6 +62,7 @@ def test_the_stdio_command_serves_the_same_tools_as_the_http_endpoint(tmp_path, 
             return http_tools, stdio_tools, (http_name, http_instructions), (over_stdio.server_info.name, over_stdio.instructions)
 
     http_tools, stdio_tools, http_info, stdio_info = run(both)
+    assert {"get_card_history", "rollback_card"} <= set(http_tools)  # not two empty lists that happen to match
     assert stdio_tools == http_tools
     assert stdio_info == http_info
 

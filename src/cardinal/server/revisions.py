@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .. import content
+from ..jsonpatch import diff
 from .cards import fingerprint, is_quiz_only
 from .db import now
 
@@ -21,7 +22,13 @@ OPS = ("create", "import", "update", "move", "publish", "delete", "rollback", "r
 
 
 class RevisionError(ValueError):
-    pass
+    """Something a caller asked of a card's revisions cannot be done. `fix` says what to do instead."""
+
+    def __init__(self, problem: str, *, fix: str | None = None, field: str | None = None):
+        super().__init__(problem)
+        self.problem = problem
+        self.fix = fix
+        self.field = field
 
 
 @dataclass(frozen=True)
@@ -50,6 +57,16 @@ def is_reserved(con: sqlite3.Connection, course_id: str, card_id: str) -> bool:
     return row is not None
 
 
+def require_unreserved(con: sqlite3.Connection, course_id: str, card_id: str) -> None:
+    """Refuse the id of a deleted card for a new card: restoring the old one keeps its history and answers."""
+    if is_reserved(con, course_id, card_id):
+        raise RevisionError(
+            "the id belonged to a card that was deleted from this course, and a deleted card's id stays reserved",
+            fix=f"restore the deleted card with `rollback_card` (course `{course_id}`, card `{card_id}`), "
+                "or give the new card another id",
+        )
+
+
 def get(con: sqlite3.Connection, course_id: str, card_id: str, rev: int) -> sqlite3.Row | None:
     return con.execute(
         "SELECT * FROM card_revisions WHERE course_id = ? AND card_id = ? AND rev = ?", (course_id, card_id, rev)
@@ -61,6 +78,44 @@ def latest(con: sqlite3.Connection, course_id: str, card_id: str) -> sqlite3.Row
     return con.execute(
         "SELECT * FROM card_revisions WHERE course_id = ? AND card_id = ? ORDER BY rev DESC LIMIT 1", (course_id, card_id)
     ).fetchone()
+
+
+def history(con: sqlite3.Connection, course_id: str, card_id: str) -> list[dict[str, Any]]:
+    """A card's revisions, newest first, each with a JSON Patch from the revision before it.
+
+    The first revision has no diff. A deleted card's history ends with its deletion. `published` marks
+    the one revision learners are shown.
+    """
+    found = con.execute(
+        "SELECT * FROM card_revisions WHERE course_id = ? AND card_id = ? ORDER BY rev", (course_id, card_id)
+    ).fetchall()
+    if not found:
+        raise RevisionError(
+            "no card with this id exists, or ever existed, in the course",
+            fix="check the id with `get_course`, or find the card by lesson and number with `get_card`",
+        )
+    shown = con.execute(
+        "SELECT published_rev FROM cards WHERE course_id = ? AND id = ?", (course_id, card_id)
+    ).fetchone()
+    shown_rev = shown["published_rev"] if shown else None
+    out, before = [], None
+    for r in found:
+        now_content = json.loads(r["content_json"])
+        out.append({
+            "rev": r["rev"],
+            "time": r["time"],
+            "client": r["client"],
+            "op": r["op"],
+            "lesson": r["lesson_id"],
+            "chapter": r["chapter_id"],
+            "position": r["position"],
+            "status": r["status"],
+            "deleted": bool(r["deleted"]),
+            "published": r["rev"] == shown_rev,
+            "diff": None if before is None else diff(before, now_content),
+        })
+        before = now_content
+    return out[::-1]
 
 
 def store_card(

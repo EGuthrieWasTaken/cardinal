@@ -61,11 +61,11 @@ def import_lesson(
                     f"card `{card['id']}` is in lesson `{owner['lesson_id']}` of course `{cid}`; "
                     f"import that lesson in the same command to move the card to `{lid}`"
                 )
-            if owner is None and revisions.is_reserved(con, cid, card["id"]):
-                raise CatalogError(
-                    f"card `{card['id']}` was deleted from course `{cid}` and its id stays reserved; "
-                    "restore it with the `rollback_card` tool, or give the new card another id"
-                )
+            if owner is None:
+                try:
+                    revisions.require_unreserved(con, cid, card["id"])
+                except revisions.RevisionError as err:
+                    raise CatalogError(f"card `{card['id']}`: {err.problem}; fix: {err.fix}") from err
     existing = con.execute("SELECT position FROM lessons WHERE course_id = ? AND id = ?", (cid, lid)).fetchone()
     if position is None:
         if existing:
