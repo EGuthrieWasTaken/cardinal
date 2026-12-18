@@ -221,6 +221,21 @@ def history(con: sqlite3.Connection, course_id: str, name: str) -> list[dict[str
     return out[::-1]
 
 
+def served(con: sqlite3.Connection, course_id: str, name: str) -> dict[str, Any] | None:
+    """What the player needs to run a widget: its code, parameter schema, readouts and height; None if there is none."""
+    row = con.execute(
+        "SELECT r.* FROM custom_widgets w JOIN custom_widget_revisions r "
+        "ON r.course_id = w.course_id AND r.name = w.name AND r.rev = w.latest_rev "
+        "WHERE w.course_id = ? AND w.name = ?",
+        (course_id, name),
+    ).fetchone()
+    if row is None:
+        return None
+    content = _content(row)
+    return {"widget": widget_id(course_id, name), "rev": row["rev"], "title": content["title"], "code": content["code"],
+            "params": content["params"], "readouts": content["readouts"], "height": content["height"]}
+
+
 def catalog(con: sqlite3.Connection, course_id: str) -> list[dict[str, Any]]:
     """The course's custom widgets in the shape `list_widgets` gives library widgets, marked `custom`."""
     out = []

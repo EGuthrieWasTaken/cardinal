@@ -41,10 +41,11 @@ def register(server) -> None:
         description: Annotated[str, Field(description="One or two sentences on what the widget shows and what a learner does with it.")],
         code: Annotated[
             str,
-            Field(description="The widget's JavaScript. It runs in a sandboxed frame with no network, storage or access to the "
-                              "app, and gets `root` (the element to draw in), `params` (the card's `widget.params`), "
-                              "`onParams(fn)` (called with the params, and again if they change), `readout(values)` (report "
-                              "values, as an object of numbers or strings named in `readouts`) and `stats` (the statistics helpers)."),
+            Field(description="The widget's JavaScript, run as a plain script (not a module) in a sandboxed frame: no network, "
+                              "storage, imports, `eval` or access to the app. It gets `root` (the element to draw in), "
+                              "`onParams(fn)` (fn is called with the card's `widget.params`, defaults filled in, and again if they "
+                              "change), `readout(values)` (report an object of numbers and short strings named in `readouts`) "
+                              "and `stats` (read-only statistics helpers: `Phi`, `erf`, `lg`, `ibeta`, `tq`, `rng`, `ols`, ...)."),
         ],
         params: Annotated[
             dict[str, Any],

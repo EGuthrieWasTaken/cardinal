@@ -93,6 +93,21 @@ def test_widget_allowed_on_concept_card():
     assert errors(lesson(c)) == []
 
 
+@pytest.mark.parametrize("name", ["custom:a-course/doubler", "custom:c1/x-y-2", "custom:" + "c" * 64 + "/" + "w" * 64])
+def test_a_card_can_name_a_custom_widget_of_a_course(name):
+    assert errors(lesson(try_it(widget={"name": name, "params": {"n": 3}}))) == []
+    assert errors(lesson(concept(widget={"name": name}))) == []
+
+
+@pytest.mark.parametrize("name", [
+    "custom:", "custom:a-course", "custom:/x", "custom:a-course/", "custom:A/b", "custom:a/b/c", "Custom:a/b",
+    "custom:a--b/x", "custom:a/b-", "custom: a/b", "custom:a/b c", "other:a/b", "a/b", "custom:a/" + "w" * 65,
+    "custom:" + "c" * 65 + "/w",
+])
+def test_a_malformed_custom_widget_name_is_rejected(name):
+    assert errors(lesson(try_it(widget={"name": name})))
+
+
 def test_wrong_type_fields_are_rejected_per_type():
     assert errors(lesson(concept(options=[{"text": "a"}, {"text": "b"}])))  # options on a concept
     assert errors(lesson(mc(answer=3)))  # numeric field on multiple choice

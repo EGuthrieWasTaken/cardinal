@@ -314,6 +314,12 @@ def test_widget_params_checked_against_widget_schema():
     assert any("unknown widget" in x.message for x in validate_lesson(lesson(unknown)))
 
 
+def test_a_custom_widget_is_not_judged_without_the_course_that_holds_it():
+    """A lesson file alone cannot say what a course's custom widgets are; the server checks those (see the MCP tests)."""
+    card = try_it(widget={"name": "custom:a-course/doubler", "params": {"n": 3}}, target={"anything": {"gte": 1}})
+    assert not validate_lesson(lesson(card))
+
+
 def test_target_must_name_a_widget_readout():
     ok = try_it(target={"leverage": {"gte": 0.5}})
     assert not validate_lesson(lesson(ok))

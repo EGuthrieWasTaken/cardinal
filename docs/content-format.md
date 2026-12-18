@@ -68,7 +68,7 @@ An idea with its worked example. It has no question. It may show a widget that i
 
 ### try-it
 
-Something to poke. It needs a `widget` (a library widget name plus its `params`) and a `prompt`. The optional `target` maps the widget's readout names to predicates (`gte`, `gt`, `lte`, `lt`, `eq` with optional `tol`); when every one holds, the card shows the target was reached. The optional `reveal` is text that appears once the target is reached (at once when the card has no target): the place for what the learner should have noticed. Try-it cards never block Next.
+Something to poke. It needs a `widget` (a library widget name plus its `params`, or `custom:<course>/<name>` for a custom widget the course holds) and a `prompt`. The optional `target` maps the widget's readout names to predicates (`gte`, `gt`, `lte`, `lt`, `eq` with optional `tol`); when every one holds, the card shows the target was reached. The optional `reveal` is text that appears once the target is reached (at once when the card has no target): the place for what the learner should have noticed. Try-it cards never block Next.
 
 ```json
 {
@@ -84,6 +84,8 @@ Something to poke. It needs a `widget` (a library widget name plus its `params`)
   "added": true
 }
 ```
+
+**Custom widgets.** When no library widget fits, an agent can add a one-off widget to a course with `add_widget` and name it as `custom:<course>/<name>`. The code is stored on the server, not in the lesson file, so an exported lesson only names it. It runs in a sandboxed frame: no network, no storage, no access to the app or the learner's data. It exchanges only parameters and readout values with the player. A file validated on its own accepts the name without judging it; the server checks it against the course's widgets.
 
 ### multiple-choice
 

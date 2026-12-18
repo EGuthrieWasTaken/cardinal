@@ -13,6 +13,9 @@ from jsonschema.exceptions import ValidationError
 from ..paths import schema_path, widgets_dir
 from .findings import ERROR, Finding
 
+#: What a card's `widget.name` starts with when it names a custom widget (`custom:<course>/<name>`).
+CUSTOM_PREFIX = "custom:"
+
 
 @lru_cache(maxsize=1)
 def _lesson_validator() -> Draft202012Validator:
@@ -117,6 +120,8 @@ def _check_widget(cid: str | None, card: dict[str, Any], schemas: dict[str, dict
         return []
     name = widget["name"]
     schema = schemas.get(name)
+    if schema is None and name.startswith(CUSTOM_PREFIX):
+        return []  # a custom widget belongs to a course: only the server knows its schema
     if schema is None:
         known = ", ".join(sorted(schemas)) or "(none)"
         return [Finding(ERROR, cid, "widget.name", f"unknown widget `{name}`; available widgets: {known}")]

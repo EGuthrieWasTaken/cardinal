@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.types import Scope
 
-from . import catalog, exporter, progress, version
+from . import catalog, custom_widgets, exporter, progress, version
 from .access import PAIR_PAGE, AccessMiddleware, make_verifier, pair_response
 from ..mcp_server import build_server
 from ..mcp_server.server import MCP_PATH, transport_security
@@ -105,6 +105,14 @@ def build_api(db: Database) -> APIRouter:
         if doc is None:
             return JSONResponse({"detail": f"no lesson {course}/{lesson}"}, status_code=404, headers=NO_STORE)
         return JSONResponse(doc, headers=NO_STORE)
+
+    @api.get("/widgets/{course}/{name}")
+    def get_widget(course: str, name: str) -> JSONResponse:
+        with db.connect() as con:
+            record = custom_widgets.served(con, course, name)
+        if record is None:
+            return JSONResponse({"detail": f"no custom widget {course}/{name}"}, status_code=404, headers=NO_STORE)
+        return JSONResponse(record, headers=NO_STORE)
 
     @api.get("/progress")
     def all_progress() -> JSONResponse:
