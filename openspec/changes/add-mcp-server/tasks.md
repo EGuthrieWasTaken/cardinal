@@ -22,7 +22,7 @@
 
 ## 4. Learner-state tools
 
-- [ ] 4.1 Add `get_progress` with course, lesson and date filters; verify with seeded attempts
+- [x] 4.1 Add `get_progress` with course, lesson and date filters; verify with seeded attempts
 - [ ] 4.2 Add `get_mistakes` grouped by tag and misconception; verify counts with seeded attempts
 - [ ] 4.3 Add `start_review` weighted toward recent mistakes; verify selection and missing-summary markers
 
