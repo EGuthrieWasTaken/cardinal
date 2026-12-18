@@ -10,7 +10,8 @@ from mcp.server.transport_security import TransportSecuritySettings
 from .. import server as _service  # `cardinal.server`: for the version only
 from ..server.db import Database
 from . import (
-    guide, tools_cards, tools_export, tools_history, tools_learner, tools_orientation, tools_publish, tools_widgets,
+    guide, tools_cards, tools_custom_widgets, tools_export, tools_history, tools_learner, tools_orientation,
+    tools_publish, tools_widgets,
 )
 from .calls import Toolbox
 
@@ -43,6 +44,7 @@ def build_server(db: Database, *, transport: str, export_dir: Path | None = None
     tools_history.register(server)
     tools_learner.register(server)
     tools_widgets.register(server)
+    tools_custom_widgets.register(server)
     tools_export.register(server)
     guide.register(server)
     return server

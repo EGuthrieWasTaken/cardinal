@@ -31,6 +31,7 @@ def catalog() -> list[dict[str, Any]]:
         title, description = schema.get("title"), schema.get("description")
         out.append({
             "name": name,
+            "custom": False,
             "title": title if isinstance(title, str) and title else name,
             "description": " ".join(description.split()) if isinstance(description, str) and description.strip() else None,
             "params": {k: v for k, v in schema.items() if k not in _ABOUT},

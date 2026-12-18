@@ -3,6 +3,12 @@
 from __future__ import annotations
 
 
+def clip(text: str, n: int = 60) -> str:
+    """`text` on one line, cut short with an ellipsis, for quoting in a message."""
+    text = " ".join(text.split())
+    return text if len(text) <= n else text[: n - 1] + "…"
+
+
 class Refused(ValueError):
     """What is wrong (`problem`), where (`card`, `field` or `where`) and, if there is one, the `fix`."""
 
@@ -24,3 +30,12 @@ class Refused(ValueError):
         self.card = card
         self.field = field
         self.where = where
+
+
+def raise_all(problems: list[Refused]) -> None:
+    """Raise the first of `problems`, carrying the rest as `also`, so a caller sees every problem at once."""
+    if problems:
+        first = problems[0]
+        raise Refused(
+            first.problem, fix=first.fix, card=first.card, field=first.field, where=first.where, also=tuple(problems[1:])
+        )

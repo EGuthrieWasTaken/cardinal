@@ -44,7 +44,7 @@ async def call(client: Client, tool: str, **arguments: Any) -> Any:
 
 # -- in-process tools: the same server, without a transport -----------------------------------
 
-def tool(db, name: str, *, client: str = "claude-code", transport: str = "http", export_dir=None, **arguments: Any) -> Any:
+def tool(db, name: str, /, *, client: str = "claude-code", transport: str = "http", export_dir=None, **arguments: Any) -> Any:
     """Call one tool on a fresh server over `db`, as `client` would, and return its result.
 
     Results come back as the SDK delivers them: `is_error`, `structured_content` and `content`. Use

@@ -110,7 +110,7 @@ def test_the_entry_leaves_the_metadata_out_of_the_parameter_schema_and_keeps_it_
     entry = by_name(db)["distribution-explorer"]
 
     assert not any(k in entry["params"] for k in ("$schema", "title", "description", "x-readouts", "x-readout-notes"))
-    assert set(entry) == {"name", "title", "description", "params", "readouts"}
+    assert set(entry) == {"name", "custom", "title", "description", "params", "readouts"}
 
 
 def test_comma_separated_readout_notes_apply_to_each_readout_named(db, library):

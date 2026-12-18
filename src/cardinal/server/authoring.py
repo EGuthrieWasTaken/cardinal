@@ -22,7 +22,7 @@ from ..validation.textfields import card_text_fields
 from . import catalog, revisions
 from .cards import card_types, is_slug
 from .lookup import own_card
-from .refusal import Refused
+from .refusal import Refused, clip, raise_all
 from .revisions import Place, RevisionError
 
 
@@ -315,14 +315,6 @@ def _problems_with_new_card(con: sqlite3.Connection, course_id: str, index: int,
     return problems
 
 
-def _raise_all(problems: list[Refused]) -> None:
-    if problems:
-        raise Refused(
-            problems[0].problem, fix=problems[0].fix, card=problems[0].card, field=problems[0].field,
-            where=problems[0].where, also=tuple(problems[1:]),
-        )
-
-
 def create_cards(
     con: sqlite3.Connection,
     course_id: str,
@@ -349,7 +341,7 @@ def create_cards(
             fix="use 0 for the start of the chapter, or leave `position` out to add at the end",
         )
     used: set[str] = set()
-    _raise_all([p for i, card in enumerate(cards) for p in _problems_with_new_card(con, course_id, i, card, used)])
+    raise_all([p for i, card in enumerate(cards) for p in _problems_with_new_card(con, course_id, i, card, used)])
     first = _make_room(con, course_id, Place(lesson_id, chapter_id, position if position is not None else 10**9), len(cards))
     for i, card in enumerate(cards):
         revisions.store_card(
@@ -432,11 +424,6 @@ def _set_text(card: dict[str, Any], field: str, value: str) -> None:
         card[key] = value
 
 
-def _clip(text: str, n: int = 60) -> str:
-    text = " ".join(text.split())
-    return text if len(text) <= n else text[: n - 1] + "…"
-
-
 def _replace_text(card: dict[str, Any], card_id: str, replacements: list[dict[str, str]]) -> list[Refused]:
     """Apply each replacement in turn to `card`; returns the problems (the card is only partly changed then)."""
     problems: list[Refused] = []
@@ -454,12 +441,12 @@ def _replace_text(card: dict[str, Any], card_id: str, replacements: list[dict[st
             n = fields[field].count(old)
             if n == 0:
                 problems.append(Refused(
-                    f"the text `{_clip(old)}` does not appear in the field", card=card_id, field=field,
+                    f"the text `{clip(old)}` does not appear in the field", card=card_id, field=field,
                     fix="copy the exact text, spacing and punctuation included, from `get_card`",
                 ))
             elif n > 1:
                 problems.append(Refused(
-                    f"the text `{_clip(old)}` is not unique: it appears {n} times", card=card_id, field=field,
+                    f"the text `{clip(old)}` is not unique: it appears {n} times", card=card_id, field=field,
                     fix="include more of the text around it in `old`, so that it appears exactly once",
                 ))
             else:
@@ -494,7 +481,7 @@ def update_card(
     ]
     new = merge(current, {k: v for k, v in (set_ or {}).items() if k not in ("id", "status")}) if set_ else copy.deepcopy(current)
     problems += _replace_text(new, card_id, replace or [])
-    _raise_all(problems)
+    raise_all(problems)
     place = Place(row["lesson_id"], row["chapter_id"], row["position"])
     live = row["published_rev"] is not None
     wish = {**new, "status": "published" if live else "draft"}
@@ -620,7 +607,7 @@ def publish(
                 rows[card_id] = own_card(con, course_id, card_id)
             except Refused as err:
                 problems.append(err)
-        _raise_all(problems)
+        raise_all(problems)
     else:
         ids = _lesson_ids(con, course_id, lesson, chapter)
         rows = {i: con.execute("SELECT * FROM cards WHERE course_id = ? AND id = ?", (course_id, i)).fetchone() for i in ids}
