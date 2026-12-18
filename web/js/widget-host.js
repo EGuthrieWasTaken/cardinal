@@ -14,6 +14,8 @@
 // A card may also name a custom widget, `custom:<course>/<name>`. Its code comes from the
 // server (`api/widgets/<course>/<name>`) and runs in a sandboxed frame instead of the page:
 // see widget-sandbox.js. It is mounted through the same call and reports readouts the same way.
+// Once such a widget is promoted into the library, a row in `aliases.json` makes the same card
+// mount the library widget instead (see `loadAliases`), with no edit to the card.
 
 import { call } from './api.js';
 import { mountSandboxed } from './widget-sandbox.js';
@@ -47,6 +49,32 @@ export async function loadWidget(name, base) {
   return mod;
 }
 
+const aliases = new Map();
+
+/**
+ * The widgets promoted into the library: `custom:<course>/<name>` -> the library widget that replaced it, from the
+ * library folder's `aliases.json`. A card that named a custom widget keeps its name, and is mounted as the library
+ * widget once a row says so. Anything that is not a well-formed row, a missing file, or a failed fetch means
+ * "nothing promoted": the card's widget is then fetched from the server as before.
+ */
+export async function loadAliases(base) {
+  const folder = base instanceof URL ? base : widgetBase(base);
+  const known = aliases.get(folder.href);
+  if (known) return known;
+  let rows = {};
+  try {
+    const res = await fetch(new URL('aliases.json', folder));
+    const body = res.ok ? await res.json() : null;
+    if (res.ok || res.status === 404) {
+      if (body && typeof body === 'object' && !Array.isArray(body)) {
+        rows = Object.fromEntries(Object.entries(body).filter(([name, to]) => CUSTOM.test(name) && typeof to === 'string' && NAME.test(to)));
+      }
+      aliases.set(folder.href, rows); // an answer is kept for the page's life; a failed fetch is asked again
+    }
+  } catch { /* offline or unreadable: nothing promoted */ }
+  return rows;
+}
+
 /** What the server holds for a course's custom widget: its code, parameter schema, readouts and height. */
 export function fetchCustomWidget(course, name) {
   return call(`api/widgets/${course}/${name}`);
@@ -74,7 +102,8 @@ export async function mountWidget(element, widget, { onReadout, onError, onViola
   };
   try {
     const custom = CUSTOM.exec(widget.name);
-    if (custom) {
+    const promoted = custom ? (await loadAliases(base))[widget.name] : undefined;
+    if (custom && !promoted) {
       const record = await (fetchWidget ?? fetchCustomWidget)(custom[1], custom[2]);
       if (destroyed) return { destroy() {}, setParams() {}, ready: Promise.resolve(false) };
       schema = record.params;
@@ -83,7 +112,7 @@ export async function mountWidget(element, widget, { onReadout, onError, onViola
         onReadout: (readout) => onReadout?.(readout), onError, onViolation, onFailed: showFailure, startTimeout,
       });
     } else {
-      const mod = await loadWidget(widget.name, base);
+      const mod = await loadWidget(promoted ?? widget.name, base);
       if (destroyed) return { destroy() {}, setParams() {}, ready: Promise.resolve(false) };
       const params = withDefaults(mod.schema, widget.params ?? {});
       handle = mod.mount(element, params, (readout) => onReadout?.(readout));

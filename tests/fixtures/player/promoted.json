@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "id": "promoted-demo",
+  "title": "A promoted widget",
+  "course": {
+    "id": "demo-course",
+    "code": "DEMO 1",
+    "title": "A demonstration course",
+    "acronyms": []
+  },
+  "chapters": [
+    {
+      "id": "ch-one",
+      "title": "Chapter one",
+      "cards": [
+        {
+          "id": "promoted-poke",
+          "type": "try-it",
+          "status": "published",
+          "title": "Poke it",
+          "body": "Move the slider.",
+          "prompt": "Make the value 7 or more.",
+          "reveal": "That is it.",
+          "widget": {
+            "name": "custom:demo-course/promoted-slider",
+            "params": {
+              "n": 3
+            }
+          },
+          "target": {
+            "value": {
+              "gte": 7
+            }
+          },
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        },
+        {
+          "id": "unpromoted-poke",
+          "type": "try-it",
+          "status": "published",
+          "title": "Poke it",
+          "body": "Move the slider.",
+          "prompt": "Make the value 7 or more.",
+          "reveal": "That is it.",
+          "widget": {
+            "name": "custom:demo-course/never-promoted",
+            "params": {
+              "n": 3
+            }
+          },
+          "target": {
+            "value": {
+              "gte": 7
+            }
+          },
+          "sources": [
+            {
+              "location": "notes/week-1.pdf",
+              "page": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

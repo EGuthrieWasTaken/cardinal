@@ -23,7 +23,7 @@ from jsonschema.exceptions import SchemaError
 from ..jsonpatch import diff, merge
 from ..validation.findings import Finding
 from ..validation.runner import validate_lesson
-from ..validation.schema_check import CustomWidget
+from ..validation.schema_check import CustomWidget, widget_aliases
 from ..validation.verification import FAILED, PASSED, UNAVAILABLE, Verification
 from .db import now
 from .refusal import Refused, clip, raise_all
@@ -186,6 +186,11 @@ def _latest(con: sqlite3.Connection, course_id: str, name: str) -> sqlite3.Row:
     return row
 
 
+def promoted_to(course_id: str, name: str) -> str | None:
+    """The library widget that replaced this custom widget (see `widget_aliases`), or None while it is still custom."""
+    return widget_aliases().get(widget_id(course_id, name))
+
+
 def stored_check(con: sqlite3.Connection, course_id: str, name: str, rev: int) -> dict[str, Any]:
     """How a revision stands: `passed`, `failed` (with what failed) or `unverified` (never checked)."""
     row = con.execute(
@@ -260,6 +265,7 @@ def get(con: sqlite3.Connection, course_id: str, name: str, rev: int | None = No
         "status": status(con, course_id, name, row["rev"]),
         "verification": stored_check(con, course_id, name, row["rev"]),
         "live_rev": live_rev(con, course_id, name),
+        "promoted_to": promoted_to(course_id, name),
         **_content(row),
         "revisions": history(con, course_id, name),
     }
@@ -315,6 +321,7 @@ def catalog(con: sqlite3.Connection, course_id: str) -> list[dict[str, Any]]:
             "status": status(con, course_id, name, row["rev"]),
             "rev": row["rev"],
             "live_rev": live_rev(con, course_id, name),
+            "promoted_to": promoted_to(course_id, name),
         })
     return out
 

@@ -43,6 +43,13 @@ def _advice(state: str, status: str, name: str) -> str:
     return "kept as a draft: it has not been checked (see `verification`), and cards that use it cannot be published"
 
 
+def _promoted_note(library_name: str | None) -> str:
+    if library_name is None:
+        return ""
+    return (f". Note: this widget has been promoted into the library as `{library_name}`, which is what cards that name it "
+            "use now, so changes here no longer reach learners")
+
+
 def register(server) -> None:
     box = server.cardinal
 
@@ -52,8 +59,9 @@ def register(server) -> None:
         with box.db.write() as con:
             custom_widgets.record_check(con, course, name, record["rev"], result)
             status = custom_widgets.status(con, course, name, record["rev"])
-        return {**data, "status": status, "verification": result.to_dict(),
-                "message": f"{lead}; {_advice(result.state, status, name)}"}
+        promoted = custom_widgets.promoted_to(course, name)
+        return {**data, "status": status, "verification": result.to_dict(), "promoted_to": promoted,
+                "message": f"{lead}; {_advice(result.state, status, name)}{_promoted_note(promoted)}"}
 
     @server.tool()
     def add_widget(
@@ -133,9 +141,10 @@ def register(server) -> None:
             data = {"widget": custom_widgets.widget_id(course, name), "changed": changed, "rev": rev}
             if not changed:  # nothing new to check: say where the widget stands
                 check = custom_widgets.stored_check(call.con, course, name, rev)
+                promoted = custom_widgets.promoted_to(course, name)
                 return data, None, {**data, "status": custom_widgets.status(call.con, course, name, rev),
-                                    "verification": check,
-                                    "message": "nothing changed: the widget already says this"}
+                                    "verification": check, "promoted_to": promoted,
+                                    "message": f"nothing changed: the widget already says this{_promoted_note(promoted)}"}
             return data, custom_widgets.record_of(call.con, course, name, rev), None
 
         def after(out):
@@ -157,7 +166,8 @@ def register(server) -> None:
 
         `revisions` is newest first, each with its time, the client that made it, the kind of change (`op`), its
         `status` and `diff`: a JSON Patch (RFC 6902) from the revision before it, or null for the first.
-        `current` says whether what you see is the newest revision.
+        `current` says whether what you see is the newest revision. `promoted_to` names the library widget that
+        replaced this one once it was promoted (cards that name it then use that, and edits here no longer reach learners).
         """
 
         def work(call: Call):

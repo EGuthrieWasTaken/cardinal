@@ -23,6 +23,7 @@ from ..devserver import serve
 from ..paths import repo_root, widgets_dir
 from .findings import ERROR, WARNING, Finding
 from .runner import lesson_files
+from .schema_check import widget_aliases
 from .textfields import card_text_fields
 from .verification import FAILED, PASSED, UNAVAILABLE, Verification
 
@@ -129,15 +130,17 @@ _HELD = {
 
 def held_custom(lesson: dict, rel: str) -> tuple[list[Finding], dict[str, dict[str, Any]]]:
     """For a lesson read from a file: a warning for each card that names a custom widget, and a stand-in for each.
+    A widget the library has promoted (see `widget_aliases`) is not one of them: the player walks the library's.
 
     A custom widget's code lives on the server, not in the lesson file, so the command line cannot walk it. The
     server checks it when it is added, and does not publish a card that uses one that failed.
     """
     findings, stand_ins = [], {}
+    promoted = widget_aliases()  # a promoted widget is the library's now, and is walked as such
     for _ch, card in iter_cards(lesson):
         widget = card.get("widget") if isinstance(card, dict) else None
         name = widget.get("name") if isinstance(widget, dict) else None
-        if isinstance(name, str) and CUSTOM.match(name):
+        if isinstance(name, str) and CUSTOM.match(name) and name not in promoted:
             stand_ins[name] = {**_HELD, "widget": name, "rev": 0}
             findings.append(Finding(
                 WARNING, card.get("id"), "widget.name",

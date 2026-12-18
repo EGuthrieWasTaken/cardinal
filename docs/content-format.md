@@ -89,6 +89,14 @@ Something to poke. It needs a `widget` (a library widget name plus its `params`,
 
 A widget is checked in a headless browser before any card can use it: the server opens a one-card lesson that uses the widget in the real player, and the widget passes when it mounts, reports at least one of the readouts it declares and breaks no rule of its sandbox. A widget that passes is *published*, and learners get its newest passing revision. One that fails stays a *draft*, with what failed in its `verification`, and a card that names a draft widget cannot be published (a validation error names the widget and says what failed), nor can an edit to an already-published card while the widget's newest revision has not passed; learners keep seeing the card as it was, with the last revision that passed. Where the server has no headless browser (it needs Playwright and Chromium, the `walkthrough` extra), nothing can be checked, so widgets stay drafts. `cardinal validate --walkthrough` on a lesson file cannot see a widget's code, so it only warns that the server holds the widget.
 
+**Promoting a custom widget into the library.** A custom widget worth keeping can join the widget library, and the cards that name it keep working without an edit. Promotion is a change to this repository, made through a pull request: add the widget as a library module and schema (`web/widgets/<name>.js` and `<name>.schema.json`, following the library's widget contract, with the same parameters and readouts the cards already use), and add one row to `web/widgets/aliases.json` that maps the custom name to the library name:
+
+```text
+{ "custom:study-course/sample-mean": "sample-mean" }
+```
+
+The player and the validator both read that row first. A card that names `custom:study-course/sample-mean` is then mounted as the library widget (in the page, not in a sandboxed frame), its `params` and `target` are checked against the library widget's schema and readouts, and the server's copy of the custom widget no longer matters, whatever became of its checks. A row is ignored when it cannot apply: a name that is not a custom widget's, or a target the library does not have. `list_widgets` and `get_widget` show a promoted custom widget's `promoted_to`; an edit to it says it no longer reaches learners. A test holds `aliases.json` to these rules.
+
 ### multiple-choice
 
 Two to five `options` and the index of the correct one, `correct`, **in the order the options were written**. The player shows them in a seeded shuffle, but answers and grading use the written index. A wrong option may carry a `misconception` tag, which is recorded when the learner picks it.

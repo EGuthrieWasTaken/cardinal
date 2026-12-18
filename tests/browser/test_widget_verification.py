@@ -200,3 +200,16 @@ def test_each_card_is_judged_on_its_own_readout_not_on_the_one_before():
     findings = walk_in_browser(lesson_doc(("ch-one", cards)), custom)
     assert {f.card_id for f in findings if f.severity == "error"} == {"t-silent"}
     assert "no readout" in findings[0].message
+
+
+def test_the_command_line_walk_walks_a_promoted_widget_as_the_library_widget_and_holds_back_only_the_rest(monkeypatch):
+    """Card one names a custom widget the test library has promoted; card two names one it has not."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    monkeypatch.setenv("CARDINAL_WIDGETS_DIR", str(root / "tests" / "browser" / "widgets"))
+    run = subprocess.run([sys.executable, "-m", "cardinal.cli", "validate", str(root / "tests" / "fixtures" / "player" / "promoted.json"),
+                          "--walkthrough", "--format", "json"], capture_output=True, text=True, timeout=120)
+    assert run.returncode == 0, run.stdout + run.stderr
+    findings = json.loads(run.stdout)
+    assert [(f["card_id"], f["severity"]) for f in findings] == [("unpromoted-poke", "warning")], findings

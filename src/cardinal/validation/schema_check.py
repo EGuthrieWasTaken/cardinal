@@ -4,6 +4,7 @@ cross-field rules a JSON Schema cannot express."""
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Mapping
@@ -45,6 +46,32 @@ def widget_schemas() -> dict[str, dict[str, Any]]:
         for p in sorted(d.glob("*.schema.json")):
             out[p.name[: -len(".schema.json")]] = json.loads(p.read_text(encoding="utf-8"))
     return out
+
+
+#: A custom widget's name as a card writes it: `custom:<course>/<name>`.
+_CUSTOM_NAME = re.compile(r"custom:[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9]+(?:-[a-z0-9]+)*")
+
+
+def widget_aliases(schemas: Mapping[str, Any] | None = None) -> dict[str, str]:
+    """Promoted custom widgets: `custom:<course>/<name>` -> the library widget that replaced it.
+
+    Promoting a custom widget adds it to `web/widgets/` and a row to `web/widgets/aliases.json`. The player and
+    the validator both read the row first, so cards that named the custom widget need no edit. A row that cannot
+    apply (a name that is not a custom widget's, a target the library does not have) is ignored, as is a file
+    that is missing or is not a JSON object; a test holds the shipped file to the rules.
+    """
+    path = widgets_dir() / "aliases.json"
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(rows, dict):
+        return {}
+    library = widget_schemas() if schemas is None else schemas
+    return {
+        name: target for name, target in rows.items()
+        if isinstance(target, str) and target in library and _CUSTOM_NAME.fullmatch(name)
+    }
 
 
 def _walk(lesson: dict[str, Any], path: tuple) -> tuple[str | None, str | None]:
@@ -140,6 +167,8 @@ def _check_widget(
     if not isinstance(widget, dict) or not isinstance(widget.get("name"), str):
         return []
     name = widget["name"]
+    if name.startswith(CUSTOM_PREFIX):
+        name = widget_aliases(schemas).get(name, name)  # a promoted widget is the library widget now
     schema = schemas.get(name)
     held: CustomWidget | None = None
     if schema is None and name.startswith(CUSTOM_PREFIX):

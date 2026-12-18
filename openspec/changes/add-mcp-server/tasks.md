@@ -42,7 +42,7 @@
 - [x] 7.1 Add custom widget storage, revisions and MCP tools to add and update them; verify with tool tests
 - [x] 7.2 Add the sandbox frame, its message protocol and CSP; verify with browser tests that fetch, storage and parent access fail
 - [x] 7.3 Extend the walk-through to custom widgets and block publishing cards that use a failing one; verify with a widget that throws
-- [ ] 7.4 Add the promotion alias; verify a card using a promoted widget renders without edits
+- [x] 7.4 Add the promotion alias; verify a card using a promoted widget renders without edits
 
 ## 8. Docs and gate
 
