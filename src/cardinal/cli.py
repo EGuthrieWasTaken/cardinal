@@ -70,12 +70,15 @@ def _import(args: argparse.Namespace) -> int:
     if not files:
         print(f"cardinal: no lesson files under {path}", file=sys.stderr)
         return 2
-    report = validate_path(path)
+    report = validate_path(path, drafts_may_fail=True)
     if report.errors:
         for f in report.findings:
             print(f.text())
         print(f"cardinal: {len(report.errors)} error(s); nothing was imported", file=sys.stderr)
         return 1
+    for f in report.warnings:
+        if f.draft:
+            print(f.text())
     settings = _settings(args)
     db = Database(settings.data_dir)
     try:

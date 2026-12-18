@@ -35,7 +35,7 @@
 
 - [x] 6.1 Add the scheduled and on-demand export with the fixed serializer; verify that an unchanged export writes nothing
 - [x] 6.2 Add git commits when the export directory is a working tree; verify one commit per changed export and none otherwise, using a temporary repository
-- [ ] 6.3 Make import revision-aware; verify re-importing an export creates no revisions
+- [x] 6.3 Make import revision-aware; verify re-importing an export creates no revisions
 
 ## 7. Custom widgets
 

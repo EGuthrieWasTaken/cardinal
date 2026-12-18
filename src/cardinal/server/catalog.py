@@ -18,9 +18,6 @@ from . import revisions
 from .cards import QUESTION_TYPES, fingerprint, is_question, is_quiz_only  # noqa: F401  (re-exported)
 from .db import Database, now
 
-#: The M0 player's list of lessons: a folder's catalog, not a lesson.
-CATALOG_NAME = "index.json"
-
 @dataclass(frozen=True)
 class ImportResult:
     course: str
@@ -275,15 +272,15 @@ def lesson_files(path: Path) -> list[Path]:
     """The lesson JSON files under a file or folder, in the order they should be listed.
 
     A folder's `index.json` (the M0 catalog) sets the order of the lessons it names; any other
-    lesson files follow, sorted by path.
+    lesson files follow, sorted by path. An export's `course.json` records are not lessons.
     """
     path = Path(path)
     if path.is_file():
         return [path]
     if not path.is_dir():
         raise CatalogError(f"{path} is not a file or folder")
-    found = sorted(p for p in path.rglob("*.json") if p.name != CATALOG_NAME)
-    index = path / CATALOG_NAME
+    found = sorted(p for p in path.rglob("*.json") if content.is_lesson_file(p))
+    index = path / content.CATALOG_NAME
     if index.is_file():
         try:
             listed = [path / name for name in json.loads(index.read_text(encoding="utf-8")).get("lessons", [])]

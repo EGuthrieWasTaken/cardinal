@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 from typing import Any
 
-from ..content import iter_cards, read_lesson
+from ..content import is_lesson_file, iter_cards, read_lesson
 from .computation import ComputationError, evaluate, within_tolerance
-from .findings import ERROR, Finding, Report
+from .findings import ERROR, WARNING, Finding, Report
 from .schema_check import check_card_structure, check_schema
 from .text_checks import check_acronyms, check_card_text
 
@@ -61,19 +61,38 @@ def _dedupe(findings: list[Finding]) -> list[Finding]:
     return out
 
 
-CATALOG_NAME = "index.json"  # the player's list of lessons, not a lesson
-
-
 def lesson_files(path: Path) -> list[Path]:
+    """A lesson file, or the lesson files under a folder (not its catalog, nor an export's course records)."""
     if path.is_file():
         return [path]
-    return sorted(p for p in path.rglob("*.json") if p.is_file() and p.name != CATALOG_NAME)
+    return sorted(p for p in path.rglob("*.json") if p.is_file() and is_lesson_file(p))
 
 
-def validate_path(path: str | Path) -> Report:
+def _draft_ids(lesson: Any) -> set[str]:
+    """The ids of the cards of `lesson` that are not published."""
+    if not isinstance(lesson, dict) or not isinstance(lesson.get("chapters"), list):
+        return set()
+    return {
+        card["id"]
+        for _ch, card in iter_cards(lesson)
+        if isinstance(card, dict) and isinstance(card.get("id"), str) and card.get("status") != "published"
+    }
+
+
+def _let_through(finding: Finding) -> Finding:
+    return Finding(
+        WARNING, finding.card_id, finding.field,
+        f"{finding.message} (this card is a draft: it is imported as one and cannot be published until this is fixed)",
+        finding.fix, finding.file, draft=True,
+    )
+
+
+def validate_path(path: str | Path, *, drafts_may_fail: bool = False) -> Report:
     """Validate a lesson file or every lesson file under a folder.
 
-    A card id must also be unique across all lessons of the same course.
+    A card id must also be unique across all lessons of the same course. With `drafts_may_fail`, an error
+    on a card that is not published is reported as a warning (marked `draft`) instead: an import takes
+    such a card in as the draft it is, which is what an export holds after an edit that validation held back.
     """
     path = Path(path)
     report = Report()
@@ -88,7 +107,10 @@ def validate_path(path: str | Path) -> Report:
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
             report.findings.append(Finding(ERROR, None, None, f"not valid JSON: {exc}", file=rel))
             continue
+        drafts = _draft_ids(lesson) if drafts_may_fail else set()
         for fnd in validate_lesson(lesson):
+            if fnd.severity == ERROR and fnd.card_id in drafts:
+                fnd = _let_through(fnd)
             report.findings.append(fnd.with_file(rel))
         course = lesson.get("course", {}).get("id") if isinstance(lesson, dict) and isinstance(lesson.get("course"), dict) else None
         if course and isinstance(lesson.get("chapters"), list):

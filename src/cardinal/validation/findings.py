@@ -17,12 +17,17 @@ class Finding:
     message: str
     fix: str | None = None  # suggested fix, where one exists
     file: str | None = None  # set when validating a folder
+    #: An error on a draft card that an import lets through (see `validate_path`), reported as a warning.
+    draft: bool = False
 
     def to_dict(self) -> dict[str, Any]:
-        return {k: v for k, v in asdict(self).items() if v is not None or k in ("card_id", "field", "fix")}
+        out = {k: v for k, v in asdict(self).items() if v is not None or k in ("card_id", "field", "fix")}
+        if not self.draft:
+            del out["draft"]
+        return out
 
     def with_file(self, file: str) -> "Finding":
-        return Finding(self.severity, self.card_id, self.field, self.message, self.fix, file)
+        return Finding(self.severity, self.card_id, self.field, self.message, self.fix, file, self.draft)
 
     def text(self) -> str:
         where = self.card_id or "(lesson)"

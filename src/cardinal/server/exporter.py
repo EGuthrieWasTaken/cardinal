@@ -30,10 +30,13 @@ from .db import Database
 
 log = logging.getLogger("cardinal.export")
 
-COURSE_RECORD = "course.json"
+COURSE_RECORD = content.COURSE_RECORD
 #: Lesson ids whose file would be taken for something else: the course record, or the catalog that
 #: import and validation skip. Such a lesson is reported, not written.
-RESERVED_LESSON_IDS = {"course": COURSE_RECORD, "index": catalog.CATALOG_NAME}
+RESERVED_LESSON_IDS = {
+    COURSE_RECORD.removesuffix(".json"): COURSE_RECORD,
+    content.CATALOG_NAME.removesuffix(".json"): content.CATALOG_NAME,
+}
 
 #: Held while an export writes, so the nightly run and an agent's call never interleave.
 LOCK = threading.Lock()
