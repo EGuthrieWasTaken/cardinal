@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Awaitable, Callable, TypeVar
 
 import httpx2
@@ -58,4 +59,10 @@ def tool(db, name: str, *, client: str = "claude-code", transport: str = "http",
         async with Client(server, client_info=Implementation(name=client, version="1.0"), mode="legacy") as c:
             return await c.call_tool(name, arguments)
 
-    return asyncio.run(go())
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(go())
+    # A sync browser test has a loop running in its thread; the call gets a thread of its own.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(asyncio.run, go()).result()

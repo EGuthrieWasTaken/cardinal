@@ -16,6 +16,8 @@ from ..validation.findings import ERROR, Finding
 from ..validation.gate import publish_card
 from ..validation.runner import validate_lesson
 from . import catalog, revisions
+from .cards import card_types, is_slug
+from .lookup import own_card
 from .refusal import Refused
 from .revisions import Place, RevisionError
 
@@ -127,16 +129,16 @@ def _check_place(con: sqlite3.Connection, course_id: str, card_id: str, place: P
         )
 
 
-def _make_room(con: sqlite3.Connection, course_id: str, place: Place) -> Place:
-    """Open a slot at `place` (or at the end of the chapter if it has fewer cards) and return it."""
-    count = con.execute(
+def _make_room(con: sqlite3.Connection, course_id: str, place: Place, count: int = 1) -> Place:
+    """Open `count` slots at `place` (or at the end of the chapter if it has fewer cards) and return the first."""
+    held = con.execute(
         "SELECT COUNT(*) FROM cards WHERE course_id = ? AND lesson_id = ? AND chapter_id = ?",
         (course_id, place.lesson, place.chapter),
     ).fetchone()[0]
-    position = min(place.position, count)
+    position = min(place.position, held)
     con.execute(
-        "UPDATE cards SET position = position + 1 WHERE course_id = ? AND lesson_id = ? AND chapter_id = ? AND position >= ?",
-        (course_id, place.lesson, place.chapter, position),
+        "UPDATE cards SET position = position + ? WHERE course_id = ? AND lesson_id = ? AND chapter_id = ? AND position >= ?",
+        (count, course_id, place.lesson, place.chapter, position),
     )
     return Place(place.lesson, place.chapter, position)
 
@@ -248,3 +250,153 @@ def _chapters(
                     "or remove them with `delete_card`",
             ))
     return out, problems
+
+
+def _chapter_ids(con: sqlite3.Connection, course_id: str, lesson_id: str) -> list[str]:
+    return [
+        r["id"]
+        for r in con.execute(
+            "SELECT id FROM chapters WHERE course_id = ? AND lesson_id = ? ORDER BY position", (course_id, lesson_id)
+        )
+    ]
+
+
+def _check_chapter(con: sqlite3.Connection, course_id: str, lesson_id: str, chapter_id: str) -> None:
+    where = f"lesson `{course_id}/{lesson_id}`"
+    if con.execute("SELECT 1 FROM lessons WHERE course_id = ? AND id = ?", (course_id, lesson_id)).fetchone() is None:
+        raise Refused("no such lesson", where=where, fix="call `get_course` for the lesson ids, or create it with `put_lesson`")
+    chapters = _chapter_ids(con, course_id, lesson_id)
+    if chapter_id not in chapters:
+        raise Refused(
+            "no such chapter",
+            where=f"chapter `{chapter_id}` of {where}",
+            fix=f"the lesson has chapters {', '.join(f'`{c}`' for c in chapters)}; add another with `put_lesson`",
+        )
+
+
+def _problems_with_new_card(con: sqlite3.Connection, course_id: str, index: int, card: Any, used: set[str]) -> list[Refused]:
+    if not isinstance(card, dict):
+        return [Refused("a card must be a JSON object", where=f"cards[{index}]", fix="pass each card as an object with `id`, `type`, `title` and `body`")]
+    card_id = card.get("id")
+    if not is_slug(card_id):
+        return [Refused(
+            "the card needs an `id`: kebab-case letters and digits, at most 64 characters"
+            + ("" if card_id is None else f" (got `{card_id}`)"),
+            where=f"cards[{index}]", field="id", fix="give the card a short, lasting id such as `q-normal-tail`",
+        )]
+    problems: list[Refused] = []
+    if card.get("type") not in card_types():
+        problems.append(Refused(
+            f"unknown card type `{card.get('type')}`" if "type" in card else "the card needs a `type`",
+            card=card_id, field="type", fix=f"use one of: {', '.join(card_types())}",
+        ))
+    if card.get("status", "draft") != "draft":
+        problems.append(Refused(
+            f"a new card is a draft, so its status cannot be `{card.get('status')}`", card=card_id, field="status",
+            fix="leave out `status` and publish the card with `publish` once it passes validation",
+        ))
+    if card_id in used:
+        problems.append(Refused("this id is used twice in the call", card=card_id, field="id", fix="give every new card its own id"))
+    used.add(card_id)
+    owner = con.execute("SELECT lesson_id FROM cards WHERE course_id = ? AND id = ?", (course_id, card_id)).fetchone()
+    if owner is not None:
+        problems.append(Refused(
+            f"a card with this id already exists, in lesson `{owner['lesson_id']}`", card=card_id, field="id",
+            fix="change that card with `update_card`, or choose another id",
+        ))
+    else:
+        try:
+            revisions.require_unreserved(con, course_id, card_id)
+        except RevisionError as err:
+            problems.append(Refused(err.problem, card=card_id, field="id", fix=err.fix))
+    return problems
+
+
+def _raise_all(problems: list[Refused]) -> None:
+    if problems:
+        raise Refused(
+            problems[0].problem, fix=problems[0].fix, card=problems[0].card, field=problems[0].field,
+            where=problems[0].where, also=tuple(problems[1:]),
+        )
+
+
+def create_cards(
+    con: sqlite3.Connection,
+    course_id: str,
+    lesson_id: str,
+    chapter_id: str,
+    cards: list[Any],
+    position: int | None,
+    *,
+    client: str,
+) -> tuple[list[str], list[Finding]]:
+    """Add new draft cards to a chapter, at `position` (0 is first; None or past the end is last).
+
+    Everything is checked before anything is written. The cards need a usable id and type, but a draft
+    may otherwise be incomplete or wrong: validation findings come back with the ids and block only
+    publishing. Returns the ids in order and the findings for the new cards.
+    """
+    _check_chapter(con, course_id, lesson_id, chapter_id)
+    where = f"lesson `{course_id}/{lesson_id}`"
+    if not cards:
+        raise Refused("no cards were given", where=where, field="cards", fix="pass at least one card")
+    if position is not None and position < 0:
+        raise Refused(
+            f"position {position} is before the first card", where=where, field="position",
+            fix="use 0 for the start of the chapter, or leave `position` out to add at the end",
+        )
+    used: set[str] = set()
+    _raise_all([p for i, card in enumerate(cards) for p in _problems_with_new_card(con, course_id, i, card, used)])
+    first = _make_room(con, course_id, Place(lesson_id, chapter_id, position if position is not None else 10**9), len(cards))
+    for i, card in enumerate(cards):
+        revisions.store_card(
+            con, course_id, {**card, "status": "draft"}, Place(lesson_id, chapter_id, first.position + i), op="create", client=client
+        )
+    ids = [card["id"] for card in cards]
+    doc = catalog.export_lesson(con, course_id, lesson_id)
+    return ids, [f for f in validate_lesson(doc) if f.card_id in ids]
+
+
+def delete_card(con: sqlite3.Connection, course_id: str, card_id: str, *, client: str) -> int:
+    """Take a card out of its lesson. Its revisions and the answers given to it stay, and its id stays reserved."""
+    row = own_card(con, course_id, card_id)
+    rev = revisions.drop_card(con, course_id, card_id, client=client)
+    con.execute(
+        "UPDATE cards SET position = position - 1 WHERE course_id = ? AND lesson_id = ? AND chapter_id = ? AND position > ?",
+        (course_id, row["lesson_id"], row["chapter_id"], row["position"]),
+    )
+    return rev
+
+
+def move_card(
+    con: sqlite3.Connection, course_id: str, card_id: str, *, chapter: str | None, position: int | None, client: str
+) -> dict[str, Any]:
+    """Move a card to another place in its lesson: a position, a chapter (at the end unless `position` says), or both."""
+    row = own_card(con, course_id, card_id)
+    lesson_id = row["lesson_id"]
+    if chapter is None and position is None:
+        raise Refused("say where to move the card", card=card_id, fix="pass `chapter`, `position` or both")
+    if position is not None and position < 0:
+        raise Refused(f"position {position} is before the first card", card=card_id, field="position",
+                      fix="use 0 for the start of the chapter, or leave `position` out to move to its end")
+    target = chapter or row["chapter_id"]
+    _check_chapter(con, course_id, lesson_id, target)
+    others = con.execute(
+        "SELECT COUNT(*) FROM cards WHERE course_id = ? AND lesson_id = ? AND chapter_id = ? AND id != ?",
+        (course_id, lesson_id, target, card_id),
+    ).fetchone()[0]
+    new_position = others if position is None else min(position, others)
+    if (target, new_position) == (row["chapter_id"], row["position"]):
+        return {"card": card_id, "moved": False, "chapter": target, "position": new_position, "rev": row["latest_rev"]}
+    con.execute(
+        "UPDATE cards SET position = position - 1 WHERE course_id = ? AND lesson_id = ? AND chapter_id = ? AND position > ?",
+        (course_id, lesson_id, row["chapter_id"], row["position"]),
+    )
+    con.execute(
+        "UPDATE cards SET position = position + 1 WHERE course_id = ? AND lesson_id = ? AND chapter_id = ? AND position >= ? AND id != ?",
+        (course_id, lesson_id, target, new_position, card_id),
+    )
+    rev = revisions.store_card(
+        con, course_id, json.loads(row["data"]), Place(lesson_id, target, new_position), op="move", client=client
+    )
+    return {"card": card_id, "moved": True, "chapter": target, "position": new_position, "rev": rev}

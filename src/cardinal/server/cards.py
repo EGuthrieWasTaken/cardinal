@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from functools import lru_cache
 from typing import Any
+
+from ..paths import schema_path
 
 QUESTION_TYPES = ("multiple-choice", "numeric", "drill")
 
@@ -27,11 +31,12 @@ def fingerprint(card: dict) -> str:
     """
     kind = card.get("type")
     if kind in ("multiple-choice", "drill"):
+        options = card.get("options")
         key: Any = {
             "t": kind,
             "options": [
-                {"text": o.get("text"), "misconception": o.get("misconception")}
-                for o in card.get("options") or []
+                {"text": o.get("text"), "misconception": o.get("misconception")} if isinstance(o, dict) else {"raw": o}
+                for o in (options if isinstance(options, list) else [])
             ],
             "correct": card.get("correct"),
         }
@@ -46,3 +51,36 @@ def fingerprint(card: dict) -> str:
         key = {"t": kind}
     blob = json.dumps(key, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
+
+
+def player_order(lesson: dict) -> tuple[list[dict], list[dict]]:
+    """The cards of a lesson in the order and numbering the player shows them.
+
+    Returns (flow, quiz). Only published cards count. The flow is every published card that is not
+    asked in the quiz, chapter by chapter, and its position in the list is the "n" of "n of N". The quiz
+    is the published quiz-tagged question cards, in chapter order, numbered on their own.
+    Mirrors `publishedCards` in `web/js/player.js`; a browser test holds the two together.
+    """
+    flow: list[dict] = []
+    quiz: list[dict] = []
+    for chapter in lesson["chapters"]:
+        for card in chapter["cards"]:
+            if card.get("status") != "published":
+                continue
+            (quiz if is_quiz_only(card) else flow).append(card)
+    return flow, quiz
+
+
+@lru_cache(maxsize=1)
+def _defs() -> dict[str, Any]:
+    return json.loads(schema_path().read_text(encoding="utf-8"))["$defs"]
+
+
+def is_slug(value: Any) -> bool:
+    """Whether `value` is a legal id: what the lesson schema accepts for a card, chapter, lesson or course id."""
+    slug = _defs()["slug"]
+    return isinstance(value, str) and len(value) <= slug["maxLength"] and re.fullmatch(slug["pattern"], value) is not None
+
+
+def card_types() -> tuple[str, ...]:
+    return tuple(_defs()["card"]["properties"]["type"]["enum"])
