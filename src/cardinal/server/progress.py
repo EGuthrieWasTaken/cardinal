@@ -51,7 +51,8 @@ def _lesson_row(con: sqlite3.Connection, course: str, lesson: str) -> sqlite3.Ro
 
 
 def _card_row(con: sqlite3.Connection, course: str, card_id: str) -> sqlite3.Row:
-    row = con.execute("SELECT * FROM cards WHERE course_id = ? AND id = ?", (course, card_id)).fetchone()
+    """A card as learners see it: its last published revision. A card nobody has published is not found."""
+    row = con.execute("SELECT * FROM learner_cards WHERE course_id = ? AND id = ?", (course, card_id)).fetchone()
     if row is None:
         raise NotFound(f"no card {card_id} in course {course}")
     return row
@@ -131,10 +132,10 @@ def record_attempt(
     misconception = misconception[:200] if isinstance(misconception, str) and misconception else None
     at = now()
     cur = con.execute(
-        "INSERT INTO attempts (course_id, lesson_id, card_id, fingerprint, mode, answer_index, answer_number, "
+        "INSERT INTO attempts (course_id, lesson_id, card_id, fingerprint, rev, mode, answer_index, answer_number, "
         "answer_raw, correct, misconception, device_id, device_label, source, at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        (course, card["lesson_id"], card_id, card["fingerprint"], mode, index, number, raw,
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (course, card["lesson_id"], card_id, card["fingerprint"], card["rev"], mode, index, number, raw,
          int(bool(correct)), misconception, _clip(device.id, 64), _clip(device.label, 64), source, at),
     )
     stored = con.execute("SELECT * FROM attempts WHERE id = ?", (cur.lastrowid,)).fetchone()
@@ -216,7 +217,7 @@ def attempts(
         f"SELECT * FROM attempts WHERE {' AND '.join(where)} ORDER BY at LIMIT ?", (*args, max(1, min(limit, 5000)))
     ).fetchall()
     resets = _last_resets(con, course)
-    fps = {r["id"]: r["fingerprint"] for r in con.execute("SELECT id, fingerprint FROM cards WHERE course_id = ?", (course,))}
+    fps = {r["id"]: r["fingerprint"] for r in con.execute("SELECT id, fingerprint FROM learner_cards WHERE course_id = ?", (course,))}
     return [attempt_json(a, fps.get(a["card_id"]), resets.get(a["card_id"])) for a in rows]
 
 
@@ -266,7 +267,7 @@ def reset(
         ids = [
             r["id"]
             for r in con.execute(
-                "SELECT id FROM cards WHERE course_id = ? AND lesson_id = ? AND chapter_id = ? AND quiz_only = 0",
+                "SELECT id FROM learner_cards WHERE course_id = ? AND lesson_id = ? AND chapter_id = ? AND quiz_only = 0",
                 (course, lesson, chapter),
             )
         ]
@@ -275,7 +276,7 @@ def reset(
         ).fetchone():
             raise NotFound(f"no chapter {chapter} in {course}/{lesson}")
     elif scope == "lesson":
-        ids = [r["id"] for r in con.execute("SELECT id FROM cards WHERE course_id = ? AND lesson_id = ?", (course, lesson))]
+        ids = [r["id"] for r in con.execute("SELECT id FROM learner_cards WHERE course_id = ? AND lesson_id = ?", (course, lesson))]
     else:
         raise ProgressError("`scope` must be `chapter` or `lesson`")
     at = now()
@@ -303,7 +304,7 @@ def lesson_state(con: sqlite3.Connection, course: str, lesson: str) -> dict[str,
     """Everything a device needs to show one lesson's progress."""
     _lesson_row(con, course, lesson)
     cards = con.execute(
-        "SELECT id, chapter_id, type, status, quiz_only, fingerprint FROM cards "
+        "SELECT id, chapter_id, type, status, quiz_only, fingerprint FROM learner_cards "
         "WHERE course_id = ? AND lesson_id = ? ORDER BY position", (course, lesson)
     ).fetchall()
     by_id = {c["id"]: c for c in cards}
@@ -314,7 +315,7 @@ def lesson_state(con: sqlite3.Connection, course: str, lesson: str) -> dict[str,
     stale_quiz: set[str] = set()
     # Attempts belong to cards, not to the lesson a card was in when it was answered.
     for a in con.execute(
-        "SELECT a.* FROM attempts a JOIN cards c ON c.course_id = a.course_id AND c.id = a.card_id "
+        "SELECT a.* FROM attempts a JOIN learner_cards c ON c.course_id = a.course_id AND c.id = a.card_id "
         "WHERE c.course_id = ? AND c.lesson_id = ? ORDER BY a.at", (course, lesson)
     ):
         card = by_id.get(a["card_id"])
@@ -420,7 +421,7 @@ def upload_m0(
     studying on the server, never duplicates or overrides anything.
     """
     _lesson_row(con, course, lesson)
-    cards = {c["id"]: c for c in con.execute("SELECT * FROM cards WHERE course_id = ? AND lesson_id = ?", (course, lesson))}
+    cards = {c["id"]: c for c in con.execute("SELECT * FROM learner_cards WHERE course_id = ? AND lesson_id = ?", (course, lesson))}
     counts = {"attempts": 0, "seen": 0, "skipped": 0}
 
     def upload(answers: dict[str, Any], mode: str) -> None:

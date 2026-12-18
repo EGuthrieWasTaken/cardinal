@@ -80,6 +80,11 @@ def _card(card: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def canonical_card(card: dict[str, Any]) -> dict[str, Any]:
+    """The card with every object's keys in the fixed order."""
+    return _card(card)
+
+
 def canonical(lesson: dict[str, Any]) -> dict[str, Any]:
     """The lesson with every object's keys in the fixed order."""
     out = _ordered(lesson, LESSON_KEYS)

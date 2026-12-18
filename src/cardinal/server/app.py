@@ -101,7 +101,7 @@ def build_api(db: Database) -> APIRouter:
     @api.get("/lessons/{course}/{lesson}")
     def get_lesson(course: str, lesson: str) -> JSONResponse:
         with db.connect() as con:
-            doc = catalog.export_lesson(con, course, lesson)
+            doc = catalog.export_lesson(con, course, lesson, published=True)
         if doc is None:
             return JSONResponse({"detail": f"no lesson {course}/{lesson}"}, status_code=404, headers=NO_STORE)
         return JSONResponse(doc, headers=NO_STORE)
