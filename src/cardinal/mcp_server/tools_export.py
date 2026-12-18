@@ -18,10 +18,11 @@ def register(server) -> None:
 
         Each lesson is written as lesson JSON to `<course>/<lesson>.json`, with the course's own record in
         `<course>/course.json`, and a file whose content is unchanged is left alone. If the directory is a
-        git working tree, a changed export is committed. Returns `written` (the files that changed),
-        `unchanged` (how many files already held exactly what they should), `lessons` and `problems`
-        (lessons that could not be exported, with why). It needs an export directory, which whoever runs
-        cardinal sets with `CARDINAL_EXPORT_DIR`.
+        git working tree, an export that changed anything git does not yet hold is committed. Returns
+        `written` (the files that changed), `unchanged` (how many files already held exactly what they
+        should), `lessons`, `commit` (the git commit made, if any) and `problems` (anything that needs
+        attention: a lesson that could not be exported, a commit git refused, each with why). It needs an
+        export directory, which whoever runs cardinal sets with `CARDINAL_EXPORT_DIR`.
         """
 
         def work(call: Call):

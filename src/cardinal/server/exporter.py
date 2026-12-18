@@ -7,7 +7,8 @@ its content does and a diff shows exactly what was edited. Each course gets a fo
     <directory>/<course-id>/course.json        the course's own record: id, code, title, acronyms
 
 A file whose bytes would not change is not touched (so its modification time stays put), and nothing
-cardinal did not write is ever deleted. Re-importing an export changes nothing (see `catalog`).
+cardinal did not write is ever deleted. If the directory is a git working tree the export is committed
+when it differs from what git holds (see `gitexport`). Re-importing an export changes nothing (see `catalog`).
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from typing import Any, Callable
 
 from .. import content
 from . import catalog
+from . import gitexport
 from .db import Database
 
 log = logging.getLogger("cardinal.export")
@@ -49,11 +51,15 @@ class ExportResult:
     unchanged: int = 0
     #: Lessons exported (written or not).
     lessons: int = 0
-    #: Lessons that could not be exported, each with the reason.
+    #: Anything that needs attention: a lesson that could not be exported, a commit git refused. Each says why.
     problems: list[str] = field(default_factory=list)
+    #: The git commit that recorded this export (twelve characters of its id), when the directory is a
+    #: working tree and the export changed something it had not yet committed.
+    commit: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return {"written": self.written, "unchanged": self.unchanged, "lessons": self.lessons, "problems": self.problems}
+        return {"written": self.written, "unchanged": self.unchanged, "lessons": self.lessons,
+                "problems": self.problems, "commit": self.commit}
 
 
 def _course_record(con: sqlite3.Connection, course: sqlite3.Row) -> str | None:
@@ -143,6 +149,10 @@ def export_all(con: sqlite3.Connection, directory: Path | str) -> ExportResult:
                 result.written.append(rel)
             else:
                 result.unchanged += 1
+        committed = gitexport.commit_export(directory, dict(files))
+        result.commit = committed.commit
+        if committed.problem:
+            result.problems.append(committed.problem)
     return result
 
 
@@ -214,7 +224,8 @@ def nightly(db: Database, directory: Path | str, at: time, **options: Any) -> Ni
 
     def run() -> None:
         result = run_export(db, directory)
-        log.info("export to %s: %d file(s) written, %d unchanged", directory, len(result.written), result.unchanged)
+        log.info("export to %s: %d file(s) written, %d unchanged%s", directory, len(result.written), result.unchanged,
+                 f", committed {result.commit}" if result.commit else "")
         for problem in result.problems:
             log.warning("%s", problem)
 

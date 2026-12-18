@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
 
 import pytest
@@ -41,7 +42,7 @@ def test_export_now_writes_the_lessons_and_says_what_it_wrote(db, out, transport
     assert not result.is_error, text_of(result)
     data = data_of(result)
     assert sorted(data["written"]) == [f"{COURSE}/course.json", f"{COURSE}/first.json", f"{COURSE}/second.json"]
-    assert (data["lessons"], data["unchanged"], data["problems"]) == (2, 0, [])
+    assert (data["lessons"], data["unchanged"], data["problems"], data["commit"]) == (2, 0, [], None)
     with db.connect() as con:
         assert (out / COURSE / "first.json").read_text(encoding="utf-8") == catalog.export_text(con, COURSE, "first")
 
@@ -60,6 +61,18 @@ def test_export_now_sees_an_edit_made_since_the_last_export(db, out):
     data = data_of(tool(db, "export_now", export_dir=out))
     assert data["written"] == [f"{COURSE}/{LESSON}.json"]
     assert "A new title" in (out / COURSE / f"{LESSON}.json").read_text(encoding="utf-8")
+
+
+def test_export_now_commits_when_the_directory_is_a_git_working_tree(db, out):
+    out.mkdir()
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=out, check=True)
+    add(db)
+    first = data_of(tool(db, "export_now", export_dir=out))
+    assert first["commit"] and first["problems"] == []
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=out, capture_output=True, text=True, check=True).stdout
+    assert head.startswith(first["commit"])
+    second = data_of(tool(db, "export_now", export_dir=out))
+    assert second["written"] == [] and second["commit"] is None
 
 
 def test_export_now_without_a_directory_says_how_to_set_one(db):
