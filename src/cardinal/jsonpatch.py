@@ -1,12 +1,14 @@
-"""A JSON Patch (RFC 6902) diff between two JSON documents.
+"""JSON patches: a diff between two documents (RFC 6902) and a merge patch applied to one (RFC 7386).
 
 Card history shows what each revision changed as a patch. Only `add`, `remove` and `replace` are
 produced, which is all a diff needs; a list is compared place by place, so a card whose options were
-reordered shows the options that changed rather than a `move`.
+reordered shows the options that changed rather than a `move`. `update_card` applies its `set`
+argument as a merge patch.
 """
 
 from __future__ import annotations
 
+import copy
 from typing import Any
 
 Patch = list[dict[str, Any]]
@@ -54,3 +56,20 @@ def _diff(old: Any, new: Any, path: str, ops: Patch) -> None:
             ops.append({"op": "add", "path": _pointer(path, i), "value": new[i]})
     elif old != new:
         ops.append({"op": "replace", "path": path, "value": new})
+
+
+def merge(target: Any, patch: Any) -> Any:
+    """`target` with the merge patch `patch` applied; neither argument is changed.
+
+    Objects merge key by key, a `null` removes a key, and anything else (a string, a number, a list)
+    replaces what was there, so a list is always sent whole.
+    """
+    if not isinstance(patch, dict):
+        return copy.deepcopy(patch)
+    out = copy.deepcopy(target) if isinstance(target, dict) else {}
+    for key, value in patch.items():
+        if value is None:
+            out.pop(key, None)
+        else:
+            out[key] = merge(out.get(key), value)
+    return out

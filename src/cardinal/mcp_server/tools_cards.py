@@ -6,11 +6,18 @@ from typing import Annotated, Any
 
 from mcp.server.mcpserver import Context
 from mcp_types import CallToolResult
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 from ..server import authoring, lookup
 from .calls import Call
 from .tools_common import CardId, Course, LessonId, explain, need_course
+
+
+class Replacement(BaseModel):
+    field: str = Field(description="The text field to edit: `title`, `body`, `explanation`, `prompt`, `reveal`, `stimulus`, "
+                                   "`spoken_summary`, `options[1].text` (the second option), `flashcard.term`, ...")
+    old: str = Field(description="The exact text to replace. It must appear in the field exactly once.")
+    new: str = Field(description="What to put there instead.")
 
 
 def register(server) -> None:
@@ -123,3 +130,58 @@ def register(server) -> None:
             return explain(lambda: lookup.find(call.con, course, card, lesson, number, quiz), card=card)
 
         return box.read(ctx, work)
+
+    @server.tool()
+    def update_card(
+        ctx: Context,
+        course: Course,
+        card: CardId,
+        set: Annotated[
+            dict[str, Any] | None,
+            Field(description="Fields to change, as a JSON merge patch: send only what changes. Objects merge, `null` "
+                              "removes a field, a list (such as `options`) is replaced whole. `id` and `status` cannot be set."),
+        ] = None,
+        replace: Annotated[
+            list[Replacement] | None,
+            Field(description="Text swaps, applied in order after `set`. Each `old` must appear exactly once in its field, "
+                              "so a sentence can be extended without resending the rest of the card."),
+        ] = None,
+    ) -> CallToolResult:
+        """Change a card in one call, without sending the rest of it.
+
+        The edit is checked in the same call. A card learners can see that still passes validation is published
+        again at once, so a good fix is visible straight away. One that fails is saved as a draft: learners keep
+        the last published version and `findings` says what to fix. A card nobody has published stays a draft.
+        Every call is a revision; `rollback_card` undoes it.
+        """
+
+        def work(call: Call):
+            need_course(call, course)
+            done = explain(
+                lambda: authoring.update_card(
+                    call.con, course, card, set_=set,
+                    replace=None if replace is None else [r.model_dump() for r in replace], client=call.client,
+                ),
+                card=card,
+            )
+            if not done.changed:
+                message = "nothing changed: the card already says this"
+            elif done.published:
+                message = "published: learners see the new version"
+            elif done.held_back:
+                message = ("saved as a draft because of the errors in findings: learners still see the last published "
+                           "version. Fix them with another `update_card`, or undo with `rollback_card`")
+            else:
+                message = "saved as a draft: it is not shown to learners until it is published with `publish`"
+            return {
+                "card": done.card,
+                "changed": done.changed,
+                "rev": done.rev,
+                "status": done.status,
+                "published": done.published,
+                "held_back": done.held_back,
+                "message": message,
+                "findings": [f.to_dict() for f in done.findings],
+            }
+
+        return box.write(ctx, work)

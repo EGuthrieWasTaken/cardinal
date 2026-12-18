@@ -7,14 +7,18 @@ passes. What fails is stored as a draft and the findings come back, so learners 
 
 from __future__ import annotations
 
+import copy
 import json
+import re
 import sqlite3
 from dataclasses import dataclass
 from typing import Any
 
+from ..jsonpatch import merge
 from ..validation.findings import ERROR, Finding
 from ..validation.gate import publish_card
 from ..validation.runner import validate_lesson
+from ..validation.textfields import card_text_fields
 from . import catalog, revisions
 from .cards import card_types, is_slug
 from .lookup import own_card
@@ -400,3 +404,105 @@ def move_card(
         con, course_id, json.loads(row["data"]), Place(lesson_id, target, new_position), op="move", client=client
     )
     return {"card": card_id, "moved": True, "chapter": target, "position": new_position, "rev": rev}
+
+
+@dataclass(frozen=True)
+class Updated:
+    card: str
+    changed: bool
+    rev: int
+    status: str
+    #: Learners are shown this revision of the card.
+    published: bool
+    #: Saved as a draft while learners keep seeing an older published revision.
+    held_back: bool
+    findings: tuple[Finding, ...]
+
+
+_TEXT_PATH = re.compile(r"(?P<key>[a-z_]+)(?:\[(?P<i>\d+)\])?(?:\.(?P<sub>[a-z_]+))?")
+
+
+def _set_text(card: dict[str, Any], field: str, value: str) -> None:
+    m = _TEXT_PATH.fullmatch(field)
+    key, i, sub = m.group("key"), m.group("i"), m.group("sub")
+    if i is not None:
+        card[key][int(i)][sub] = value
+    elif sub:
+        card[key][sub] = value
+    else:
+        card[key] = value
+
+
+def _clip(text: str, n: int = 60) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= n else text[: n - 1] + "…"
+
+
+def _replace_text(card: dict[str, Any], card_id: str, replacements: list[dict[str, str]]) -> list[Refused]:
+    """Apply each replacement in turn to `card`; returns the problems (the card is only partly changed then)."""
+    problems: list[Refused] = []
+    for r in replacements:
+        field, old, new = r["field"], r["old"], r["new"]
+        fields = dict(card_text_fields(card))
+        if field not in fields:
+            problems.append(Refused(
+                f"`{field}` is not a text field of this card", card=card_id, field=field,
+                fix=f"the text fields of this card are {', '.join(f'`{f}`' for f in fields)}",
+            ))
+        elif not old:
+            problems.append(Refused("`old` is empty", card=card_id, field=field, fix="give the exact text to replace"))
+        else:
+            n = fields[field].count(old)
+            if n == 0:
+                problems.append(Refused(
+                    f"the text `{_clip(old)}` does not appear in the field", card=card_id, field=field,
+                    fix="copy the exact text, spacing and punctuation included, from `get_card`",
+                ))
+            elif n > 1:
+                problems.append(Refused(
+                    f"the text `{_clip(old)}` is not unique: it appears {n} times", card=card_id, field=field,
+                    fix="include more of the text around it in `old`, so that it appears exactly once",
+                ))
+            else:
+                _set_text(card, field, fields[field].replace(old, new, 1))
+    return problems
+
+
+def update_card(
+    con: sqlite3.Connection,
+    course_id: str,
+    card_id: str,
+    *,
+    set_: dict[str, Any] | None,
+    replace: list[dict[str, str]] | None,
+    client: str,
+) -> Updated:
+    """Change a card with a merge patch (`set_`) and then unique-text replacements, in one revision.
+
+    A card learners can see is checked in the same call: if it passes validation it is published
+    again at once, and if not the edit is saved as a draft while learners keep the last published
+    revision. A card nobody has published stays a draft.
+    """
+    row = own_card(con, course_id, card_id)
+    if not set_ and not replace:
+        raise Refused("nothing to change", card=card_id, fix="pass `set` (fields to change) or `replace` (text to swap)")
+    current = json.loads(row["data"])
+    problems = [
+        Refused(f"`{key}` cannot be set by hand", card=card_id, field=key,
+                fix="the id never changes" if key == "id" else "leave it out: a card is published by validation or by `publish`")
+        for key in ("id", "status")
+        if key in (set_ or {}) and set_[key] != current.get(key)
+    ]
+    new = merge(current, {k: v for k, v in (set_ or {}).items() if k not in ("id", "status")}) if set_ else copy.deepcopy(current)
+    problems += _replace_text(new, card_id, replace or [])
+    _raise_all(problems)
+    place = Place(row["lesson_id"], row["chapter_id"], row["position"])
+    live = row["published_rev"] is not None
+    wish = {**new, "status": "published" if live else "draft"}
+    if new == current:
+        _status, findings = judge(con, course_id, place.lesson, place.chapter, None, wish)
+        return Updated(card_id, False, row["latest_rev"], row["status"], row["status"] == "published",
+                       live and row["status"] != "published", findings)
+    status, findings = judge(con, course_id, place.lesson, place.chapter, None, wish)
+    rev = revisions.store_card(con, course_id, {**new, "status": status}, place, op="update", client=client)
+    return Updated(card_id, True, rev, status, status == "published", live and status != "published", findings)

@@ -17,7 +17,7 @@
 
 - [x] 3.1 Add `list_courses`, `get_course` and `put_lesson`; verify with tool tests
 - [x] 3.2 Add `create_cards`, `move_card`, `delete_card` and `get_card`, including lookup by screen number; verify the number lookup matches what the player shows
-- [ ] 3.3 Add `update_card` with merge-patch `set` and unique-text `replace`, auto-republishing on pass and holding back on fail; verify the gate scenario "add a worked step" takes one call
+- [x] 3.3 Add `update_card` with merge-patch `set` and unique-text `replace`, auto-republishing on pass and holding back on fail; verify the gate scenario "add a worked step" takes one call
 - [ ] 3.4 Add `validate` and `publish` with partial publishing; verify with a chapter holding one bad card
 
 ## 4. Learner-state tools

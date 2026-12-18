@@ -6,7 +6,7 @@ import copy
 
 import pytest
 
-from cardinal.jsonpatch import diff
+from cardinal.jsonpatch import diff, merge
 
 
 def apply_patch(doc, ops):
@@ -105,3 +105,37 @@ def test_the_inputs_are_not_changed():
     before = copy.deepcopy((old, new))
     diff(old, new)
     assert (old, new) == before
+
+
+# -- merge patch (RFC 7386): what `update_card` applies for `set` ---------------------------------------
+
+@pytest.mark.parametrize(
+    "target, patch, expected",
+    [
+        ({"a": "b"}, {"a": "c"}, {"a": "c"}),
+        ({"a": "b"}, {"b": "c"}, {"a": "b", "b": "c"}),
+        ({"a": "b"}, {"a": None}, {}),
+        ({"a": "b", "b": "c"}, {"a": None}, {"b": "c"}),
+        ({"a": ["b"]}, {"a": "c"}, {"a": "c"}),
+        ({"a": "c"}, {"a": ["b"]}, {"a": ["b"]}),
+        ({"a": {"b": "c"}}, {"a": {"b": "d", "c": None}}, {"a": {"b": "d"}}),
+        ({"a": [{"b": "c"}]}, {"a": [1]}, {"a": [1]}),
+        (["a", "b"], ["c", "d"], ["c", "d"]),
+        ({"a": "b"}, ["c"], ["c"]),
+        ({"a": "foo"}, None, None),
+        ({"a": "foo"}, "bar", "bar"),
+        ({"e": None}, {"a": 1}, {"e": None, "a": 1}),
+        ({}, {"a": {"bb": {"ccc": None}}}, {"a": {"bb": {}}}),
+        ({"a": 1}, {}, {"a": 1}),
+    ],
+)
+def test_merge_follows_rfc_7386(target, patch, expected):
+    assert merge(target, patch) == expected
+
+
+def test_merge_leaves_its_inputs_alone():
+    target, patch = {"a": {"b": [1, 2]}, "c": 1}, {"a": {"b": [3]}, "c": None}
+    before = copy.deepcopy((target, patch))
+    out = merge(target, patch)
+    out["a"]["b"].append(99)
+    assert (target, patch) == before
