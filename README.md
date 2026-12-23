@@ -48,7 +48,7 @@ Agents read course files with their own tools (file stores, transcription, visio
 |---|---|---|
 | M0: card format and static player | [`add-card-format`](openspec/changes/add-card-format) | Every imported card renders and grades the same as in the prototype |
 | M1: server, shared progress, installable app | [`add-study-server`](openspec/changes/add-study-server) | One lesson studied on phone and laptop shows one progress state |
-| M2: MCP server (the core) | [`add-mcp-server`](openspec/changes/add-mcp-server) | An agent fixes a card mid-session in one call |
+| M2: MCP server (the core) | [`add-mcp-server`](openspec/changes/archive/2026-12-23-add-mcp-server) | An agent fixes a card mid-session in one call |
 | M3: course ingest, map and notation | [`add-course-ingest`](openspec/changes/add-course-ingest) | A new course's first lectures become a draft lesson in one evening |
 | M4: exam rules and outputs | [`add-exam-outputs`](openspec/changes/add-exam-outputs) | A crib sheet for a real exam comes out of one call and follows its rules |
 | M5: offline study | [`add-offline-study`](openspec/changes/add-offline-study) | A lesson studied in airplane mode syncs with no lost answers |
