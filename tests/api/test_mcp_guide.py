@@ -20,8 +20,9 @@ import helpers
 from authoringkit import COURSE, LESSON, lesson_doc, pub, put, rows, without_status
 from cardinal.mcp_server import guide
 from cardinal.mcp_server.server import INSTRUCTIONS
+from cardinal.server import checking
 from cardinal.server.db import Database
-from cardinal.validation.runner import validate_lesson
+from ingestkit import file, ingest, lecture, new_course, put_map, topic
 from mcpkit import data_of, http_client, run, text_of, tool
 from serverkit import LiveServer
 
@@ -233,6 +234,10 @@ ERRORS: dict[str, list[Case]] = {
     "source-shape": [
         card_case(lambda: concept(sources=[{"location": "a.pdf"}]), concept, "sources[0].page", "missing required field `page`"),
     ],
+    "registered-source": [
+        card_case(lambda: concept(sources=[{"location": "a.pdf", "page": 1}]), concept, "sources[0].location",
+                  "`a.pdf` is not in the course's register"),
+    ],
     "known-widget": [
         card_case(lambda: helpers.try_it(widget={"name": "nope", "params": {}}), try_it, "widget.name", "unknown widget `nope`",
                   card="t-one"),
@@ -281,6 +286,14 @@ WARNINGS: dict[str, list[Case]] = {
         card_case(lambda: concept(body="Value \\(x < 1\\)."), lambda: concept(body="Value \\(x \\lt 1\\)."), "body",
                   "bare `<`"),
     ],
+    "topic-on-the-map": [
+        card_case(lambda: concept(tags=["topic:bootstrap"]), lambda: concept(tags=["topic:rates"]), "tags[0]",
+                  "`bootstrap` is in no lecture"),
+    ],
+    "notation-to-avoid": [
+        card_case(lambda: concept(body="Sum with \\(\\mathbf{1}\\)."), lambda: concept(body="Sum with \\(\\vec{1}\\)."), "body",
+                  "says to avoid"),
+    ],
     "spoken-summary-symbols": [
         card_case(lambda: concept(spoken_summary="The mean μ is large."), lambda: concept(spoken_summary="The mean mu is large."),
                   "spoken_summary", "symbols that do not read aloud"),
@@ -294,8 +307,21 @@ def cases(table):
     return [pytest.param(rule, case, id=f"{rule}-{n}") for rule, found in table.items() for n, case in enumerate(found, start=1)]
 
 
-def reported(lesson):
-    return [(f.severity, f.card_id, f.field, f.message) for f in validate_lesson(lesson)]
+@pytest.fixture(scope="module")
+def reported(tmp_path_factory):
+    """What the server's validation finds in a lesson of a course whose register and map have what the cases cite."""
+    database = Database(tmp_path_factory.mktemp("guide") / "data")
+    database.prepare()
+    new_course(database, COURSE)
+    [source] = helpers.SRC["sources"]
+    ingest(database, file(source["location"], "notes"), course=COURSE)
+    put_map(database, lecture(1, *(topic(name, (source["location"], 1)) for name in ("averages", "rates"))), course=COURSE)
+
+    def findings(lesson):
+        with database.connect() as con:
+            return [(f.severity, f.card_id, f.field, f.message) for f in checking.validate(con, COURSE, lesson)]
+
+    return findings
 
 
 def test_the_guide_states_exactly_the_error_rules_these_tests_cover():
@@ -307,7 +333,7 @@ def test_the_guide_states_exactly_the_warning_rules_these_tests_cover():
 
 
 @pytest.mark.parametrize("rule, case", cases(ERRORS))
-def test_breaking_an_error_rule_is_reported_as_an_error_on_the_card_and_field_and_fixing_it_clears_it(rule, case):
+def test_breaking_an_error_rule_is_reported_as_an_error_on_the_card_and_field_and_fixing_it_clears_it(rule, case, reported):
     found = reported(case.bad())
 
     assert any(s == "error" and c == case.card and f == case.field and case.says in m for s, c, f, m in found), found
@@ -315,7 +341,7 @@ def test_breaking_an_error_rule_is_reported_as_an_error_on_the_card_and_field_an
 
 
 @pytest.mark.parametrize("rule, case", cases(WARNINGS))
-def test_breaking_a_warning_rule_is_reported_as_a_warning_not_an_error_and_fixing_it_clears_it(rule, case):
+def test_breaking_a_warning_rule_is_reported_as_a_warning_not_an_error_and_fixing_it_clears_it(rule, case, reported):
     found = reported(case.bad())
 
     assert any(s == "warning" and c == case.card and f == case.field and case.says in m for s, c, f, m in found), found
@@ -337,7 +363,8 @@ def test_the_rule_ids_are_unique_across_the_guide():
 
 # -- rules the tools enforce ---------------------------------------------------------------------------
 
-TOOL_RULES = {"course-unique-id", "reserved-id", "new-cards-are-drafts", "errors-hold-back", "warnings-do-not-block", "custom-widget-passes"}
+TOOL_RULES = {"course-unique-id", "reserved-id", "new-cards-are-drafts", "errors-hold-back", "warnings-do-not-block", "custom-widget-passes",
+              "register-before-citing"}
 
 
 def test_the_guide_states_exactly_the_tool_rules_these_tests_cover():
@@ -418,6 +445,19 @@ def test_custom_widget_passes_a_card_waits_for_its_widget_to_pass_the_browser_ch
     assert data_of(tool(lesson, "publish", course=COURSE, lesson=LESSON))["published"] == ["c-use"]
 
 
+def test_register_before_citing_the_map_and_the_notation_sheet_take_only_registered_files(db):
+    new_course(db, COURSE)
+    cite = {"location": "slides/1.pdf", "page": 1}
+
+    def attempts():
+        return (tool(db, "put_course_map", course=COURSE, lectures=[lecture(1, topic("rates", ("slides/1.pdf", 1)))]),
+                tool(db, "put_notation", course=COURSE, concept="rate", preferred="r", source=cite))
+
+    assert all(r.is_error and "ingest_files" in text_of(r) for r in attempts())
+    ingest(db, file("slides/1.pdf"), course=COURSE)
+    assert not any(r.is_error for r in attempts())
+
+
 # -- the guide's own examples --------------------------------------------------------------------------
 
 def examples():
@@ -429,7 +469,7 @@ def test_the_guide_shows_one_example_of_each_card_type():
 
 
 @pytest.mark.parametrize("example", examples(), ids=lambda e: e["type"])
-def test_each_example_follows_every_rule_in_the_guide_so_validation_finds_nothing(example):
+def test_each_example_follows_every_rule_in_the_guide_so_validation_finds_nothing(example, reported):
     assert reported(helpers.lesson({**example, "status": "draft"})) == []
 
 
@@ -481,3 +521,19 @@ def test_the_how_the_work_goes_section_names_only_real_tools_and_names_the_main_
     assert named <= tools, sorted(named - tools)
     assert {"list_courses", "get_course", "create_cards", "update_card", "validate", "publish", "list_widgets",
             "get_progress", "get_mistakes", "start_review", "get_card", "get_card_history", "rollback_card"} <= named
+
+
+def test_the_ingest_workflow_goes_from_collecting_files_to_checking_cards_and_names_only_real_tools(db):
+    async def names(c):
+        return {t.name for t in (await c.list_tools()).tools}
+
+    tools = with_client(db, names)
+    section = TEXT.split("## From course material to cards")[1].split("\n## ")[0]
+    steps = re.findall(r"^\d+\. \*\*(.+?)\*\*(.*)$", section, re.M)
+    named = [set(re.findall(r"`([a-z]+(?:_[a-z]+)*)`", text)) for _, text in steps]
+
+    assert [title.rstrip(".") for title, _ in steps] == ["Collect", "Read", "Map", "Report gaps", "Write", "Check"]
+    assert set().union(*named) <= tools, sorted(set().union(*named) - tools)
+    assert {"put_course", "ingest_files"} <= named[0]
+    assert {"put_course_map", "put_notation"} <= named[2]
+    assert "get_gaps" in named[3] and {"get_course_map", "create_cards"} <= named[4] and {"validate", "publish"} <= named[5]

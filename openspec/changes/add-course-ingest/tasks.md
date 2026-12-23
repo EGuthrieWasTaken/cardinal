@@ -23,5 +23,5 @@
 
 ## 4. Guide and gate
 
-- [ ] 4.1 Add the ingest workflow to the authoring guide; verify each tool it names exists
+- [x] 4.1 Add the ingest workflow to the authoring guide; verify each tool it names exists
 - [ ] 4.2 Run a new course's first lectures through the pipeline with an agent; verify the M3 gate: a draft lesson with sourced cards and a gap report in one evening

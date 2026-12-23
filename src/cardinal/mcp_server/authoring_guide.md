@@ -12,6 +12,17 @@ Cardinal turns course material into short card lessons that one learner studies.
 
 A published card keeps showing its last published version while you work on a newer draft of it. Use `list_widgets` before writing a `try-it` card, because it lists the widgets and their parameters. If no library widget fits, `add_widget` adds a one-off widget to the course: it is code that runs in a sandboxed frame, so reach for it only when you must, and expect to fix it until its check passes.
 
+## From course material to cards
+
+When a course has files (slides, notes, homework, recordings), do these six steps in order. Each one stores its result, so a later session can carry on from it. Do them again for the lectures that are new whenever material arrives, so a gap is found the same evening and not the night before an exam.
+
+1. **Collect.** Create the course with `put_course`, with the kinds of material each lecture should have and the number of lectures if the syllabus gives it. Then register every file with `ingest_files`: where it is, its SHA-256 hash and what it is, with its lecture and date when you know them. Cardinal never opens a file. File each one under the canonical name you get back, with your own tools, and register it again from there, saying that it moved.
+2. **Read.** Open the files yourself. Read scans and handwriting as rendered pages, not as extracted text, and get a transcript of a recording before you register it. Note the page, slide or timestamp of everything you will use.
+3. **Map.** Record each lecture with `put_course_map`: its topics, the pages each is on, and what the instructor said about them. Quote a remark such as "this will be on the exam" with its timestamp, because it raises the topic's priority. Where the instructor writes something differently from the textbook, add it to the notation sheet with `put_notation`.
+4. **Report gaps.** Call `get_gaps` and tell the learner what is missing, in its own short strings, before you write. They may have the file. Do not fill a gap from memory.
+5. **Write.** `get_course_map` shows each topic's priority and how many cards it has. Start with the topics that matter most and have none. Add the lesson with `put_lesson` and its cards with `create_cards`, each citing its pages and tagged with its topic.
+6. **Check.** Run `validate`, fix what it finds with `update_card`, and compare each card with the pages it cites. Then `publish`, or leave the drafts for the learner to look at first if they asked for that.
+
 ## Card types
 
 There are five. Pick the one that fits the idea, not the one you have used most.
@@ -122,6 +133,7 @@ Text fields are Markdown with TeX between `\(` and `\)` (inline) or `\[` and `\]
 - `correct-in-range` — `correct` is the index of the right option in the order the options are written, from 0, and it points at an option that exists.
 - `sources-or-added` — Every card has `sources` or sets `added: true`, which says no course material backs it.
 - `source-shape` — Each source has a `location` and a `page` (a page, slide or timestamp).
+- `registered-source` — Each source's `location` is that of a file in the course's register, which `get_course_map` lists. Register a file with `ingest_files` before you cite it.
 - `known-widget` — A card's `widget.name` is a widget `list_widgets` shows.
 - `widget-params` — A card's `widget.params` fit the widget's parameter schema: known names, allowed values, no extras.
 - `target-readouts` — A try-it `target` names only readouts its widget reports.
@@ -134,6 +146,8 @@ Text fields are Markdown with TeX between `\(` and `\)` (inline) or `\[` and `\]
 
 - `acronym-first-use` — Spell an acronym out where it first appears in the lesson, as in "probability density function (PDF)", unless it is in the course's list of acronyms that need no expansion.
 - `tex-less-than` — Write `\lt` instead of a bare `<` inside TeX, because HTML can swallow the `<`.
+- `topic-on-the-map` — A `topic:` tag names a topic of the course's map, because a topic that no lecture has may be one the instructor never covered. If a lecture did cover it, add it with `put_course_map`.
+- `notation-to-avoid` — TeX uses none of the forms that the course's notation lists to avoid. `get_course` returns that notation: the course's own sheet, and the learner's defaults for whatever the sheet leaves out.
 - `spoken-summary-symbols` — A spoken summary has no TeX, Greek letters or symbols such as `²`, `≤` or `=`; spell them out so they read aloud.
 
 ## Rules the tools enforce
@@ -143,6 +157,7 @@ Text fields are Markdown with TeX between `\(` and `\)` (inline) or `\[` and `\]
 - `new-cards-are-drafts` — `create_cards` makes drafts. It refuses `status: "published"`, and a card goes live only through `publish`.
 - `errors-hold-back` — `publish` publishes every valid card you name and lists the others as held back with their errors, so the learner never sees a card that fails these rules.
 - `warnings-do-not-block` — A card with only warnings is published and the warnings come back with the result. Read them anyway.
+- `register-before-citing` — `put_course_map` and `put_notation` take only registered files as sources, and store nothing if one is not.
 - `custom-widget-passes` — A card that names a custom widget (`custom:<course>/<name>`) is published only while the newest revision of that widget has passed its browser check. `add_widget`, `update_widget` and `rollback_widget` run the check and return what failed in `verification`; fix it with `update_widget`, or call `verify_widget` to check again.
 
 ## Conventions validation cannot check
@@ -157,9 +172,11 @@ Nothing below is checked, so it is yours to get right. These are what make a car
 
 **Misconception tags are how mistakes become patterns.** Name the error in thinking, not the card: `median-for-mean`, `one-tail-for-two`. Reuse a name for the same error on every card where it can happen, because `get_mistakes` groups by it. Tag a wrong option only when it comes from a real, recurring error, and leave random wrong options untagged. The server records the tag when the learner picks that option.
 
-**Sourcing.** Cite the file and the page, slide or timestamp where the course material says it, and check you have the right one. Use `added: true` for anything you bring in yourself, such as an extra example or a check question; the player marks added cards with a dagger so the learner can tell. Never cite a source that does not say it.
+**Sourcing.** Cite the file and the page, slide or timestamp where the course material says it, and check you have the right one. Use `added: true` for anything you bring in yourself, such as an extra example or a check question; the player marks added cards with a dagger so the learner can tell. Never cite a source that does not say it. Validation knows only that the file is registered, not what is on the page.
 
-**Acronyms and notation.** Spell out an acronym the first time a lesson uses it, and use it consistently afterwards. Give each quantity one symbol across the course and say what it stands for when you first use it; do not let `n` mean the sample size in one card and the number of groups in the next. Write every math symbol as TeX (`\(\mu\)`), never as a loose Unicode character, and `\lt` for "less than".
+**Topics.** Tag every card with the topic it teaches or asks about, `topic:` and the name the map uses, because the map counts a topic's cards by that tag and `get_mistakes` groups by it. Use the map's name even if you would have chosen another.
+
+**Acronyms and notation.** Follow the instructor's notation, then the learner's defaults, and the textbook's last. The notation sheet lists only the forms someone thought to write down, so look at how the slides write a thing even when validation is content. Spell out an acronym the first time a lesson uses it, and use it consistently afterwards. Give each quantity one symbol across the course and say what it stands for when you first use it; do not let `n` mean the sample size in one card and the number of groups in the next. Write every math symbol as TeX (`\(\mu\)`), never as a loose Unicode character, and `\lt` for "less than".
 
 **Spoken summaries.** Write one or two plain sentences as you would say the idea aloud, with the numbers in words where that reads better: "mu" not the Greek letter, "x squared" not `x²`. `start_review` hands these to a voice or chat review, and it marks every card that has none, so write one for any card worth reviewing.
 
