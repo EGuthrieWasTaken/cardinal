@@ -28,7 +28,11 @@ The scheme is a template string with fields `{COURSE}`, `{Title}`, `{NN}`, `{Kin
 
 ### Priority as ordered levels
 
-Priorities are integer levels with named defaults: `review` 50, `exam-marked` 50, `homework` 40, `slides` 30, `notes` 25, `transcript` 20, `other` 10. Slides sit above notes because the spec orders them. Topic priority is the maximum over its sources' priorities, plus a bump for each recorded remark. M4's exam quiz weighting reads these levels.
+Priorities are integer levels with named defaults: `review` 50, `exam-marked` 50, `homework` 40, `slides` 30, `notes` 25, `transcript` 20, `other` 10. Slides sit above notes because the spec orders them. Topic priority is the maximum over its sources' priorities, plus 10 for each recorded remark. The same remark recorded under two lectures counts once. It is computed when the map is read, so registering a file or changing its priority needs no update of the map, and the map lists the reasons, which add up to the number. M4's exam quiz weighting reads these levels.
+
+### The map is replaced a lecture at a time
+
+`put_course_map` replaces each lecture it is sent, whole, and leaves the others alone. An agent that rereads a lecture sends what it now knows, and the result lists the topics and remarks that this removed, so a loss is visible. Every topic needs at least one registered source, because a topic without one is a topic from memory. A `topic:` tag that is not on the map gets a warning, also in a course that has no map yet, so that skipping the map shows.
 
 ### Gap rules
 
@@ -41,9 +45,13 @@ A course stores the material kinds it expects per lecture, defaulting to slides 
 
 Output is a list of short strings plus structured entries.
 
+Some files carry only a date. They are matched to a lecture by a date that lecture is known to have, then by their order between neighbours that are known. Those that still have no number form a lecture known by its date. Homework is matched to solutions or output by title or file name, and by lecture when neither settles it. A file with neither a lecture nor a date is listed as unplaced and not guessed at, and a course with nothing to compare gets a note saying so, because an empty report would read as "nothing is missing". Lecture numbers stop at 500, so a mistyped one cannot produce thousands of gaps.
+
 ### Notation entries
 
-An entry is `(course | default, concept, preferred_tex, avoid_tex[], source, note)`. Checks look for `avoid_tex` patterns as TeX token sequences, not raw substrings, so `\alpha_i` does not match `\alpha_{ij}`. The learner's defaults live under a reserved `default` scope.
+An entry is `(course | default, concept, preferred_tex, avoid_tex[], source, note)`. Checks look for `avoid_tex` patterns as TeX token sequences, not raw substrings, so `\alpha_i` does not match `\alpha_{ij}`. The learner's defaults live under a reserved `default` scope, so no course can be called `default`.
+
+A course entry replaces the default for the same concept. A form the course prefers is never flagged by a default for another concept, because the instructor's notation comes first. An entry whose avoided form is part of its own preferred form is refused, because every correct card would be flagged. The vector default lists the common bold forms one by one, because an avoided form is matched as written and has no wildcard. A bold letter that is not listed is not flagged. Only TeX in a card's text is checked: a printout shows what the software printed, and a spoken summary has no TeX.
 
 ## Risks / Trade-offs
 

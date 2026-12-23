@@ -21,7 +21,7 @@ When a course has files (slides, notes, homework, recordings), do these six step
 3. **Map.** Record each lecture with `put_course_map`: its topics, the pages each is on, and what the instructor said about them. Quote a remark such as "this will be on the exam" with its timestamp, because it raises the topic's priority. Where the instructor writes something differently from the textbook, add it to the notation sheet with `put_notation`.
 4. **Report gaps.** Call `get_gaps` and tell the learner what is missing, in its own short strings, before you write. They may have the file. Do not fill a gap from memory.
 5. **Write.** `get_course_map` shows each topic's priority and how many cards it has. Start with the topics that matter most and have none. Add the lesson with `put_lesson` and its cards with `create_cards`, each citing its pages and tagged with its topic.
-6. **Check.** Run `validate`, fix what it finds with `update_card`, and compare each card with the pages it cites. Then `publish`, or leave the drafts for the learner to look at first if they asked for that.
+6. **Check.** Run `validate`, fix what it finds with `update_card`, and compare each card with the pages it cites. Then `publish`. If the learner asked to see cards before that, show them in the conversation with `get_card`, because the player never shows a draft.
 
 ## Card types
 

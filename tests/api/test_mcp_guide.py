@@ -537,3 +537,16 @@ def test_the_ingest_workflow_goes_from_collecting_files_to_checking_cards_and_na
     assert {"put_course", "ingest_files"} <= named[0]
     assert {"put_course_map", "put_notation"} <= named[2]
     assert "get_gaps" in named[3] and {"get_course_map", "create_cards"} <= named[4] and {"validate", "publish"} <= named[5]
+
+
+def test_the_ingest_workflow_does_not_promise_the_learner_a_look_at_drafts_the_player_never_shows(lesson):
+    from cardinal.server import catalog
+
+    create(lesson, [new("c-new")])
+    with lesson.connect() as con:
+        shown = [c["id"] for ch in catalog.export_lesson(con, COURSE, LESSON, published=True)["chapters"] for c in ch["cards"]]
+    check = re.search(r"^6\. .*$", TEXT, re.M)[0]
+
+    assert "c-new" not in shown
+    assert "for the learner to look at" not in check
+    assert "the player never shows a draft" in check and "`get_card`" in check, "it says how a learner can read one instead"
