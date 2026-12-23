@@ -169,7 +169,7 @@ def test_importing_again_updates_in_place(tmp_path):
 
 
 def test_import_refuses_invalid_lessons_and_imports_nothing(tmp_path):
-    bad = helpers.lesson(helpers.mc(correct=7))
+    bad = helpers.lesson(helpers.mc(correct=7, status="published"))  # a draft with errors is taken in as a draft
     path = tmp_path / "bad.json"
     content.write_lesson(path, bad)
     r = cardinal("import", str(path), "--data-dir", str(tmp_path / "d"))

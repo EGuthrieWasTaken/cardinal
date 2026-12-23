@@ -143,10 +143,20 @@ class Database:
 
 
 def _statements(sql: str) -> list[str]:
-    """Split a migration into statements. Migrations here use no triggers or string semicolons."""
-    out = []
+    """Split a migration into statements. A trigger's body holds semicolons, so it runs to its END.
+
+    Migrations use no `--` or `;` inside string literals.
+    """
+    out: list[str] = []
+    pending: list[str] = []
     for chunk in re.sub(r"--[^\n]*", "", sql).split(";"):
-        chunk = chunk.strip()
-        if chunk:
-            out.append(chunk)
+        pending.append(chunk)
+        statement = ";".join(pending).strip()
+        if not statement:
+            pending = []
+            continue
+        if re.match(r"CREATE\s+(TEMP\s+|TEMPORARY\s+)?TRIGGER\b", statement, re.I) and not re.search(r"\bEND$", statement, re.I):
+            continue  # still inside the trigger's body
+        out.append(statement)
+        pending = []
     return out

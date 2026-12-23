@@ -48,7 +48,7 @@ Agents read course files with their own tools (file stores, transcription, visio
 |---|---|---|
 | M0: card format and static player | [`add-card-format`](openspec/changes/add-card-format) | Every imported card renders and grades the same as in the prototype |
 | M1: server, shared progress, installable app | [`add-study-server`](openspec/changes/add-study-server) | One lesson studied on phone and laptop shows one progress state |
-| M2: MCP server (the core) | [`add-mcp-server`](openspec/changes/add-mcp-server) | An agent fixes a card mid-session in one call |
+| M2: MCP server (the core) | [`add-mcp-server`](openspec/changes/archive/2026-12-23-add-mcp-server) | An agent fixes a card mid-session in one call |
 | M3: course ingest, map and notation | [`add-course-ingest`](openspec/changes/add-course-ingest) | A new course's first lectures become a draft lesson in one evening |
 | M4: exam rules and outputs | [`add-exam-outputs`](openspec/changes/add-exam-outputs) | A crib sheet for a real exam comes out of one call and follows its rules |
 | M5: offline study | [`add-offline-study`](openspec/changes/add-offline-study) | A lesson studied in airplane mode syncs with no lost answers |
@@ -69,7 +69,7 @@ cardinal import --bundled
 cardinal serve
 ```
 
-Then open the address it prints. Putting it on a home server, behind a tunnel or in a container is covered in [`docs/deploy.md`](docs/deploy.md).
+Then open the address it prints. Putting it on a home server, behind a tunnel or in a container is covered in [`docs/deploy.md`](docs/deploy.md). Connecting Claude (claude.ai, Claude Code, Claude Desktop) or another MCP client, so an agent can write and fix the lessons, is covered in [`docs/mcp.md`](docs/mcp.md).
 
 For development, install the package with its test tools and run the checks:
 
@@ -134,6 +134,7 @@ docs/
   product-brief.md       intent, boundaries, roadmap and decisions
   content-format.md      the lesson JSON format
   deploy.md              running cardinal: install, access modes, container, phone install
+  mcp.md                 connecting an agent over MCP: claude.ai, Claude Code, Claude Desktop, others
 .github/workflows/
   ci.yml                 CI: spec validation, workflow lint and the `ci` gate
 .agents/skills/          OpenSpec workflow skills (linked into .claude/skills/)
@@ -171,7 +172,7 @@ In Claude Code, the OpenSpec skills are available in this repository: `/openspec
 | Workflow lint | `actionlint` over the GitHub Actions workflows |
 | Python tests | `pytest` over the validator, schema, writer and packaging (no browser, no server) |
 | API tests | `pytest -m api`: access modes, progress, the deployment guide's configurations |
-| Container image | builds the image, runs it, removes and recreates it on the same volume (`tools/check_container.py`) |
+| Container image | builds the image, runs it, checks a custom widget in its Chromium, removes and recreates it on the same volume (`tools/check_container.py`) |
 | Browser tests | Node unit tests, then the player's tests and the render walk-through in headless Chromium |
 | `ci` | The gate: fails if any job above failed or was cancelled |
 

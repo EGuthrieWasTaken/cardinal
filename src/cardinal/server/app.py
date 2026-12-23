@@ -12,8 +12,11 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.types import Scope
 
-from . import catalog, progress, version
+from . import catalog, custom_widgets, exporter, progress, version
 from .access import PAIR_PAGE, AccessMiddleware, make_verifier, pair_response
+from ..mcp_server import build_server
+from ..validation.walkthrough import verify_custom_widget
+from ..mcp_server.server import MCP_PATH, transport_security
 from ..paths import web_dir
 from .db import Database
 from .settings import Settings
@@ -99,10 +102,18 @@ def build_api(db: Database) -> APIRouter:
     @api.get("/lessons/{course}/{lesson}")
     def get_lesson(course: str, lesson: str) -> JSONResponse:
         with db.connect() as con:
-            doc = catalog.export_lesson(con, course, lesson)
+            doc = catalog.export_lesson(con, course, lesson, published=True)
         if doc is None:
             return JSONResponse({"detail": f"no lesson {course}/{lesson}"}, status_code=404, headers=NO_STORE)
         return JSONResponse(doc, headers=NO_STORE)
+
+    @api.get("/widgets/{course}/{name}")
+    def get_widget(course: str, name: str) -> JSONResponse:
+        with db.connect() as con:
+            record = custom_widgets.served(con, course, name)
+        if record is None:
+            return JSONResponse({"detail": f"no custom widget {course}/{name}"}, status_code=404, headers=NO_STORE)
+        return JSONResponse(record, headers=NO_STORE)
 
     @api.get("/progress")
     def all_progress() -> JSONResponse:
@@ -171,21 +182,44 @@ def build_api(db: Database) -> APIRouter:
     return api
 
 
-def create_app(settings: Settings, *, check_settings: bool = True) -> FastAPI:
-    """Build the service. Raises `SettingsError` if the settings would expose it unprotected."""
+def create_app(
+    settings: Settings, *, check_settings: bool = True, widget_verifier: custom_widgets.Verifier | None = verify_custom_widget
+) -> FastAPI:
+    """Build the service. Raises `SettingsError` if the settings would expose it unprotected.
+
+    `widget_verifier` is the browser check a custom widget passes before cards that use it can be published:
+    by default the real one (headless Chromium through Playwright), which says `unavailable` where there is none.
+    """
     if check_settings:
         settings.validate()
     db = Database(settings.data_dir)
     verifier = make_verifier(settings)
 
+    mcp = build_server(db, transport="http", export_dir=settings.export_dir, widget_verifier=widget_verifier)
+    nightly = exporter.nightly(db, settings.export_dir, settings.export_time) if settings.export_dir else None
+    # Mounted at /mcp itself (not under a prefix), so a client that posts to `/mcp` is never redirected.
+    mcp_app = mcp.streamable_http_app(
+        streamable_http_path=MCP_PATH, transport_security=transport_security(loopback_only=settings.access_mode == "loopback"),
+    )
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         db.prepare()
-        yield
+        if nightly:
+            nightly.start()
+        try:
+            async with mcp.session_manager.run():
+                yield
+        finally:
+            if nightly:
+                nightly.stop()
 
     app = FastAPI(title="Cardinal", version=version(), lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.db = db
+    app.state.mcp = mcp
+    app.state.nightly = nightly
+    app.router.routes.extend(mcp_app.routes)
 
     @app.get("/healthz")
     def healthz() -> JSONResponse:

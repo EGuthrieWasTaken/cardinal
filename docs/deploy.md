@@ -36,7 +36,13 @@ Everything is an environment variable; the `--host`, `--port` and `--data-dir` f
 | `CARDINAL_ACCESS_TEAM_DOMAIN` | unset | the proxy team's domain, for example `<team>.cloudflareaccess.com` |
 | `CARDINAL_ACCESS_AUDIENCE` | unset | the protected application's audience tag |
 | `CARDINAL_ACCESS_KEYS` | unset | the proxy's signing keys as a JWKS document or the path of a file holding one; unset means they are fetched from the team domain |
+| `CARDINAL_EXPORT_DIR` | unset | turns on the [export](#exporting-lessons): the folder the nightly export (and the `export_now` tool) writes lesson JSON into; created if missing |
+| `CARDINAL_EXPORT_AT` | `03:00` | the time of day the nightly export runs, `HH:MM` in the server's local time (set `TZ` to change it); only used with `CARDINAL_EXPORT_DIR` |
 | `CARDINAL_SECURE_COOKIES` | automatic | `1` or `0` forces the pairing cookie's `Secure` flag; by default it is set whenever the request arrived over HTTPS |
+| `CARDINAL_ACCESS_CLIENT_ID` | unset | only for `cardinal mcp --remote` on an agent's own computer: the client id of the access proxy's service token, sent to the remote cardinal; needs `CARDINAL_ACCESS_CLIENT_SECRET` |
+| `CARDINAL_ACCESS_CLIENT_SECRET` | unset | only for `cardinal mcp --remote`: the secret of that service token |
+
+On the computer that runs `cardinal mcp --remote` (see [mcp.md](mcp.md)), `CARDINAL_TOKEN` is not a server setting: it is the bearer token to send to the remote cardinal. The server's own settings are read only by `cardinal serve`, `cardinal import` and `cardinal export`.
 
 Setting both `CARDINAL_TOKEN` and `CARDINAL_TRUST_PROXY` is an error: pick one mode.
 
@@ -152,7 +158,7 @@ For [trusted-proxy mode](#mode-3-trusted-proxy-cloudflare-tunnel-and-access) put
 - **Health.** `docker ps` shows `healthy` once `/healthz` answers; the check needs no token in any mode.
 - **Another base image.** `docker build --build-arg PYTHON_IMAGE=<image> .` builds on a different Python 3.11 or newer image, for instance a mirror of `python:3.12-slim`.
 
-CI builds this image and runs exactly this sequence on every pull request: start, wait for healthy, import, answer, remove the container, start a new one on the same volume and look for the data (`tools/check_container.py`).
+CI builds this image and runs exactly this sequence on every pull request: start, wait for healthy, import, answer, add a working, a broken and a looping custom widget through `/mcp` and see the browser check pass the first and fail the others, remove the container, start a new one on the same volume and look for the data (`tools/check_container.py`).
 
 ## Safe by default
 
@@ -175,7 +181,31 @@ All state is in `CARDINAL_DATA_DIR`: one SQLite database in WAL mode, created an
 - Keep it on **local disk**. SQLite can corrupt on a network share (NFS, SMB), which is what WAL mode is least tolerant of. A container volume or bind mount on the server's own disk is fine.
 - Run **one cardinal process** per data directory.
 - **Back up** by stopping cardinal and copying the directory, or while it runs with `sqlite3 <data dir>/cardinal.db ".backup '<copy>'"`.
-- **Lessons** come in with `cardinal import <file or folder>` (or `cardinal import --bundled` for the lessons that ship with cardinal) and go out, byte for byte, with `cardinal export <folder>`. Both take `--data-dir` and read `CARDINAL_DATA_DIR`. Importing validates first and changes nothing if a lesson has errors.
+- **Lessons** come in with `cardinal import <file or folder>` (or `cardinal import --bundled` for the lessons that ship with cardinal) and go out, byte for byte, with `cardinal export <folder>`. Both take `--data-dir` and read `CARDINAL_DATA_DIR`. Importing validates first and changes nothing if a lesson has errors; an error in a card that is not published does not count, because such a card is imported as the draft it is (and named in the output, since it cannot be published until it is fixed).
+
+## Exporting lessons
+
+Set `CARDINAL_EXPORT_DIR` (or start `cardinal serve` with `--export-dir`) and cardinal writes every lesson out as lesson JSON each night at `CARDINAL_EXPORT_AT`, and whenever an agent calls the `export_now` tool. Each course gets a folder:
+
+```text
+<export dir>/<course id>/<lesson id>.json
+<export dir>/<course id>/course.json
+```
+
+- The files use the same fixed serializer as `cardinal export`, and include drafts and edits not yet published, so a file is the course as last saved.
+- A file that would not change is not touched, so an export that finds nothing new writes nothing and its folder's modification times stay put.
+- Cardinal only ever writes its own files. It never deletes anything, including the file of a lesson that has since been removed.
+- **Git.** If the export directory is a git working tree (or sits inside one), an export that differs from what git holds is committed, as one commit named `cardinal export: <N> cards changed in <L> lessons` whose body says which cards were added, changed, removed or moved in each lesson. Nothing changed means no commit. Only the files cardinal wrote are committed: other staged or modified files in the repository are left exactly as they are. The commit is authored by `cardinal <cardinal@localhost>`, is never signed, and runs the repository's own hooks; a commit git refuses (a failing hook, a merge in progress, a locked index) is reported in the export's `problems` and the log, nothing is forced, and the next export commits it. Cardinal never pushes: do that from the host with its own git setup, for example a cron job running `git push`. The container image does not include git, so in the image an export into a working tree is written but not committed, and the export says that git is missing; to commit from the container, build an image of your own that adds git to this one, or run `git add` and `git commit` from the host.
+- **Coming back in.** `cardinal import <export dir>` reads an export like any folder of lessons (the `course.json` records are for reference and are skipped), so a git history of exports is also a backup. Importing the latest export again creates no revisions, since only a card whose content, chapter or lesson differs from the stored one gets a new revision; editing one card in a file and importing it creates exactly one.
+- Two lesson ids cannot be exported, because their files would be taken for something else: `course` (the course record) and `index` (the catalog that import skips). Such a lesson is named in the export's report and in the log; rename it.
+- The nightly run happens only while `cardinal serve` is running. If the computer was asleep at that time the export runs when it wakes; if cardinal was not running, that night is skipped, and the next export covers everything anyway, since each one writes all content that differs from the files. `export_now` runs it at any time.
+- `cardinal mcp` serves `export_now` too, from `--export-dir` or `CARDINAL_EXPORT_DIR`; with `--remote` it is the remote cardinal's directory that is used.
+
+## Checking custom widgets
+
+When an agent adds a one-off widget to a course (see [content-format.md](content-format.md)), the server runs it in a headless Chromium before any card can use it, so a widget that throws, reports nothing or reaches for the network never reaches a learner. That check needs Playwright and a Chromium: `pip install 'cardinal[walkthrough]'` and `playwright install chromium` where `cardinal serve` (or `cardinal mcp`) runs. `CARDINAL_CHROMIUM` names a Chromium executable to use instead of Playwright's own; give it a full Chromium rather than `chrome-headless-shell`, which lets a widget that loops freeze the check until it is stopped after a minute.
+
+**The container image has both.** It installs Playwright and Chromium (with the system libraries it needs) under `/ms-playwright`, so the check runs inside the container as the unprivileged service user, and CI's container job adds a widget through the running server's `/mcp` endpoint to prove it. This makes the image about three times larger (roughly 0.5 GB without the browser, 1.7 GB with it). Where there is no browser (a `cardinal serve` on a host without the extra, or an image built without these steps), the check cannot run: a custom widget stays a draft, a card that uses it cannot be published, and the tool result says why (`verification.state` is `unavailable`). Library widgets, and every other tool, are unaffected.
 
 ## Installing on a phone
 

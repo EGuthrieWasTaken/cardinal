@@ -74,7 +74,7 @@ def bearer(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-@pytest.mark.parametrize("path", ["/", "/api/lessons", "/api/lessons/a-course/a-lesson", "/api/progress", "/js/player.js"])
+@pytest.mark.parametrize("path", ["/", "/api/lessons", "/api/lessons/a-course/a-lesson", "/api/widgets/a-course/doubler", "/api/progress", "/js/player.js"])
 def test_a_request_without_the_token_gets_401_and_no_content(token_client, path):
     r = token_client.get(path)
     assert r.status_code == 401

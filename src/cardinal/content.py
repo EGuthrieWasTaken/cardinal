@@ -14,6 +14,10 @@ from typing import Any
 
 LESSON_KEYS = ["schema_version", "id", "title", "course", "chapters"]
 COURSE_KEYS = ["id", "code", "title", "acronyms"]
+#: The M0 player's list of lessons, which sits in a folder of lessons but is not one.
+CATALOG_NAME = "index.json"
+#: A course's own record, which an export writes beside the course's lessons. It is not a lesson either.
+COURSE_RECORD = "course.json"
 CHAPTER_KEYS = ["id", "title", "cards"]
 CARD_KEYS = [
     "id", "type", "status", "title", "body",
@@ -80,6 +84,11 @@ def _card(card: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def canonical_card(card: dict[str, Any]) -> dict[str, Any]:
+    """The card with every object's keys in the fixed order."""
+    return _card(card)
+
+
 def canonical(lesson: dict[str, Any]) -> dict[str, Any]:
     """The lesson with every object's keys in the fixed order."""
     out = _ordered(lesson, LESSON_KEYS)
@@ -106,6 +115,24 @@ def dumps(lesson: dict[str, Any]) -> str:
 
 def loads(text: str) -> dict[str, Any]:
     return json.loads(text)
+
+
+def is_lesson_file(path: Path) -> bool:
+    """Whether a `.json` file found in a folder of lessons is to be read as a lesson.
+
+    Not the catalog, and not a course record. A `course.json` is taken for a course record unless it has
+    chapters (then it is a lesson that happens to be named so) or cannot be read as JSON (then validation
+    is left to say what is wrong with it).
+    """
+    if path.name == CATALOG_NAME:
+        return False
+    if path.name != COURSE_RECORD:
+        return True
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return True
+    return not isinstance(doc, dict) or "chapters" in doc
 
 
 def read_lesson(path: str | Path) -> dict[str, Any]:

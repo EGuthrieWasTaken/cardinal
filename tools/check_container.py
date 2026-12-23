@@ -6,8 +6,10 @@
 It starts the image with a volume and a token, waits for its health check to pass, imports the
 bundled lessons, records an answer and a place in a lesson, then removes the container, starts a
 new one on the same volume and checks that all of it is still there. It also checks that the
-service runs as a non-root user, that it refuses to start without an access mode, and that it
-answers 401 without the token. Needs only Python's standard library and the `docker` command.
+service runs as a non-root user, that it refuses to start without an access mode, that it
+answers 401 without the token, and that a custom widget added through its MCP endpoint is run in
+the image's own Chromium (a working widget passes; a broken one and one that loops forever fail).
+Needs only Python's standard library and the `docker` command.
 """
 
 from __future__ import annotations
@@ -24,8 +26,8 @@ DOCKER = "docker"
 PORT = 8765
 
 
-def docker(*args: str, check: bool = True, timeout: int = 120) -> subprocess.CompletedProcess:
-    done = subprocess.run([DOCKER, *args], capture_output=True, text=True, timeout=timeout)
+def docker(*args: str, check: bool = True, timeout: int = 120, stdin: str | None = None) -> subprocess.CompletedProcess:
+    done = subprocess.run([DOCKER, *args], capture_output=True, text=True, timeout=timeout, input=stdin)
     if check and done.returncode != 0:
         raise Failure(f"docker {' '.join(args)} failed ({done.returncode}):\n{done.stdout}{done.stderr}")
     return done
@@ -33,6 +35,40 @@ def docker(*args: str, check: bool = True, timeout: int = 120) -> subprocess.Com
 
 class Failure(Exception):
     pass
+
+
+# Run inside the container, as the service user, against the service itself: what an agent does
+# to add a widget, over the endpoint a client would use. Prints each call's `verification` as JSON.
+WIDGET_SCRIPT = """
+import asyncio, json, os, sys
+import httpx2
+from mcp.client import Client
+from mcp.client.streamable_http import streamable_http_client
+
+course = sys.argv[1]
+schema = {"type": "object", "additionalProperties": False, "properties": {"n": {"type": "integer", "default": 3}}}
+widgets = {
+    "container-check": "onParams((p) => readout({ n: p.n }));",
+    "container-broken": "throw new Error('broken on purpose');",
+    "container-loops": "while (true) {}",
+}
+
+async def main():
+    headers = {"Authorization": "Bearer " + os.environ["CARDINAL_TOKEN"]}
+    url = "http://127.0.0.1:%s/mcp" % os.environ["CARDINAL_PORT"]
+    transport = streamable_http_client(url, http_client=httpx2.AsyncClient(headers=headers, timeout=120))
+    out = {}
+    async with Client(transport) as client:
+        for name, code in widgets.items():
+            result = await client.call_tool("add_widget", {
+                "course": course, "name": name, "title": name, "description": "A check.", "code": code,
+                "params": schema, "readouts": [{"name": "n", "note": "n"}]})
+            data = result.structured_content or json.loads("".join(c.text for c in result.content))
+            out[name] = {"status": data.get("status"), "verification": data.get("verification")}
+    print(json.dumps(out))
+
+asyncio.run(main())
+"""
 
 
 def expect(condition: bool, what: str) -> None:
@@ -89,6 +125,16 @@ class Container:
         docker("rm", "-f", self.name, check=False)
 
 
+# Run inside the container when a working widget does not pass, to show what the browser said: the tool's
+# own message keeps only the first line of a launch error, and the reason is usually further down.
+LAUNCH_PROBE = """
+from cardinal.validation import walkthrough
+with walkthrough._playwright() as p, walkthrough._browser(p):
+    pass
+print("the launch itself works")
+"""
+
+
 def main(image: str) -> int:
     suffix = secrets.token_hex(4)
     volume, token = f"cardinal-check-{suffix}", secrets.token_urlsafe(32)
@@ -124,6 +170,21 @@ def main(image: str) -> int:
         expect(status in (200, 201), "an answer is recorded")
         status, _ = first.request("PUT", f"/api/progress/{course}/{lesson}/position", {"value": card["id"]})
         expect(status in (200, 204), "a place in the lesson is recorded")
+
+        done = docker("exec", "-i", first.name, "python", "-", course, timeout=300, stdin=WIDGET_SCRIPT)
+        checked = json.loads(done.stdout.strip().splitlines()[-1])
+        good, bad = checked["container-check"], checked["container-broken"]
+        if good["verification"]["state"] != "passed":
+            probe = docker("exec", first.name, "python", "-c", LAUNCH_PROBE, check=False)
+            print(f"a launch of the image's Chromium says:\n{probe.stdout}{probe.stderr[-12000:]}", file=sys.stderr, flush=True)
+        expect(good["verification"]["state"] == "passed" and good["status"] == "published",
+               f"a working custom widget passes its check in the image's Chromium and is published ({good['verification']})")
+        expect(bad["verification"]["state"] == "failed" and bad["status"] == "draft"
+               and any("broken on purpose" in f for f in bad["verification"]["findings"]),
+               "a broken custom widget fails it, stays a draft, and the finding says why")
+        loops = checked["container-loops"]
+        expect(loops["verification"]["state"] == "failed" and loops["status"] == "draft",
+               f"a widget that loops forever fails it instead of hanging ({loops['verification']['findings']})")
 
         first.remove()
         expect(docker("ps", "-a", "--filter", f"name={first.name}", "-q").stdout.strip() == "", "the first container is removed")

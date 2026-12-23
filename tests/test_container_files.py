@@ -92,6 +92,65 @@ def test_the_dockerignore_keeps_learner_data_and_secrets_out_of_the_build_contex
         assert pattern in ignore.splitlines(), pattern
 
 
+# -- the widget checker -----------------------------------------------------------------------
+# A custom widget is run in a headless Chromium before any card can use it, so the image carries
+# Playwright and a Chromium the service user can start. CI's `container` job runs a real check
+# in the built image (tools/check_container.py); these keep the Dockerfile's side of it honest.
+
+def env_of(stage: list[tuple[str, str]]) -> dict[str, str]:
+    return dict(item.split("=", 1) for k, v in stage if k == "ENV" for item in shlex.split(v))
+
+
+def stage_command(stage: list[tuple[str, str]], *needles: str) -> str:
+    [command] = [v for k, v in stage if k == "RUN" and all(n in v for n in needles)]
+    return command
+
+
+def run_index(stage: list[tuple[str, str]], needle: str) -> int:
+    [index] = [i for i, (k, v) in enumerate(stage) if k == "RUN" and needle in v]
+    return index
+
+
+def test_the_browser_is_installed_where_the_service_user_can_read_it_and_the_volume_cannot_hide_it():
+    path = env_of(final_stage()).get("PLAYWRIGHT_BROWSERS_PATH", "")
+    assert path.startswith("/"), "Playwright must be told where the browser lives, as an absolute path"
+    assert not any(path == p or path.startswith(p + "/") for p in ("/data", "/root", "/home", "/tmp")), path
+    assert "CARDINAL_CHROMIUM" not in env_of(final_stage()), "the image uses Playwright's own Chromium"
+
+
+def test_chromium_and_its_libraries_are_installed_as_root_before_the_service_user_takes_over():
+    stage = final_stage()
+    install = run_index(stage, "playwright install")
+    command = stage[install][1]
+    assert "--with-deps" in command and re.search(r"\bchromium\b", command), command
+    assert "rm -rf /var/lib/apt/lists" in command, "the package lists stay out of the layer"
+    assert install < stage.index(("USER", "cardinal"))
+
+
+def test_the_image_installs_the_full_chromium_that_the_check_launches_not_only_the_headless_shell():
+    command = stage_command(final_stage(), "playwright install")
+    assert "--only-shell" not in command and "--no-shell" in command, command
+
+
+def test_playwrights_own_node_can_start_before_it_installs_the_browser_libraries():
+    # The slim Python image lacks libatomic, which Playwright's bundled Node links against, so
+    # `playwright install --with-deps` cannot even start until it is installed first.
+    command = stage_command(final_stage(), "playwright install")
+    assert re.search(r"apt-get install\b[^&]*\blibatomic1\b", command), command
+    assert command.index("libatomic1") < command.index("playwright install")
+
+
+def test_the_browser_layers_come_before_the_wheel_so_a_new_release_does_not_download_chromium_again():
+    stage = final_stage()
+    wheel = next(i for i, (k, v) in enumerate(stage) if k == "COPY" and v.startswith("--from=wheel"))
+    assert run_index(stage, "playwright install") < wheel
+
+
+def test_the_wheel_is_installed_with_the_walkthrough_extra_that_the_widget_check_needs():
+    command = stage_command(final_stage(), "pip install", "cardinal-")
+    assert "[walkthrough]" in command, command
+
+
 # -- the health check -----------------------------------------------------------------------
 
 def healthcheck_command() -> str:

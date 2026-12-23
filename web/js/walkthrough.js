@@ -14,6 +14,25 @@ async function widgetSettled(player, card) {
   }
 }
 
+// A custom widget runs in a sandboxed frame and reports through messages, so it settles later than a library
+// widget does. It passes when it reports a declared readout (a card can only use a widget that does) and nothing
+// refuses it. How long to wait for the first readout, and how long to listen for a refusal after it.
+const READOUT_WAIT = 6000;
+const GRACE = 300;
+
+async function customSettled(player, card) {
+  if (!card.widget?.name?.startsWith('custom:')) return;
+  const failed = () => player.widgetErrors.some((e) => e.card === card.id);
+  for (let waited = 0; waited < READOUT_WAIT && !player.lastReadout && !failed(); waited += 30) await sleep(30);
+  await sleep(GRACE); // a request the sandbox refuses is reported a moment after the code that made it
+  if (!player.lastReadout && !failed()) {
+    player.widgetErrors.push({
+      card: card.id, kind: 'silent',
+      message: 'the widget reported no readout within 6 seconds: it must call readout({...}) with a name it declares, and must not block while it starts',
+    });
+  }
+}
+
 export async function walkAll(player) {
   const results = [];
   const pageErrors = window.__cardinal.errors;
@@ -27,10 +46,12 @@ export async function walkAll(player) {
     const r = { id: card.id, tex: [], widget: [], page: [], answer: null };
     try {
       player.widgetErrors.length = 0;
+      player.lastReadout = null;
       if (quiz >= 0) player.showQuiz(quiz);
       else {
         player.goToCard(card.id);
         await widgetSettled(player, card);
+        await customSettled(player, card);
       }
       if (['multiple-choice', 'numeric', 'drill'].includes(card.type)) {
         r.answer = { ok: false, reason: '' };

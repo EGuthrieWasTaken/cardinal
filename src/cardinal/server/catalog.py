@@ -14,49 +14,9 @@ from pathlib import Path
 from typing import Any
 
 from .. import content
+from . import revisions
+from .cards import QUESTION_TYPES, fingerprint, is_question, is_quiz_only  # noqa: F401  (re-exported)
 from .db import Database, now
-
-QUESTION_TYPES = ("multiple-choice", "numeric", "drill")
-
-
-def is_question(card: dict) -> bool:
-    return card.get("type") in QUESTION_TYPES
-
-
-def is_quiz_only(card: dict) -> bool:
-    """Question cards tagged `quiz` are asked in the lesson-end quiz, not in the chapter flow."""
-    return is_question(card) and "quiz" in (card.get("tags") or [])
-
-
-def fingerprint(card: dict) -> str:
-    """A short hash of what makes an answer right or wrong, so an edit to it can be detected.
-
-    Only the type-specific answer key counts: option text, option misconception tags and the
-    correct index for option cards; the answer, tolerance and wrong values for numeric cards.
-    Titles, explanations, widgets and other edits never change it.
-    """
-    kind = card.get("type")
-    if kind in ("multiple-choice", "drill"):
-        key: Any = {
-            "t": kind,
-            "options": [
-                {"text": o.get("text"), "misconception": o.get("misconception")}
-                for o in card.get("options") or []
-            ],
-            "correct": card.get("correct"),
-        }
-    elif kind == "numeric":
-        key = {
-            "t": kind,
-            "answer": card.get("answer"),
-            "tolerance": card.get("tolerance"),
-            "wrong_values": card.get("wrong_values") or [],
-        }
-    else:
-        key = {"t": kind}
-    blob = json.dumps(key, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
-
 
 @dataclass(frozen=True)
 class ImportResult:
@@ -65,6 +25,9 @@ class ImportResult:
     chapters: int
     cards: int
     created: bool
+    #: Cards this lesson no longer holds that were not deleted yet because other lessons are being
+    #: imported with it (one of them may take the card over). `prune` deletes the ones nobody took.
+    dropped: tuple[str, ...] = ()
 
 
 class CatalogError(ValueError):
@@ -77,12 +40,15 @@ def import_lesson(
     *,
     position: int | None = None,
     batch: frozenset[tuple[str, str]] = frozenset(),
+    client: str = "import",
 ) -> ImportResult:
     """Insert or replace one lesson. Attempts and progress are untouched: they key on card ids.
 
+    Each card whose content differs from what is stored, or that moved to another chapter or lesson,
+    gets a new revision; the others are left alone, so importing the same lesson twice changes nothing.
     A card id that another lesson of the course still holds is refused unless that lesson is
-    imported in the same `batch` (which is how cards move between lessons).
-    Must run inside a write transaction (`Database.write`).
+    imported in the same `batch` (which is how cards move between lessons), and so is the id of a
+    deleted card. Must run inside a write transaction (`Database.write`).
     """
     lesson = content.canonical(lesson)
     course = lesson["course"]
@@ -95,6 +61,11 @@ def import_lesson(
                     f"card `{card['id']}` is in lesson `{owner['lesson_id']}` of course `{cid}`; "
                     f"import that lesson in the same command to move the card to `{lid}`"
                 )
+            if owner is None:
+                try:
+                    revisions.require_unreserved(con, cid, card["id"])
+                except revisions.RevisionError as err:
+                    raise CatalogError(f"card `{card['id']}`: {err.problem}; fix: {err.fix}") from err
     existing = con.execute("SELECT position FROM lessons WHERE course_id = ? AND id = ?", (cid, lid)).fetchone()
     if position is None:
         if existing:
@@ -125,44 +96,69 @@ def import_lesson(
         for pi, card in enumerate(chapter["cards"]):
             keep.append(card["id"])
             n_cards += 1
-            con.execute(
-                "INSERT INTO cards (course_id, id, lesson_id, chapter_id, position, type, status, quiz_only, fingerprint, data) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
-                "ON CONFLICT(course_id, id) DO UPDATE SET lesson_id = excluded.lesson_id, chapter_id = excluded.chapter_id, "
-                "position = excluded.position, type = excluded.type, status = excluded.status, quiz_only = excluded.quiz_only, "
-                "fingerprint = excluded.fingerprint, data = excluded.data",
-                (
-                    cid, card["id"], lid, chapter["id"], pi, card["type"], card["status"],
-                    int(is_quiz_only(card)), fingerprint(card), json.dumps(card, ensure_ascii=False),
-                ),
-            )
-    # Cards this lesson no longer holds go away (a card moved to another lesson was already
-    # re-pointed above, or will be when that lesson is imported). Attempts stay forever.
-    marks = ",".join("?" for _ in keep)
-    con.execute(
-        f"DELETE FROM cards WHERE course_id = ? AND lesson_id = ? AND id NOT IN ({marks or 'NULL'})",
-        (cid, lid, *keep),
-    )
-    return ImportResult(cid, lid, len(lesson["chapters"]), n_cards, existing is None)
+            _store_imported(con, cid, card, revisions.Place(lid, chapter["id"], pi), client)
+    # Cards this lesson no longer holds go away, with a last revision. Attempts stay forever. When
+    # other lessons are imported in the same batch, one of them may take a card over, so wait.
+    kept = set(keep)
+    gone = [
+        r["id"]
+        for r in con.execute("SELECT id FROM cards WHERE course_id = ? AND lesson_id = ?", (cid, lid))
+        if r["id"] not in kept
+    ]
+    others = any(key != (cid, lid) for key in batch)
+    if not others:
+        for card_id in gone:
+            revisions.drop_card(con, cid, card_id, client=client)
+        gone = []
+    return ImportResult(cid, lid, len(lesson["chapters"]), n_cards, existing is None, tuple(gone))
 
 
-def import_files(db: Database, files: list[Path]) -> list[ImportResult]:
+def _store_imported(con: sqlite3.Connection, course_id: str, card: dict, place: revisions.Place, client: str) -> None:
+    """Store one imported card, recording a revision only when something worth recording changed."""
+    row = con.execute(
+        "SELECT lesson_id, chapter_id, data FROM cards WHERE course_id = ? AND id = ?", (course_id, card["id"])
+    ).fetchone()
+    if row is not None and json.loads(row["data"]) == card and (row["lesson_id"], row["chapter_id"]) == (place.lesson, place.chapter):
+        # Unchanged. Its position may still shift because a card was inserted before it; that is not a change.
+        con.execute("UPDATE cards SET position = ? WHERE course_id = ? AND id = ?", (place.position, course_id, card["id"]))
+        return
+    revisions.store_card(con, course_id, card, place, op="import", client=client)
+
+
+def prune(con: sqlite3.Connection, results: list[ImportResult], *, client: str = "import") -> None:
+    """Delete the cards that the lessons of one batch dropped and none of them took over."""
+    for result in results:
+        for card_id in result.dropped:
+            row = con.execute("SELECT lesson_id FROM cards WHERE course_id = ? AND id = ?", (result.course, card_id)).fetchone()
+            if row is not None and row["lesson_id"] == result.lesson:
+                revisions.drop_card(con, result.course, card_id, client=client)
+
+
+def import_files(db: Database, files: list[Path], *, client: str = "import") -> list[ImportResult]:
     """Import lesson files in one transaction: all of them, or none."""
     lessons = [content.read_lesson(f) for f in files]
     results: list[ImportResult] = []
     batch = frozenset((lesson["course"]["id"], lesson["id"]) for lesson in lessons)
     with db.write() as con:
         for lesson in lessons:
-            results.append(import_lesson(con, lesson, batch=batch))
+            results.append(import_lesson(con, lesson, batch=batch, client=client))
+        prune(con, results, client=client)
     return results
 
 
-def export_lesson(con: sqlite3.Connection, course_id: str, lesson_id: str) -> dict | None:
+def export_lesson(con: sqlite3.Connection, course_id: str, lesson_id: str, *, published: bool = False) -> dict | None:
+    """A lesson as lesson JSON.
+
+    By default every card as last saved, drafts and held-back edits included (what an export keeps).
+    With `published`, only the cards that have been published, each as it was last published (what
+    learners are shown).
+    """
     row = con.execute(
         "SELECT * FROM lessons WHERE course_id = ? AND id = ?", (course_id, lesson_id)
     ).fetchone()
     if row is None:
         return None
+    table = "learner_cards" if published else "cards"
     chapters = []
     for ch in con.execute(
         "SELECT * FROM chapters WHERE course_id = ? AND lesson_id = ? ORDER BY position", (course_id, lesson_id)
@@ -170,7 +166,7 @@ def export_lesson(con: sqlite3.Connection, course_id: str, lesson_id: str) -> di
         cards = [
             json.loads(r["data"])
             for r in con.execute(
-                "SELECT data FROM cards WHERE course_id = ? AND lesson_id = ? AND chapter_id = ? ORDER BY position",
+                f"SELECT data FROM {table} WHERE course_id = ? AND lesson_id = ? AND chapter_id = ? ORDER BY position",
                 (course_id, lesson_id, ch["id"]),
             )
         ]
@@ -184,6 +180,70 @@ def export_lesson(con: sqlite3.Connection, course_id: str, lesson_id: str) -> di
             "chapters": chapters,
         }
     )
+
+
+def _tally(counts: dict[str, int], status: str, live: bool, n: int) -> None:
+    counts[status] = counts.get(status, 0) + n
+    if status != "published" and live:
+        counts["held_back"] += n
+
+
+def _no_cards() -> dict[str, int]:
+    return {"draft": 0, "published": 0, "held_back": 0}
+
+
+def lesson_outline(con: sqlite3.Connection, course_id: str, lesson_id: str) -> dict | None:
+    """A lesson's title and chapters with how many cards each holds.
+
+    Counts are by the card as last saved: `draft` includes the `held_back` cards, whose newer edit has
+    not been published and who learners still see as they were last published.
+    """
+    lesson = con.execute("SELECT title FROM lessons WHERE course_id = ? AND id = ?", (course_id, lesson_id)).fetchone()
+    if lesson is None:
+        return None
+    chapters = [
+        {"id": r["id"], "title": r["title"], "cards": _no_cards()}
+        for r in con.execute(
+            "SELECT id, title FROM chapters WHERE course_id = ? AND lesson_id = ? ORDER BY position", (course_id, lesson_id)
+        )
+    ]
+    by_id = {c["id"]: c for c in chapters}
+    total = _no_cards()
+    for r in con.execute(
+        "SELECT chapter_id, status, published_rev IS NOT NULL AS live, COUNT(*) AS n FROM cards "
+        "WHERE course_id = ? AND lesson_id = ? GROUP BY chapter_id, status, live",
+        (course_id, lesson_id),
+    ):
+        _tally(by_id[r["chapter_id"]]["cards"], r["status"], bool(r["live"]), r["n"])
+        _tally(total, r["status"], bool(r["live"]), r["n"])
+    return {"id": lesson_id, "title": lesson["title"], "cards": total, "chapters": chapters}
+
+
+def course_outline(con: sqlite3.Connection, course_id: str) -> dict | None:
+    """A course with its lessons, their chapters and card counts, and the acronyms that need no expansion."""
+    course = con.execute("SELECT * FROM courses WHERE id = ?", (course_id,)).fetchone()
+    if course is None:
+        return None
+    lessons = [
+        lesson_outline(con, course_id, r["id"])
+        for r in con.execute("SELECT id FROM lessons WHERE course_id = ? ORDER BY position, id", (course_id,))
+    ]
+    total = _no_cards()
+    for lesson in lessons:
+        for key, n in lesson["cards"].items():
+            total[key] += n
+    first = con.execute(
+        "SELECT course_json FROM lessons WHERE course_id = ? ORDER BY position, id LIMIT 1", (course_id,)
+    ).fetchone()
+    acronyms = json.loads(first["course_json"]).get("acronyms", []) if first else []
+    return {
+        "id": course_id,
+        "code": course["code"],
+        "title": course["title"],
+        "acronyms": acronyms,
+        "cards": total,
+        "lessons": lessons,
+    }
 
 
 def export_text(con: sqlite3.Connection, course_id: str, lesson_id: str) -> str | None:
@@ -212,15 +272,15 @@ def lesson_files(path: Path) -> list[Path]:
     """The lesson JSON files under a file or folder, in the order they should be listed.
 
     A folder's `index.json` (the M0 catalog) sets the order of the lessons it names; any other
-    lesson files follow, sorted by path.
+    lesson files follow, sorted by path. An export's `course.json` records are not lessons.
     """
     path = Path(path)
     if path.is_file():
         return [path]
     if not path.is_dir():
         raise CatalogError(f"{path} is not a file or folder")
-    found = sorted(p for p in path.rglob("*.json") if p.name != "index.json")
-    index = path / "index.json"
+    found = sorted(p for p in path.rglob("*.json") if content.is_lesson_file(p))
+    index = path / content.CATALOG_NAME
     if index.is_file():
         try:
             listed = [path / name for name in json.loads(index.read_text(encoding="utf-8")).get("lessons", [])]

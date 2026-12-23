@@ -75,6 +75,17 @@ def test_the_wheel_carries_the_migrations_and_the_command(built):
     assert re.search(r"^cardinal = cardinal\.cli:main$", entry, re.M)
 
 
+def test_the_wheel_carries_the_authoring_guide_and_an_installed_cardinal_can_read_it(built):
+    assert "cardinal/mcp_server/authoring_guide.md" in built["names"]
+    code = "from cardinal.mcp_server import guide; print(guide.text().splitlines()[0])"
+    done = subprocess.run(
+        [sys.executable, "-c", code], cwd=built["work"] / "installed", capture_output=True, text=True,
+        env=clean_env({"PYTHONPATH": str(built["installed"])}),
+    )
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "# Cardinal authoring guide"
+
+
 def test_an_installed_cardinal_finds_its_bundled_files_not_a_checkout(built):
     code = "from cardinal import paths; print(paths.repo_root()); print(paths.schema_path().is_file(), paths.widgets_dir().is_dir(), paths.bundled_lessons_dir().is_dir())"
     done = subprocess.run(

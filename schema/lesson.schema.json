@@ -40,6 +40,12 @@
       "maxLength": 64,
       "description": "Kebab-case id, at most 64 characters."
     },
+    "widgetName": {
+      "type": "string",
+      "pattern": "^(custom:(?=[^/]{1,64}/[^/]{1,64}$)[a-z0-9]+(-[a-z0-9]+)*/)?[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 136,
+      "description": "A library widget's name, or `custom:<course>/<name>` for a custom widget of the course (each part is a kebab-case id of at most 64 characters)."
+    },
     "text": {
       "type": "string",
       "minLength": 1
@@ -189,7 +195,7 @@
       ],
       "properties": {
         "name": {
-          "$ref": "#/$defs/slug"
+          "$ref": "#/$defs/widgetName"
         },
         "params": {
           "type": "object"
