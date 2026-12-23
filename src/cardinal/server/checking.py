@@ -9,13 +9,15 @@ from ..validation.course_check import CourseRecord
 from ..validation.findings import Finding
 from ..validation.gate import PublishResult, publish_card
 from ..validation.runner import validate_lesson
-from . import custom_widgets, sources
+from . import coursemap, custom_widgets, sources
 
 
 def _context(con: sqlite3.Connection, course_id: str) -> dict[str, Any]:
     return {
         "custom": custom_widgets.checks(con, course_id),
-        "course": CourseRecord(locations=frozenset(sources.locations(con, course_id))),
+        "course": CourseRecord(
+            locations=frozenset(sources.locations(con, course_id)), topics=coursemap.topic_names(con, course_id),
+        ),
     }
 
 

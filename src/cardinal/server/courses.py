@@ -44,9 +44,9 @@ def _problems(
             f"unknown kind of material: {', '.join(f'`{k}`' for k in unknown)}", field="expected_kinds",
             fix=f"use kinds from: {', '.join(sources.KINDS)}",
         ))
-    if lecture_count is not None and lecture_count < 0:
+    if lecture_count is not None and not 0 <= lecture_count <= sources.MAX_LECTURE:
         out.append(Refused(f"a course cannot have {lecture_count} lectures", field="lecture_count",
-                           fix="give the number of lectures, or 0 if it is not known"))
+                           fix=f"give the number of lectures, up to {sources.MAX_LECTURE}, or 0 if it is not known"))
     odd = [a for a in acronyms or [] if not re.fullmatch(course_acronym_pattern(), a)]
     if odd:
         out.append(Refused(

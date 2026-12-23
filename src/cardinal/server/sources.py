@@ -23,6 +23,8 @@ PRIORITIES = {"review-sheet": 50, "homework": 40, "slides": 30, "notes": 25, "tr
 EXAM_PRIORITY = 50
 OTHER_PRIORITY = 10
 MAX_PRIORITY = 100
+#: A higher lecture number is a slip, such as a date in its place. The gap report counts up to the highest.
+MAX_LECTURE = 500
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
@@ -49,8 +51,9 @@ def _problems(index: int, entry: dict[str, Any]) -> list[Refused]:
         bad("sha256", f"`{entry['sha256']}` is not a SHA-256 hash", "send the hash of the file's bytes as 64 hexadecimal digits")
     if entry["kind"] not in KINDS:
         bad("kind", f"unknown kind of material `{entry['kind']}`", f"use one of: {', '.join(KINDS)}")
-    if entry["lecture"] is not None and entry["lecture"] < 1:
-        bad("lecture", f"there is no lecture {entry['lecture']}", "number lectures from 1, or leave `lecture` out if it is not known")
+    if entry["lecture"] is not None and not 1 <= entry["lecture"] <= MAX_LECTURE:
+        bad("lecture", f"there is no lecture {entry['lecture']}",
+            f"number lectures from 1, up to {MAX_LECTURE}, or leave `lecture` out if it is not known")
     if entry["date"] is not None and (problem := date_problem(entry["date"])):
         bad("date", problem, "write the date as YYYY-MM-DD, or leave `date` out if it is not known")
     if entry["title"] is not None and not entry["title"].strip():
@@ -93,6 +96,20 @@ def locations(con: sqlite3.Connection, course_id: str) -> dict[str, int]:
     )
     out = {r["location"]: r["source_id"] for r in past}
     out.update({r["location"]: r["id"] for r in con.execute("SELECT id, location FROM sources WHERE course_id = ?", (course_id,))})
+    return out
+
+
+def citation_problems(cited: dict[str, Any], known: dict[str, int], where: str) -> list[Refused]:
+    """What is wrong with a place in a source, given as a `location` and a `page`; `known` is `locations` of the course."""
+    out = []
+    location, page = cited["location"], cited["page"]
+    if location not in known:
+        out.append(Refused(f"`{location}` is not in the course's register", field=f"{where}.location",
+                           fix="register the file with `ingest_files` first, or use a location that `get_course_map` lists"))
+    if isinstance(page, str) and not page.strip():
+        out.append(Refused("the page is empty", field=f"{where}.page", fix="give the page, slide or timestamp in the file"))
+    if isinstance(page, int) and page < 0:
+        out.append(Refused(f"there is no page {page}", field=f"{where}.page", fix="give the page, slide or timestamp in the file"))
     return out
 
 

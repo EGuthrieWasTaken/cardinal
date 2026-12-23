@@ -182,13 +182,13 @@ def export_lesson(con: sqlite3.Connection, course_id: str, lesson_id: str, *, pu
     )
 
 
-def _tally(counts: dict[str, int], status: str, live: bool, n: int) -> None:
+def tally(counts: dict[str, int], status: str, live: bool, n: int) -> None:
     counts[status] = counts.get(status, 0) + n
     if status != "published" and live:
         counts["held_back"] += n
 
 
-def _no_cards() -> dict[str, int]:
+def no_cards() -> dict[str, int]:
     return {"draft": 0, "published": 0, "held_back": 0}
 
 
@@ -202,20 +202,20 @@ def lesson_outline(con: sqlite3.Connection, course_id: str, lesson_id: str) -> d
     if lesson is None:
         return None
     chapters = [
-        {"id": r["id"], "title": r["title"], "cards": _no_cards()}
+        {"id": r["id"], "title": r["title"], "cards": no_cards()}
         for r in con.execute(
             "SELECT id, title FROM chapters WHERE course_id = ? AND lesson_id = ? ORDER BY position", (course_id, lesson_id)
         )
     ]
     by_id = {c["id"]: c for c in chapters}
-    total = _no_cards()
+    total = no_cards()
     for r in con.execute(
         "SELECT chapter_id, status, published_rev IS NOT NULL AS live, COUNT(*) AS n FROM cards "
         "WHERE course_id = ? AND lesson_id = ? GROUP BY chapter_id, status, live",
         (course_id, lesson_id),
     ):
-        _tally(by_id[r["chapter_id"]]["cards"], r["status"], bool(r["live"]), r["n"])
-        _tally(total, r["status"], bool(r["live"]), r["n"])
+        tally(by_id[r["chapter_id"]]["cards"], r["status"], bool(r["live"]), r["n"])
+        tally(total, r["status"], bool(r["live"]), r["n"])
     return {"id": lesson_id, "title": lesson["title"], "cards": total, "chapters": chapters}
 
 
@@ -248,7 +248,7 @@ def course_outline(con: sqlite3.Connection, course_id: str) -> dict | None:
         lesson_outline(con, course_id, r["id"])
         for r in con.execute("SELECT id FROM lessons WHERE course_id = ? ORDER BY position, id", (course_id,))
     ]
-    total = _no_cards()
+    total = no_cards()
     for lesson in lessons:
         for key, n in lesson["cards"].items():
             total[key] += n

@@ -10,11 +10,11 @@
 
 ## 2. Course map
 
-- [ ] 2.1 Add lecture, topic and topic-source tables with `put_course_map` per-lecture upserts and `get_course_map`; verify a single-lecture update leaves the others unchanged
-- [ ] 2.2 Add topic priority with recorded remarks; verify a remark raises priority and is returned with its source
-- [ ] 2.3 Add per-topic coverage counts; verify with seeded cards
-- [ ] 2.4 Add `get_gaps` with the four gap rules and per-course expected kinds; verify the "slides after Lec 16; notes after 10/22" fixture
-- [ ] 2.5 Add the off-map topic warning to validation; verify with a fixture
+- [x] 2.1 Add lecture, topic and topic-source tables with `put_course_map` per-lecture upserts and `get_course_map`; verify a single-lecture update leaves the others unchanged
+- [x] 2.2 Add topic priority with recorded remarks; verify a remark raises priority and is returned with its source
+- [x] 2.3 Add per-topic coverage counts; verify with seeded cards
+- [x] 2.4 Add `get_gaps` with the four gap rules and per-course expected kinds; verify the "slides after Lec 16; notes after 10/22" fixture
+- [x] 2.5 Add the off-map topic warning to validation; verify with a fixture
 
 ## 3. Notation
 

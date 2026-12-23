@@ -37,3 +37,20 @@ def ingest(db, *files: dict[str, Any], course: str = COURSE) -> list[dict[str, A
 def register_of(db, course: str = COURSE) -> list[dict[str, Any]]:
     """The course's register, as an agent reads it."""
     return ok(tool(db, "get_course_map", course=course))["sources"]
+
+
+def topic(slug: str, *sources: tuple[str, Any], **fields: Any) -> dict[str, Any]:
+    """One topic of a lecture for `put_course_map`, from (location, page) pairs."""
+    return {"topic": slug, "sources": [{"location": loc, "page": page} for loc, page in sources], **fields}
+
+
+def lecture(number: int, *topics: dict[str, Any], **fields: Any) -> dict[str, Any]:
+    return {"number": number, "topics": list(topics), **fields}
+
+
+def put_map(db, *lectures: dict[str, Any], course: str = COURSE) -> dict[str, Any]:
+    return ok(tool(db, "put_course_map", course=course, lectures=list(lectures)))
+
+
+def map_of(db, course: str = COURSE) -> dict[str, Any]:
+    return ok(tool(db, "get_course_map", course=course))
