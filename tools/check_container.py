@@ -125,6 +125,16 @@ class Container:
         docker("rm", "-f", self.name, check=False)
 
 
+# Run inside the container when a working widget does not pass, to show what the browser said: the tool's
+# own message keeps only the first line of a launch error, and the reason is usually further down.
+LAUNCH_PROBE = """
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    p.chromium.launch(channel="chromium", args=["--no-sandbox"]).close()
+print("the launch itself works")
+"""
+
+
 def main(image: str) -> int:
     suffix = secrets.token_hex(4)
     volume, token = f"cardinal-check-{suffix}", secrets.token_urlsafe(32)
@@ -164,8 +174,11 @@ def main(image: str) -> int:
         done = docker("exec", "-i", first.name, "python", "-", course, timeout=300, stdin=WIDGET_SCRIPT)
         checked = json.loads(done.stdout.strip().splitlines()[-1])
         good, bad = checked["container-check"], checked["container-broken"]
+        if good["verification"]["state"] != "passed":
+            probe = docker("exec", first.name, "python", "-c", LAUNCH_PROBE, check=False)
+            print(f"a launch of the image's Chromium says:\n{probe.stdout}{probe.stderr[-6000:]}", file=sys.stderr, flush=True)
         expect(good["verification"]["state"] == "passed" and good["status"] == "published",
-               f"a working custom widget passes its check in the image's Chromium and is published")
+               f"a working custom widget passes its check in the image's Chromium and is published ({good['verification']})")
         expect(bad["verification"]["state"] == "failed" and bad["status"] == "draft"
                and any("broken on purpose" in f for f in bad["verification"]["findings"]),
                "a broken custom widget fails it, stays a draft, and the finding says why")
