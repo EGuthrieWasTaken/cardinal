@@ -11,6 +11,9 @@ from typing import Any
 from ..paths import schema_path
 
 QUESTION_TYPES = ("multiple-choice", "numeric", "drill")
+#: Where the learner's own notation is kept (see `notation`), so it cannot be the id of a course.
+DEFAULT_SCOPE = "default"
+RESERVED_COURSE = f"no course can be called `{DEFAULT_SCOPE}`, which stands for the learner's default notation"
 
 
 def is_question(card: dict) -> bool:

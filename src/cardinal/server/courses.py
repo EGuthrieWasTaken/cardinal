@@ -9,7 +9,7 @@ from typing import Any
 
 from .. import content
 from . import naming, sources
-from .cards import course_acronym_pattern, is_slug
+from .cards import DEFAULT_SCOPE, RESERVED_COURSE, course_acronym_pattern, is_slug
 from .refusal import Refused, raise_all
 
 DEFAULT_EXPECTED_KINDS = ("slides", "notes")
@@ -72,6 +72,8 @@ def put(
         if not is_slug(course_id):
             problems.append(Refused(f"`{course_id}` cannot be a course id", field="course",
                                     fix="use kebab-case letters and digits, at most 64 characters, such as `linear-models`"))
+        if course_id == DEFAULT_SCOPE:
+            problems.append(Refused(RESERVED_COURSE, field="course", fix="give the course another id"))
         if title is None:
             problems.append(Refused("there is no such course, and a new course needs a title", field="title",
                                     fix="pass `title`, or check the course id with `list_courses`"))

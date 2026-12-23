@@ -8,7 +8,7 @@ from mcp.server.mcpserver import Context
 from mcp_types import CallToolResult
 from pydantic import BaseModel, Field
 
-from ..server import authoring, catalog, courses
+from ..server import authoring, catalog, courses, notation
 from .calls import Call, Problem, ToolFailure
 from .tools_common import Course, LessonId, explain, need_course
 
@@ -51,13 +51,16 @@ def register(server) -> None:
         `publish`. Also gives the course's settings, which `put_course` changes: the acronyms that need no
         expansion in its cards, how its files are named, the kinds of material expected for every lecture and
         the lecture count.
+
+        `notation` is how this course's cards are to write things, in TeX, with the forms to avoid: the course's own
+        entries, then the learner's defaults (`scope` is `default`) for the concepts the course has no entry for.
         """
 
         def work(call: Call):
             outline = catalog.course_outline(call.con, course)
             if outline is None:
                 need_course(call, course)
-            return {**outline, **courses.settings(call.con, course)}
+            return {**outline, **courses.settings(call.con, course), "notation": notation.sheet(call.con, course)}
 
         return box.read(ctx, work)
 

@@ -104,9 +104,9 @@ def test_a_published_card_with_a_held_back_edit_is_counted_apart(db, two_lessons
     assert counts == {"draft": 2, "published": 1, "held_back": 1}
 
 
-def test_a_course_with_no_notation_sheet_or_exam_rules_leaves_them_out(db, two_lessons):
+def test_a_course_with_no_notation_of_its_own_comes_with_the_default_and_without_exam_rules(db, two_lessons):
     course = data_of(tool(db, "get_course", course=COURSE))
-    assert "notation" not in course and "exam_rules" not in course
+    assert {e["scope"] for e in course["notation"]} == {"default"} and "exam_rules" not in course
 
 
 def test_an_unknown_course_is_an_error_that_says_where_to_look(db, two_lessons):

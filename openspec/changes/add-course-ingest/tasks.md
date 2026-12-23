@@ -18,8 +18,8 @@
 
 ## 3. Notation
 
-- [ ] 3.1 Add notation entries with course and default scopes, `put_notation`, and notation in `get_course`; verify with tool tests
-- [ ] 3.2 Add token-aware notation checks with course-over-default precedence; verify the ANCOVA fixture and the vector-default fixture
+- [x] 3.1 Add notation entries with course and default scopes, `put_notation`, and notation in `get_course`; verify with tool tests
+- [x] 3.2 Add token-aware notation checks with course-over-default precedence; verify the ANCOVA fixture and the vector-default fixture
 
 ## 4. Guide and gate
 

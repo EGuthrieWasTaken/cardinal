@@ -15,7 +15,9 @@ from typing import Any
 
 from .. import content
 from . import revisions
-from .cards import QUESTION_TYPES, fingerprint, is_question, is_quiz_only  # noqa: F401  (re-exported)
+from .cards import (  # noqa: F401  (some are re-exported)
+    DEFAULT_SCOPE, QUESTION_TYPES, RESERVED_COURSE, fingerprint, is_question, is_quiz_only,
+)
 from .db import Database, now
 
 @dataclass(frozen=True)
@@ -53,6 +55,8 @@ def import_lesson(
     lesson = content.canonical(lesson)
     course = lesson["course"]
     cid, lid = course["id"], lesson["id"]
+    if cid == DEFAULT_SCOPE and con.execute("SELECT 1 FROM courses WHERE id = ?", (cid,)).fetchone() is None:
+        raise CatalogError(f"{RESERVED_COURSE}; give the course another id")
     for ch in lesson["chapters"]:
         for card in ch["cards"]:
             owner = con.execute("SELECT lesson_id FROM cards WHERE course_id = ? AND id = ?", (cid, card["id"])).fetchone()

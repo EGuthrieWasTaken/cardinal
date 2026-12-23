@@ -5,11 +5,12 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from ..validation.course_check import CourseRecord
+from ..validation.course_check import CourseRecord, NotationRule
 from ..validation.findings import Finding
 from ..validation.gate import PublishResult, publish_card
 from ..validation.runner import validate_lesson
-from . import coursemap, custom_widgets, sources
+from . import coursemap, custom_widgets, notation, sources
+from .cards import DEFAULT_SCOPE
 
 
 def _context(con: sqlite3.Connection, course_id: str) -> dict[str, Any]:
@@ -17,6 +18,10 @@ def _context(con: sqlite3.Connection, course_id: str) -> dict[str, Any]:
         "custom": custom_widgets.checks(con, course_id),
         "course": CourseRecord(
             locations=frozenset(sources.locations(con, course_id)), topics=coursemap.topic_names(con, course_id),
+            notation=tuple(
+                NotationRule(e["concept"], e["preferred"], tuple(e["avoid"]), e.get("note"), e["scope"] == DEFAULT_SCOPE)
+                for e in notation.sheet(con, course_id)
+            ),
         ),
     }
 

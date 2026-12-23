@@ -12,7 +12,7 @@ from ..server.custom_widgets import Verifier
 from ..server.db import Database
 from . import (
     guide, tools_cards, tools_custom_widgets, tools_export, tools_history, tools_ingest, tools_learner, tools_map,
-    tools_orientation, tools_publish, tools_widgets,
+    tools_notation, tools_orientation, tools_publish, tools_widgets,
 )
 from .calls import Toolbox
 
@@ -47,6 +47,7 @@ def build_server(
     tools_orientation.register(server)
     tools_ingest.register(server)
     tools_map.register(server)
+    tools_notation.register(server)
     tools_cards.register(server)
     tools_publish.register(server)
     tools_history.register(server)

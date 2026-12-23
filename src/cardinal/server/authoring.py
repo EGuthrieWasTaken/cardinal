@@ -18,7 +18,7 @@ from ..jsonpatch import merge
 from ..validation.findings import ERROR, Finding
 from ..validation.textfields import card_text_fields
 from . import catalog, checking, revisions
-from .cards import card_types, is_slug
+from .cards import DEFAULT_SCOPE, RESERVED_COURSE, card_types, is_slug
 from .lookup import own_card
 from .refusal import Refused, clip, raise_all
 from .revisions import Place, RevisionError
@@ -167,6 +167,8 @@ def put_lesson(
     course = catalog.course_block(con, course_id)
     created = doc is None
     if course is None:
+        if course_id == DEFAULT_SCOPE:
+            raise Refused(RESERVED_COURSE, field="course", fix="give the course another id")
         if not course_title:
             raise Refused(
                 "there is no such course, and a new course needs a title",
