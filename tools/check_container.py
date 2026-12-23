@@ -128,9 +128,9 @@ class Container:
 # Run inside the container when a working widget does not pass, to show what the browser said: the tool's
 # own message keeps only the first line of a launch error, and the reason is usually further down.
 LAUNCH_PROBE = """
-from playwright.sync_api import sync_playwright
-with sync_playwright() as p:
-    p.chromium.launch(channel="chromium", args=["--no-sandbox"]).close()
+from cardinal.validation import walkthrough
+with walkthrough._playwright() as p, walkthrough._browser(p):
+    pass
 print("the launch itself works")
 """
 
@@ -176,7 +176,7 @@ def main(image: str) -> int:
         good, bad = checked["container-check"], checked["container-broken"]
         if good["verification"]["state"] != "passed":
             probe = docker("exec", first.name, "python", "-c", LAUNCH_PROBE, check=False)
-            print(f"a launch of the image's Chromium says:\n{probe.stdout}{probe.stderr[-6000:]}", file=sys.stderr, flush=True)
+            print(f"a launch of the image's Chromium says:\n{probe.stdout}{probe.stderr[-12000:]}", file=sys.stderr, flush=True)
         expect(good["verification"]["state"] == "passed" and good["status"] == "published",
                f"a working custom widget passes its check in the image's Chromium and is published ({good['verification']})")
         expect(bad["verification"]["state"] == "failed" and bad["status"] == "draft"

@@ -14,6 +14,7 @@ import json
 import os
 import re
 import signal
+import tempfile
 import threading
 from contextlib import contextmanager
 from pathlib import Path
@@ -220,8 +221,7 @@ def walk_in_browser(lesson: dict, custom: dict[str, dict[str, Any]] | None = Non
 
 
 def _walk_in_browser(lesson: dict, custom: dict[str, dict[str, Any]] | None, rel: str) -> list[Finding]:
-    with serve(repo_root()) as base, _playwright() as p:
-        browser = _launch(p)
+    with serve(repo_root()) as base, _playwright() as p, _browser(p) as browser:
         limit = CHECK_DEADLINE
         overdue = threading.Event()
         try:
@@ -232,8 +232,6 @@ def _walk_in_browser(lesson: dict, custom: dict[str, dict[str, Any]] | None, rel
         except Exception:
             if not overdue.is_set():
                 raise
-        finally:
-            browser.close()
         if overdue.is_set():
             raise WalkthroughTimedOut(f"the check did not finish within {limit} s, so its browser was stopped; "
                                       "code that loops forever does this")
@@ -277,8 +275,23 @@ def _playwright():
     return sync_playwright()
 
 
-def _launch(p):
-    kwargs: dict = {"args": ["--no-sandbox"]}
+@contextmanager
+def _browser(p) -> Iterator[Any]:
+    """A Chromium with a home of its own, both gone afterwards."""
+    with tempfile.TemporaryDirectory(prefix="cardinal-browser-", ignore_cleanup_errors=True) as home:
+        browser = _launch(p, home)
+        try:
+            yield browser
+        finally:
+            browser.close()
+
+
+def _launch(p, home: str):
+    # A service user often has no home, and the full Chromium dies at start when it cannot make a folder for its crash
+    # reports there (`chrome_crashpad_handler: --database is required`), so it is given one.
+    env = {**os.environ, "HOME": home, "XDG_CONFIG_HOME": os.path.join(home, ".config"),
+           "XDG_CACHE_HOME": os.path.join(home, ".cache")}
+    kwargs: dict = {"args": ["--no-sandbox"], "env": env}
     exe = _chromium()
     if exe:
         kwargs["executable_path"] = exe
@@ -300,29 +313,25 @@ def walk_path(path: str | Path) -> list[Finding]:
 
     path = Path(path)
     findings: list[Finding] = []
-    with serve(repo_root()) as base, _playwright() as p:
-        browser = _launch(p)
-        try:
-            for f in lesson_files(path):
-                rel = str(f.relative_to(path)) if path.is_dir() else f.name
-                try:
-                    lesson = read_lesson(f)
-                except (json.JSONDecodeError, UnicodeDecodeError):
-                    continue
-                if not isinstance(lesson, dict) or not isinstance(lesson.get("chapters"), list):
-                    continue
-                if any(x.card_id is None and x.severity == ERROR for x in validate_lesson(lesson)
-                       if x.field in ("chapters", "course", "schema_version", "id", "title")):
-                    continue  # not a lesson the player can open
-                held, stand_ins = held_custom(lesson, rel)
-                findings.extend(held)
-                ctx = browser.new_context()
-                page = ctx.new_page()
-                page.set_default_timeout(15000)
-                try:
-                    findings.extend(walk_lesson(page, base, lesson, rel, custom=stand_ins))
-                finally:
-                    ctx.close()
-        finally:
-            browser.close()
+    with serve(repo_root()) as base, _playwright() as p, _browser(p) as browser:
+        for f in lesson_files(path):
+            rel = str(f.relative_to(path)) if path.is_dir() else f.name
+            try:
+                lesson = read_lesson(f)
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                continue
+            if not isinstance(lesson, dict) or not isinstance(lesson.get("chapters"), list):
+                continue
+            if any(x.card_id is None and x.severity == ERROR for x in validate_lesson(lesson)
+                   if x.field in ("chapters", "course", "schema_version", "id", "title")):
+                continue  # not a lesson the player can open
+            held, stand_ins = held_custom(lesson, rel)
+            findings.extend(held)
+            ctx = browser.new_context()
+            page = ctx.new_page()
+            page.set_default_timeout(15000)
+            try:
+                findings.extend(walk_lesson(page, base, lesson, rel, custom=stand_ins))
+            finally:
+                ctx.close()
     return findings
