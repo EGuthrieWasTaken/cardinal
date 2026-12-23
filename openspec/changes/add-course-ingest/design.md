@@ -20,7 +20,7 @@ After M2, agents can write and fix cards through MCP, but nothing ties cards to 
 
 ### Sources are references, not copies
 
-A source row is `(course, location, sha256, kind, lecture, date, priority, title)`. `location` is an opaque string, such as a path in the source store or a URL, that the agent can resolve. The server never dereferences it. A card's source reference points to a source row id plus a page, slide or timestamp. The M0 field, a free-form location, is resolved to a row on save, and a reference that resolves to nothing is a validation error.
+A source row is `(course, location, sha256, kind, lecture, date, priority, title)`. `location` is an opaque string, such as a path in the source store or a URL, that the agent can resolve. The server never dereferences it. A card's source reference points to a source row id plus a page, slide or timestamp. The M0 field, a free-form location, is resolved to a row by the register, which knows each file's current location and every earlier one, so a card keeps resolving after its file moves and the card format does not change. A reference that resolves to nothing is a validation error, also in a course that has no register yet.
 
 ### Naming scheme as a template
 
@@ -28,7 +28,7 @@ The scheme is a template string with fields `{COURSE}`, `{Title}`, `{NN}`, `{Kin
 
 ### Priority as ordered levels
 
-Priorities are integer levels with named defaults: `review` 50, `exam-marked` 50, `homework` 40, `slides` 30, `notes` 30, `transcript` 20, `other` 10. Topic priority is the maximum over its sources' priorities, plus a bump for each recorded remark. M4's exam quiz weighting reads these levels.
+Priorities are integer levels with named defaults: `review` 50, `exam-marked` 50, `homework` 40, `slides` 30, `notes` 25, `transcript` 20, `other` 10. Slides sit above notes because the spec orders them. Topic priority is the maximum over its sources' priorities, plus a bump for each recorded remark. M4's exam quiz weighting reads these levels.
 
 ### Gap rules
 
@@ -48,5 +48,5 @@ An entry is `(course | default, concept, preferred_tex, avoid_tex[], source, not
 ## Risks / Trade-offs
 
 - [Notation checks give false positives on legitimately different contexts] → they are warnings, never errors, and an entry can carry a scope note that agents read.
-- [Locations go stale when files move in the source store] → sources are keyed by hash, so `ingest_files` with a known hash and a new location updates the location instead of reporting a duplicate.
+- [Locations go stale when files move in the source store] → sources are keyed by hash. The server cannot tell a moved file from a second copy (the same slides in a new zip), so a known hash at a new location is reported as a duplicate and changes nothing, unless the agent sends `moved`, which updates the location. A new hash at a registered location is a new version of that file and keeps its row.
 - [Agents skip the map and write cards directly] → the authoring guide puts the map first, and off-map topic warnings make skipping visible.

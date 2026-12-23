@@ -16,9 +16,8 @@ from typing import Any
 
 from ..jsonpatch import merge
 from ..validation.findings import ERROR, Finding
-from ..validation.gate import publish_card
 from ..validation.textfields import card_text_fields
-from . import catalog, custom_widgets, revisions
+from . import catalog, checking, revisions
 from .cards import card_types, is_slug
 from .lookup import own_card
 from .refusal import Refused, clip, raise_all
@@ -54,7 +53,7 @@ def judge(
             chapter["cards"][here[0]] = draft
         else:
             chapter["cards"].insert(len(chapter["cards"]) if position is None else position, draft)
-    result = publish_card(doc, card["id"], custom=custom_widgets.checks(con, course_id))
+    result = checking.try_publish(con, course_id, doc, card["id"])
     wants = card.get("status") == "published"
     return ("published" if wants and result.published else "draft"), tuple(result.findings)
 
@@ -146,18 +145,6 @@ def _make_room(con: sqlite3.Connection, course_id: str, place: Place, count: int
     return Place(place.lesson, place.chapter, position)
 
 
-def _course_block(con: sqlite3.Connection, course_id: str) -> dict[str, Any] | None:
-    """The course record the lessons of an existing course carry, or None if there is no such course."""
-    if con.execute("SELECT 1 FROM courses WHERE id = ?", (course_id,)).fetchone() is None:
-        return None
-    first = con.execute(
-        "SELECT id FROM lessons WHERE course_id = ? ORDER BY position, id LIMIT 1", (course_id,)
-    ).fetchone()
-    doc = catalog.export_lesson(con, course_id, first["id"])
-    assert doc is not None
-    return doc["course"]
-
-
 def put_lesson(
     con: sqlite3.Connection,
     course_id: str,
@@ -177,7 +164,7 @@ def put_lesson(
     """
     where = f"lesson `{course_id}/{lesson_id}`"
     doc = catalog.export_lesson(con, course_id, lesson_id)
-    course = _course_block(con, course_id)
+    course = catalog.course_block(con, course_id)
     created = doc is None
     if course is None:
         if not course_title:
@@ -198,7 +185,7 @@ def put_lesson(
                     f"the course already exists, as `{held}`; a lesson call cannot rename it",
                     where=f"course `{course_id}`",
                     field=field,
-                    fix=f"leave out `{field}` (it only applies when the call creates the course)",
+                    fix=f"leave out `{field}` (it only applies when the call creates the course); `put_course` can change it",
                 )
     if created:
         problems = []
@@ -219,7 +206,7 @@ def put_lesson(
         doc["chapters"], problems = _chapters(doc["chapters"], chapters, where)
     problems += [
         Refused(f.message, where=where, field=f.field, fix=f.fix)
-        for f in custom_widgets.validate(con, course_id, doc)
+        for f in checking.validate(con, course_id, doc)
         if f.severity == ERROR and f.card_id is None
     ]
     if problems:
@@ -348,7 +335,7 @@ def create_cards(
         )
     ids = [card["id"] for card in cards]
     doc = catalog.export_lesson(con, course_id, lesson_id)
-    return ids, [f for f in custom_widgets.validate(con, course_id, doc) if f.card_id in ids]
+    return ids, [f for f in checking.validate(con, course_id, doc) if f.card_id in ids]
 
 
 def delete_card(con: sqlite3.Connection, course_id: str, card_id: str, *, client: str) -> int:
@@ -535,7 +522,7 @@ def _findings_by_card(con: sqlite3.Connection, course_id: str, lesson_id: str) -
     doc = catalog.export_lesson(con, course_id, lesson_id)
     by_card: dict[str, list[Finding]] = {}
     lesson_level: list[Finding] = []
-    for f in custom_widgets.validate(con, course_id, doc):
+    for f in checking.validate(con, course_id, doc):
         if f.card_id is None:
             lesson_level.append(f)
         else:

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from typing import Any
 
 import helpers
-from cardinal.server import catalog
+from cardinal.server import catalog, sources
 
 COURSE, LESSON = "a-course", "a-lesson"
 
@@ -27,9 +28,23 @@ def pub(card: dict[str, Any]) -> dict[str, Any]:
     return {**card, "status": "published"}
 
 
-def put(db, doc: dict[str, Any], client: str = "import") -> None:
+def cite(db, course: str = COURSE, *locations: str) -> None:
+    """Register files (by default the one the cards of `helpers` cite), so that cards citing them can be published."""
+    with db.write() as con:
+        for location in locations or (helpers.SRC["sources"][0]["location"],):
+            if location not in sources.locations(con, course):
+                entry = dict.fromkeys(("lecture", "date", "title", "exam_marked", "priority"))
+                digest = hashlib.sha256(location.encode("utf-8")).hexdigest()
+                sources.ingest(con, course, [{**entry, "location": location, "sha256": digest, "kind": "notes", "moved": False}],
+                               client="test")
+
+
+def put(db, doc: dict[str, Any], client: str = "import", *, registered: bool = True) -> None:
+    """Import a lesson and, unless told not to, register the file its cards cite."""
     with db.write() as con:
         catalog.import_lesson(con, doc, client=client)
+    if registered:
+        cite(db, doc["course"]["id"])
 
 
 def rows(db, sql: str, *args: Any) -> list[dict[str, Any]]:

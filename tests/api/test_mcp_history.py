@@ -7,6 +7,7 @@ import json
 import pytest
 
 import helpers
+from authoringkit import cite
 from cardinal.server import catalog, progress, revisions
 from cardinal.server.db import Database
 from mcpkit import data_of, text_of, tool
@@ -37,6 +38,7 @@ def lesson_with(*cards, extra=(), drafts=()):
 def put(db, lesson, client="import"):
     with db.write() as con:
         catalog.import_lesson(con, lesson, client=client)
+    cite(db, lesson["course"]["id"])
 
 
 def edit(db, card_id, client="claude-ai via http", **fields):

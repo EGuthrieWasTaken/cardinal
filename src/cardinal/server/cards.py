@@ -82,5 +82,10 @@ def is_slug(value: Any) -> bool:
     return isinstance(value, str) and len(value) <= slug["maxLength"] and re.fullmatch(slug["pattern"], value) is not None
 
 
+def course_acronym_pattern() -> str:
+    """What an entry of a course's acronym list looks like, as a regular expression."""
+    return _defs()["course"]["properties"]["acronyms"]["items"]["pattern"]
+
+
 def card_types() -> tuple[str, ...]:
     return tuple(_defs()["card"]["properties"]["type"]["enum"])

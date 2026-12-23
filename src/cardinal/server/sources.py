@@ -1,0 +1,179 @@
+"""The register of a course's source files: where each one is, what it is and how much weight it carries.
+
+Cardinal stores what an agent tells it about a file and never opens, fetches or copies the file. A
+location is an opaque string that means something to the agent.
+"""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+from datetime import date
+from typing import Any
+
+from . import naming
+from .db import now
+from .refusal import Refused, raise_all
+
+KINDS = (
+    "syllabus", "slides", "notes", "transcript", "homework", "solutions", "review-sheet", "code", "output", "data",
+)
+#: How much weight a file carries unless an agent says otherwise. Topics take theirs from their sources.
+PRIORITIES = {"review-sheet": 50, "homework": 40, "slides": 30, "notes": 25, "transcript": 20}
+EXAM_PRIORITY = 50
+OTHER_PRIORITY = 10
+MAX_PRIORITY = 100
+_SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+def date_problem(value: str) -> str | None:
+    """What is wrong with a date an agent gave, or None if it is a real day written YYYY-MM-DD."""
+    try:
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            date.fromisoformat(value)
+            return None
+    except ValueError:
+        pass
+    return f"`{value}` is not a date"
+
+
+def _problems(index: int, entry: dict[str, Any]) -> list[Refused]:
+    out: list[Refused] = []
+
+    def bad(field: str, problem: str, fix: str) -> None:
+        out.append(Refused(problem, field=f"files[{index}].{field}", fix=fix))
+
+    if not entry["location"].strip():
+        bad("location", "the location is empty", "say where you can find the file again: its path in your file store, or its URL")
+    if not _SHA256.fullmatch(entry["sha256"].lower()):
+        bad("sha256", f"`{entry['sha256']}` is not a SHA-256 hash", "send the hash of the file's bytes as 64 hexadecimal digits")
+    if entry["kind"] not in KINDS:
+        bad("kind", f"unknown kind of material `{entry['kind']}`", f"use one of: {', '.join(KINDS)}")
+    if entry["lecture"] is not None and entry["lecture"] < 1:
+        bad("lecture", f"there is no lecture {entry['lecture']}", "number lectures from 1, or leave `lecture` out if it is not known")
+    if entry["date"] is not None and (problem := date_problem(entry["date"])):
+        bad("date", problem, "write the date as YYYY-MM-DD, or leave `date` out if it is not known")
+    if entry["title"] is not None and not entry["title"].strip():
+        bad("title", "the title is empty", "give the file's title, or leave `title` out")
+    if entry["priority"] is not None and not 0 <= entry["priority"] <= MAX_PRIORITY:
+        bad("priority", f"a priority cannot be {entry['priority']}",
+            f"use a whole number from 0 to {MAX_PRIORITY}, or leave `priority` out for the default")
+    return out
+
+
+def priority_of(row: sqlite3.Row) -> int:
+    """A file's priority: what an agent set, else the level of exam material, else its kind's default."""
+    if row["priority"] is not None:
+        return row["priority"]
+    return EXAM_PRIORITY if row["exam_marked"] else PRIORITIES.get(row["kind"], OTHER_PRIORITY)
+
+
+def register(con: sqlite3.Connection, course_id: str) -> list[dict[str, Any]]:
+    """Every file registered for the course, in the order they were registered, with the name its scheme gives it."""
+    course = con.execute("SELECT id, code, title, naming_scheme FROM courses WHERE id = ?", (course_id,)).fetchone()
+    out = []
+    for row in con.execute("SELECT * FROM sources WHERE course_id = ? ORDER BY id", (course_id,)):
+        name = naming.canonical_name(
+            course["naming_scheme"] or naming.DEFAULT_SCHEME, course=course["code"] or course["id"],
+            title=row["title"] or course["title"], kind=row["kind"], lecture=row["lecture"], location=row["location"],
+        )
+        out.append({**{k: row[k] for k in ("id", "location", "sha256", "kind", "lecture", "date", "title")},
+                    "exam_marked": bool(row["exam_marked"]), "priority": priority_of(row),
+                    "canonical_name": name, "follows_scheme": naming.file_name(row["location"]) == name})
+    return out
+
+
+def locations(con: sqlite3.Connection, course_id: str) -> dict[str, int]:
+    """Every location that points at a registered file, with the file's id: where each is, and where each used to be.
+
+    A location that one file left and another now has belongs to the one that is there now.
+    """
+    past = con.execute(
+        "SELECT location, source_id FROM source_past_locations WHERE course_id = ? ORDER BY moved_at", (course_id,)
+    )
+    out = {r["location"]: r["source_id"] for r in past}
+    out.update({r["location"]: r["id"] for r in con.execute("SELECT id, location FROM sources WHERE course_id = ?", (course_id,))})
+    return out
+
+
+def ingest(con: sqlite3.Connection, course_id: str, files: list[dict[str, Any]], *, client: str) -> list[dict[str, Any]]:
+    """Register files and say what became of each, in order.
+
+    A file is known by its hash. A known hash is never registered again: from another location it is a
+    `duplicate` and nothing changes, unless the agent says the file `moved`; from the entry's own location
+    it describes the entry anew (`updated`, or `duplicate` if it says nothing new). A new hash at a
+    registered location is a new version of that file (`replaced`). Every field of the call is checked
+    before anything is stored, and the caller's transaction undoes a call that is refused later.
+    """
+    if not files:
+        raise Refused("no files were given", field="files", fix="pass at least one file")
+    raise_all([p for i, entry in enumerate(files) for p in _problems(i, entry)])
+    done = [_ingest_one(con, course_id, i, {**e, "sha256": e["sha256"].lower()}, client) for i, e in enumerate(files)]
+    held = {e["id"]: e for e in register(con, course_id)}
+    out = []
+    for entry, (status, source_id, note) in zip(files, done):
+        source = held[source_id]
+        notes = [note] if note else []
+        twins = [str(e["id"]) for e in held.values() if e["canonical_name"] == source["canonical_name"] and e["id"] != source_id]
+        if twins:
+            notes.append(f"its canonical name is also that of source {', '.join(twins)}; give one of them its own `title`")
+        out.append({"location": entry["location"], "status": status, "source": source, **({"note": ". ".join(notes)} if notes else {})})
+    return out
+
+
+def _ingest_one(
+    con: sqlite3.Connection, course_id: str, index: int, entry: dict[str, Any], client: str
+) -> tuple[str, int, str | None]:
+    """Store one checked file; returns what became of it, the register entry's id and anything the agent should know."""
+    known = con.execute(
+        "SELECT * FROM sources WHERE course_id = ? AND sha256 = ?", (course_id, entry["sha256"])
+    ).fetchone()
+    at_location = con.execute(
+        "SELECT * FROM sources WHERE course_id = ? AND location = ?", (course_id, entry["location"])
+    ).fetchone()
+    if known is None and at_location is None:
+        return "registered", _insert(con, course_id, entry, client), None
+    if known is None:
+        _describe(con, at_location, entry)
+        con.execute("UPDATE sources SET sha256 = ? WHERE id = ?", (entry["sha256"], at_location["id"]))
+        return "replaced", at_location["id"], (
+            "the file at this location has changed since it was registered; check that the pages cards cite in it are still right"
+        )
+    if at_location is not None and at_location["id"] == known["id"]:
+        return ("updated" if _describe(con, known, entry) else "duplicate"), known["id"], None
+    if not entry["moved"]:
+        return "duplicate", known["id"], (
+            f"this file is already registered, at `{known['location']}`, and the register is unchanged; if this is where "
+            "you moved it, ingest it again with `moved` set to true"
+        )
+    if at_location is not None:
+        raise Refused(
+            f"another file is registered at `{entry['location']}` (source {at_location['id']})",
+            field=f"files[{index}].location",
+            fix="move that file somewhere else first and ingest it with `moved`, or give this one another location",
+        )
+    con.execute(
+        "INSERT OR REPLACE INTO source_past_locations (course_id, location, source_id, moved_at) VALUES (?, ?, ?, ?)",
+        (course_id, known["location"], known["id"], now()),
+    )
+    con.execute("UPDATE sources SET location = ? WHERE id = ?", (entry["location"], known["id"]))
+    _describe(con, known, entry)
+    return "moved", known["id"], None
+
+
+def _insert(con: sqlite3.Connection, course_id: str, entry: dict[str, Any], client: str) -> int:
+    return con.execute(
+        "INSERT INTO sources (course_id, location, sha256, kind, lecture, date, title, exam_marked, priority, "
+        "registered_at, client) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (course_id, entry["location"], entry["sha256"], entry["kind"], entry["lecture"], entry["date"], entry["title"],
+         bool(entry["exam_marked"]), entry["priority"], now(), client),
+    ).lastrowid
+
+
+def _describe(con: sqlite3.Connection, row: sqlite3.Row, entry: dict[str, Any]) -> bool:
+    """Bring what the register says about a file up to date with what was sent; what was left out is kept."""
+    told = ("kind", "lecture", "date", "title", "exam_marked", "priority")
+    changes = {k: entry[k] for k in told if entry[k] is not None and entry[k] != row[k]}
+    if changes:
+        con.execute(f"UPDATE sources SET {', '.join(f'{k} = ?' for k in changes)} WHERE id = ?", (*changes.values(), row["id"]))
+    return bool(changes)

@@ -10,6 +10,7 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 
 import helpers
+from authoringkit import cite
 from conftest import LAPTOP, server_lesson_url
 from mcpkit import data_of, http_client, text_of
 from serverkit import make_lesson
@@ -74,6 +75,7 @@ def study_the_question(page, server):
 def test_an_agent_fixes_the_card_the_learner_points_at_in_one_call_and_the_next_view_has_the_fix(new_page, live_server):
     server = live_server()
     server.load(lesson())
+    cite(server.db, COURSE)
     page = new_page(**LAPTOP)
     study_the_question(page, server)
 
@@ -107,6 +109,7 @@ def test_an_agent_fixes_the_card_the_learner_points_at_in_one_call_and_the_next_
 def test_a_fix_that_breaks_the_card_is_held_back_and_the_learner_keeps_the_last_published_version(new_page, live_server):
     server = live_server()
     server.load(lesson())
+    cite(server.db, COURSE)
     page = new_page(**LAPTOP)
     study_the_question(page, server)
 

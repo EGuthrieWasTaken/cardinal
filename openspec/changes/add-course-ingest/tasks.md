@@ -2,11 +2,11 @@
 
 ## 1. Source register
 
-- [ ] 1.1 Add the sources table, the `put_course` settings (naming scheme, expected kinds, lecture count, acronym list) and the `ingest_files` tool; verify registration with tool tests
-- [ ] 1.2 Add hash-based duplicate detection and location updates for known hashes; verify both with tool tests
-- [ ] 1.3 Add naming-scheme rendering and mismatch flags; verify canonical names for each kind
-- [ ] 1.4 Add default priorities and priority changes; verify the review-sheet-over-slides ordering
-- [ ] 1.5 Resolve card sources to registered sources and add the validation error for unresolved ones; verify with a fixture citing an unregistered location
+- [x] 1.1 Add the sources table, the `put_course` settings (naming scheme, expected kinds, lecture count, acronym list) and the `ingest_files` tool; verify registration with tool tests
+- [x] 1.2 Add hash-based duplicate detection and location updates for known hashes; verify both with tool tests
+- [x] 1.3 Add naming-scheme rendering and mismatch flags; verify canonical names for each kind
+- [x] 1.4 Add default priorities and priority changes; verify the review-sheet-over-slides ordering
+- [x] 1.5 Resolve card sources to registered sources and add the validation error for unresolved ones; verify with a fixture citing an unregistered location
 
 ## 2. Course map
 

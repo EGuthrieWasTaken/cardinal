@@ -11,8 +11,8 @@ from .. import server as _service  # `cardinal.server`: for the version only
 from ..server.custom_widgets import Verifier
 from ..server.db import Database
 from . import (
-    guide, tools_cards, tools_custom_widgets, tools_export, tools_history, tools_learner, tools_orientation,
-    tools_publish, tools_widgets,
+    guide, tools_cards, tools_custom_widgets, tools_export, tools_history, tools_ingest, tools_learner, tools_map,
+    tools_orientation, tools_publish, tools_widgets,
 )
 from .calls import Toolbox
 
@@ -45,6 +45,8 @@ def build_server(
     server.export_dir = export_dir
     server.widget_verifier = widget_verifier
     tools_orientation.register(server)
+    tools_ingest.register(server)
+    tools_map.register(server)
     tools_cards.register(server)
     tools_publish.register(server)
     tools_history.register(server)

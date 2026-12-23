@@ -219,6 +219,26 @@ def lesson_outline(con: sqlite3.Connection, course_id: str, lesson_id: str) -> d
     return {"id": lesson_id, "title": lesson["title"], "cards": total, "chapters": chapters}
 
 
+def course_block(con: sqlite3.Connection, course_id: str) -> dict | None:
+    """The course record that the lessons of a course carry, or None if there is no such course.
+
+    Lessons hold it themselves, so it is the first lesson's; before there is a lesson, it is the course's own.
+    """
+    course = con.execute("SELECT * FROM courses WHERE id = ?", (course_id,)).fetchone()
+    if course is None:
+        return None
+    first = con.execute(
+        "SELECT course_json FROM lessons WHERE course_id = ? ORDER BY position, id LIMIT 1", (course_id,)
+    ).fetchone()
+    if first is not None:
+        block = json.loads(first["course_json"])
+        return {**block, "acronyms": block.get("acronyms", [])}
+    block = {"id": course_id, "title": course["title"], "acronyms": json.loads(course["acronyms_json"])}
+    if course["code"]:
+        block["code"] = course["code"]
+    return block
+
+
 def course_outline(con: sqlite3.Connection, course_id: str) -> dict | None:
     """A course with its lessons, their chapters and card counts, and the acronyms that need no expansion."""
     course = con.execute("SELECT * FROM courses WHERE id = ?", (course_id,)).fetchone()
@@ -232,15 +252,11 @@ def course_outline(con: sqlite3.Connection, course_id: str) -> dict | None:
     for lesson in lessons:
         for key, n in lesson["cards"].items():
             total[key] += n
-    first = con.execute(
-        "SELECT course_json FROM lessons WHERE course_id = ? ORDER BY position, id LIMIT 1", (course_id,)
-    ).fetchone()
-    acronyms = json.loads(first["course_json"]).get("acronyms", []) if first else []
     return {
         "id": course_id,
         "code": course["code"],
         "title": course["title"],
-        "acronyms": acronyms,
+        "acronyms": course_block(con, course_id)["acronyms"],
         "cards": total,
         "lessons": lessons,
     }

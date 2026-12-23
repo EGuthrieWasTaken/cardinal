@@ -8,7 +8,7 @@ from mcp.server.mcpserver import Context
 from mcp_types import CallToolResult
 from pydantic import BaseModel, Field
 
-from ..server import authoring, catalog
+from ..server import authoring, catalog, courses
 from .calls import Call, Problem, ToolFailure
 from .tools_common import Course, LessonId, explain, need_course
 
@@ -48,14 +48,16 @@ def register(server) -> None:
 
         `draft` counts every card whose latest save is a draft; `held_back` is the part of those that
         learners still see as last published, because an edit to them is waiting for a fix or for
-        `publish`. Also gives the acronyms that need no expansion in this course's cards.
+        `publish`. Also gives the course's settings, which `put_course` changes: the acronyms that need no
+        expansion in its cards, how its files are named, the kinds of material expected for every lecture and
+        the lecture count.
         """
 
         def work(call: Call):
             outline = catalog.course_outline(call.con, course)
             if outline is None:
                 need_course(call, course)
-            return outline
+            return {**outline, **courses.settings(call.con, course)}
 
         return box.read(ctx, work)
 

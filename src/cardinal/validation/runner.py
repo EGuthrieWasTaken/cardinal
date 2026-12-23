@@ -8,6 +8,7 @@ from typing import Any, Mapping
 
 from ..content import is_lesson_file, iter_cards, read_lesson
 from .computation import ComputationError, evaluate, within_tolerance
+from .course_check import CourseRecord, check_course
 from .findings import ERROR, WARNING, Finding, Report
 from .schema_check import CustomWidget, check_card_structure, check_schema
 from .text_checks import check_acronyms, check_card_text
@@ -34,10 +35,13 @@ def check_computation(card: dict[str, Any]) -> list[Finding]:
     return []
 
 
-def validate_lesson(lesson: Any, *, custom: Mapping[str, CustomWidget] | None = None) -> list[Finding]:
+def validate_lesson(
+    lesson: Any, *, custom: Mapping[str, CustomWidget] | None = None, course: CourseRecord | None = None
+) -> list[Finding]:
     """All static findings for one lesson document, in lesson order.
 
-    `custom` is the course's custom widgets (see `check_card_structure`); the server passes it, a file check does not.
+    `custom` is the course's custom widgets (see `check_card_structure`) and `course` the rest of what the server
+    holds about the course (see `check_course`). The server passes both, a file check neither.
     """
     if not isinstance(lesson, dict):
         return [Finding(ERROR, None, None, "lesson must be a JSON object")]
@@ -50,6 +54,8 @@ def validate_lesson(lesson: Any, *, custom: Mapping[str, CustomWidget] | None = 
     for _ch, card in cards:
         findings += check_card_text(card)
         findings += check_computation(card)
+        if course is not None:
+            findings += check_course(card, course)
     findings += check_acronyms(lesson, cards)
     return _dedupe(findings)
 
