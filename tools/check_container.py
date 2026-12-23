@@ -8,7 +8,7 @@ bundled lessons, records an answer and a place in a lesson, then removes the con
 new one on the same volume and checks that all of it is still there. It also checks that the
 service runs as a non-root user, that it refuses to start without an access mode, that it
 answers 401 without the token, and that a custom widget added through its MCP endpoint is run in
-the image's own Chromium (a working widget passes, a broken one fails: not "unavailable").
+the image's own Chromium (a working widget passes; a broken one and one that loops forever fail).
 Needs only Python's standard library and the `docker` command.
 """
 
@@ -50,6 +50,7 @@ schema = {"type": "object", "additionalProperties": False, "properties": {"n": {
 widgets = {
     "container-check": "onParams((p) => readout({ n: p.n }));",
     "container-broken": "throw new Error('broken on purpose');",
+    "container-loops": "while (true) {}",
 }
 
 async def main():
@@ -168,6 +169,9 @@ def main(image: str) -> int:
         expect(bad["verification"]["state"] == "failed" and bad["status"] == "draft"
                and any("broken on purpose" in f for f in bad["verification"]["findings"]),
                "a broken custom widget fails it, stays a draft, and the finding says why")
+        loops = checked["container-loops"]
+        expect(loops["verification"]["state"] == "failed" and loops["status"] == "draft",
+               f"a widget that loops forever fails it instead of hanging ({loops['verification']['findings']})")
 
         first.remove()
         expect(docker("ps", "-a", "--filter", f"name={first.name}", "-q").stdout.strip() == "", "the first container is removed")

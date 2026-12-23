@@ -13,9 +13,11 @@ import copy
 import json
 import os
 import re
+import signal
 import threading
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, TypeVar
+from typing import Any, Callable, Iterator, TypeVar
 from urllib.parse import quote
 
 from ..content import iter_cards, read_lesson
@@ -33,8 +35,17 @@ T = TypeVar("T")
 CUSTOM = re.compile(r"^custom:([a-z0-9]+(?:-[a-z0-9]+)*)/([a-z0-9]+(?:-[a-z0-9]+)*)$")
 
 
+#: How long one widget check may take, in seconds, before its browser is killed and the widget fails. It is longer than
+#: every wait inside the page together, and the only thing that ends a check if a looping widget has frozen the page.
+CHECK_DEADLINE = 60
+
+
 class WalkthroughUnavailable(RuntimeError):
     """Playwright or Chromium is not installed."""
+
+
+class WalkthroughTimedOut(RuntimeError):
+    """The walk was still running at its time limit, and its browser was killed."""
 
 
 def _chromium() -> str | None:
@@ -193,6 +204,8 @@ def verify_custom_widget(course: str, name: str, record: dict[str, Any]) -> Veri
         findings = walk_in_browser(_probe_lesson(widget), {widget: record})
     except WalkthroughUnavailable as exc:
         return Verification(UNAVAILABLE, message=str(exc))
+    except WalkthroughTimedOut as exc:
+        return Verification(FAILED, (str(exc),))
     problems = tuple(dict.fromkeys(f.message for f in findings if f.severity == ERROR))
     return Verification(FAILED, problems) if problems else Verification(PASSED)
 
@@ -200,7 +213,8 @@ def verify_custom_widget(course: str, name: str, record: dict[str, Any]) -> Veri
 def walk_in_browser(lesson: dict, custom: dict[str, dict[str, Any]] | None = None, rel: str = "") -> list[Finding]:
     """Walk one lesson held in memory in a headless Chromium of its own (see `walk_lesson` for `custom`).
 
-    Raises `WalkthroughUnavailable` where there is no Playwright or Chromium.
+    Raises `WalkthroughUnavailable` where there is no Playwright or Chromium, and `WalkthroughTimedOut` when the walk
+    takes longer than `CHECK_DEADLINE`.
     """
     return _in_thread(lambda: _walk_in_browser(lesson, custom, rel))
 
@@ -208,12 +222,51 @@ def walk_in_browser(lesson: dict, custom: dict[str, dict[str, Any]] | None = Non
 def _walk_in_browser(lesson: dict, custom: dict[str, dict[str, Any]] | None, rel: str) -> list[Finding]:
     with serve(repo_root()) as base, _playwright() as p:
         browser = _launch(p)
+        limit = CHECK_DEADLINE
+        overdue = threading.Event()
         try:
-            page = browser.new_context().new_page()
-            page.set_default_timeout(15000)
-            return walk_lesson(page, base, lesson, rel, custom=custom)
+            with _time_limit(browser, limit, overdue):
+                page = browser.new_context().new_page()
+                page.set_default_timeout(15000)
+                findings = walk_lesson(page, base, lesson, rel, custom=custom)
+        except Exception:
+            if not overdue.is_set():
+                raise
         finally:
             browser.close()
+        if overdue.is_set():
+            raise WalkthroughTimedOut(f"the check did not finish within {limit} s, so its browser was stopped; "
+                                      "code that loops forever does this")
+        return findings
+
+
+@contextmanager
+def _time_limit(browser, seconds: float, overdue: threading.Event) -> Iterator[None]:
+    """Kill `browser`, and set `overdue`, if the body is still running after `seconds`.
+
+    A widget that loops in a browser which shares a process between the page and its frames blocks every call made into
+    the page, and those calls have no timeout of their own. Killing the browser is what makes them return.
+    """
+    processes = browser.new_browser_cdp_session().send("SystemInfo.getProcessInfo")["processInfo"]
+    pid = next(entry["id"] for entry in processes if entry["type"] == "browser")
+
+    def kill() -> None:
+        overdue.set()
+        try:
+            if hasattr(os, "killpg") and os.getpgid(pid) == pid:  # Playwright gives the browser a group of its own
+                os.killpg(pid, signal.SIGKILL)  # its frame processes too
+            else:
+                os.kill(pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+
+    timer = threading.Timer(seconds, kill)
+    timer.daemon = True
+    timer.start()
+    try:
+        yield
+    finally:
+        timer.cancel()
 
 
 def _playwright():
@@ -229,6 +282,10 @@ def _launch(p):
     exe = _chromium()
     if exe:
         kwargs["executable_path"] = exe
+    else:
+        # Not Playwright's default, the headless shell: it runs a sandboxed frame in the page's own process, so a widget
+        # that loops freezes the page. The full Chromium gives the frame its own, as a learner's desktop browser does.
+        kwargs["channel"] = "chromium"
     try:
         return p.chromium.launch(**kwargs)
     except Exception as exc:

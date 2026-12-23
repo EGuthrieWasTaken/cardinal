@@ -127,6 +127,11 @@ def test_chromium_and_its_libraries_are_installed_as_root_before_the_service_use
     assert install < stage.index(("USER", "cardinal"))
 
 
+def test_the_image_installs_the_full_chromium_that_the_check_launches_not_only_the_headless_shell():
+    command = stage_command(final_stage(), "playwright install")
+    assert "--only-shell" not in command and "--no-shell" in command, command
+
+
 def test_playwrights_own_node_can_start_before_it_installs_the_browser_libraries():
     # The slim Python image lacks libatomic, which Playwright's bundled Node links against, so
     # `playwright install --with-deps` cannot even start until it is installed first.

@@ -5,12 +5,14 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import time
 
 import pytest
 
 import helpers
 from authoringkit import COURSE, LESSON, lesson_doc
 from cardinal.server.db import Database
+from cardinal.validation import walkthrough
 from cardinal.validation.walkthrough import verify_custom_widget
 from mcpkit import data_of, text_of, tool
 
@@ -67,6 +69,16 @@ def test_a_widget_that_reports_nothing_fails_because_a_card_cannot_use_it():
 def test_a_widget_that_never_finishes_starting_fails_instead_of_hanging_the_check():
     result = verify(code="readout({ n: 1 }); while (true) {}")
     assert result.state == "failed" and says(result, "no readout")
+
+
+def test_a_check_that_outlives_its_time_limit_is_stopped_and_fails_the_widget(monkeypatch):
+    # In a browser that runs a sandboxed frame in the page's own process (the headless shell), a looping widget
+    # freezes the page, so no wait inside it can ever end the check: only a clock outside the page can.
+    monkeypatch.setattr(walkthrough, "CHECK_DEADLINE", 3, raising=False)
+    started = time.monotonic()
+    result = verify(code="readout({ n: 1 }); while (true) {}")
+    assert result.state == "failed" and says(result, "did not finish within 3 s")
+    assert time.monotonic() - started < 20
 
 
 def test_a_widget_that_reports_only_names_it_did_not_declare_fails():

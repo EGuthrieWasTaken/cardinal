@@ -19,8 +19,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-walkthrough = ["playwright>=1.44"]
-dev = ["pytest>=8", "playwright>=1.44", "httpx>=0.27"]
+walkthrough = ["playwright>=1.49"]
+dev = ["pytest>=8", "playwright>=1.49", "httpx>=0.27"]
 
 [project.scripts]
 cardinal = "cardinal.cli:main"
