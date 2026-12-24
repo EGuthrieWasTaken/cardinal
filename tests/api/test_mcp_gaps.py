@@ -7,7 +7,7 @@ from datetime import date, timedelta
 import pytest
 
 from cardinal.server.db import Database
-from ingestkit import COURSE, file, ingest, lecture, new_course, ok, put_map
+from ingestkit import COURSE, file, ingest, lecture, new_course, ok, put_map, topic
 from mcpkit import text_of, tool
 
 FIRST = date(2026, 8, 25)
@@ -206,6 +206,59 @@ def test_the_date_on_homework_is_not_taken_for_a_lecture(db):
     assert missing(db) == []
 
 
+@pytest.mark.parametrize("kind", ["homework", "solutions", "output"])
+def test_the_due_date_of_homework_is_not_taken_for_the_date_of_its_lecture(db, kind):
+    new_course(db, expected_kinds=["notes"])
+    record_all(db, 3, dated=False)
+    ingest(db, *notes(1, 2, 3), file("hw1.pdf", kind, lecture=1, date="2026-09-30"))
+
+    assert [s for s in missing(db) if "solutions or output" not in s] == []
+
+
+def test_the_first_date_known_for_a_lecture_stays_its_date(db):
+    new_course(db, expected_kinds=["notes"])
+    record_all(db, 2, dated=False)
+    ingest(db, *slides(1, date=day(1)), *slides(2, date=day(2)), file("audio/1.txt", "transcript", lecture=1, date="2026-09-30"), *notes(1, 2))
+
+    assert missing(db) == []
+
+
+# -- one file for several lectures -----------------------------------------------------------------------
+
+def shared_deck(db, *records):
+    """Slides for lectures 1 to 5, where one deck, registered for lecture 3, is all there is for 3 and 4."""
+    new_course(db, expected_kinds=["slides"])
+    ingest(db, *slides(1, 2, 3, 5))
+    put_map(db, *(lecture(n, topic(f"topic-{n}", (f"slides/{n}.pdf", 1))) for n in (1, 2, 5)), *records)
+
+
+def test_a_deck_counts_for_a_second_lecture_whose_record_cites_other_pages_of_it(db):
+    shared_deck(db, lecture(3, topic("anova", ("slides/3.pdf", 1))), lecture(4, topic("anova", ("slides/3.pdf", 20))))
+
+    assert missing(db) == []
+
+
+def test_a_deck_counts_for_a_second_lecture_when_its_own_has_no_record_yet(db):
+    shared_deck(db, lecture(4, topic("ancova", ("slides/3.pdf", 1))))
+
+    assert missing(db) == ["map records for Lec 3"]
+
+
+def test_a_lecture_that_only_looks_back_at_an_earlier_deck_still_lacks_its_own(db):
+    recap = topic("anova", ("slides/3.pdf", 1))
+    shared_deck(db, lecture(3, recap, topic("contrasts", ("slides/3.pdf", 2))), lecture(4, recap))
+
+    assert missing(db) == ["slides for Lec 4"]
+
+
+def test_a_shared_deck_moves_the_lecture_that_slides_stop_after(db):
+    new_course(db, lecture_count=5, expected_kinds=["slides"])
+    ingest(db, *slides(1, 2, 3))
+    put_map(db, *(lecture(n, topic(f"topic-{n}", (f"slides/{min(n, 3)}.pdf", n))) for n in through(1, 5) if n != 5), lecture(5))
+
+    assert missing(db) == ["slides after Lec 4"]
+
+
 def test_a_file_with_neither_lecture_nor_date_is_listed_because_it_cannot_be_matched(db):
     new_course(db, expected_kinds=["slides"])
     record_all(db, 2)
@@ -233,6 +286,86 @@ def test_homework_with_solutions_or_output_is_complete(db, homework, answer, kin
     ingest(db, file("hw/hw3.pdf", "homework", **homework), file(f"done/hw3-{kind}.pdf", kind, **answer))
 
     assert [s for s in missing(db) if "map records" not in s] == []
+
+
+def unanswered(db, homework, answer, *others, kind="solutions"):
+    """What the report says about homework 3 of lecture 6 when `answer` is registered, both given as (location, fields)."""
+    new_course(db, code="ST 1", expected_kinds=[])
+    ingest(db, file(homework[0], "homework", **homework[1]), file(answer[0], kind, **answer[1]), *others)
+    return [s for s in missing(db) if "map records" not in s]
+
+
+@pytest.mark.parametrize("answer", [
+    {"title": "Solutions 3"}, {"title": "Solutions to Homework 3"}, {"title": "Solution for HW #3"}, {"title": "Homework 3 Answer Key"},
+    {"title": "ST 1 Homework 3 Solutions"}, {"title": "Assignment 3 (worked solutions)"}, {"title": "Homework 3 and 4 solutions"},
+    {"title": "HW3 Solutions, Fall 2026"}, {"title": "Output 3"},
+], ids=lambda a: a["title"])
+@pytest.mark.parametrize("lectures", [(6, 6), (6, 7), (None, None)], ids=["same lecture", "later lecture", "no lecture"])
+def test_solutions_are_matched_by_the_number_in_their_title(db, answer, lectures):
+    homework, solutions = ({"lecture": n} if n else {} for n in lectures)
+
+    assert unanswered(db, ("a.pdf", {"title": "Homework 3", **homework}), ("b.pdf", {**answer, **solutions})) == []
+
+
+@pytest.mark.parametrize("name", [
+    "hw3_sol.pdf", "ST1_HW3_solutions.pdf", "sol3.pdf", "hw03-soln.pdf", "Homework 3 key.pdf", "3-solutions.pdf", "hw3ans.pdf",
+    "2026-09-20 hw3 solutions.pdf", "ST 1 My Course Homework 3 Lec07 Solutions.pdf", "problem_set_3_answers.pdf"])
+@pytest.mark.parametrize("homework", [("a.pdf", {"title": "Homework 3"}), ("hw3.pdf", {})], ids=["titled", "by file name"])
+def test_solutions_are_matched_by_the_number_in_their_file_name(db, homework, name):
+    assert unanswered(db, homework, (f"done/{name}", {})) == []
+
+
+@pytest.mark.parametrize("answer", [
+    ("hw2_solutions.pdf", {}), ("b.pdf", {"title": "Solutions 2"}), ("hw2_solutions.pdf", {"title": "Solutions"}),
+    ("hw2_solutions.pdf", {"title": "Week 6 solutions"}), ("sol2.pdf", {}), ("2-solutions.pdf", {}), ("b.pdf", {"title": "Lab 3 Solutions"}), ("b.pdf", {"title": "Homework 13"}),
+], ids=lambda a: a[1].get("title", a[0]))
+@pytest.mark.parametrize("homework", [("a.pdf", {"title": "Homework 3"}), ("hw3.pdf", {})], ids=["titled", "by file name"])
+def test_solutions_of_other_homework_of_the_same_lecture_do_not_hide_a_missing_one(db, homework, answer):
+    said = unanswered(db, (homework[0], {**homework[1], "lecture": 6}), (answer[0], {**answer[1], "lecture": 6}))
+
+    assert said == [f"solutions or output for {homework[1].get('title', homework[0])}"]
+
+
+@pytest.mark.parametrize("homework, answer", [
+    (("scan0012.pdf", {}), ("scan0013.pdf", {})),
+    (("a.pdf", {"title": "Homework 3"}), ("b.pdf", {"title": "Solutions"})),
+    (("a.pdf", {"title": "Homework 3"}), ("b.pdf", {"title": "Week 6 solutions"})),
+    (("a.pdf", {"title": "Homework 3"}), ("ST 1 My Course Lec06 Solutions.pdf", {})),
+    (("a.pdf", {"title": "Knots essay"}), ("b.pdf", {"title": "Knots essay, model answer"})),
+    (("a.pdf", {"title": "Week 3 homework"}), ("b.pdf", {"title": "Lecture 6 solutions"})),
+    (("a.pdf", {"title": "Homework 3"}), ("b.pdf", {"title": "Solutions 10/22"})),
+    (("a.pdf", {"title": "Fitting x²"}), ("x²_½.pdf", {})),
+], ids=["scans", "bare title", "week", "canonical name", "words", "week and lecture", "date", "superscript"])
+def test_the_lecture_settles_it_when_the_names_do_not_name_different_homework(db, homework, answer):
+    same = [(name, {**fields, "lecture": 6}) for name, fields in (homework, answer)]
+
+    assert unanswered(db, *same) == []
+
+
+def test_the_lecture_settles_it_for_the_second_output_file_of_one_homework(db):
+    assert unanswered(db, ("a.pdf", {"title": "Homework 3", "lecture": 6}), ("output-2.txt", {"lecture": 6}), kind="output") == []
+
+
+@pytest.mark.parametrize("one, other", [
+    ("Homework 2.4", "Homework 2.5 Solutions"), ("Homework 3a", "Homework 3b Solutions"), ("Knots essay", "Sails essay solutions"),
+    ("Week 3 homework", "Week 4 homework solutions"), ("Homework 1", "Homework 2, problems 1-5, solutions"),
+    ("Homework 2, problems 1-5", "Homework 1 solutions"),
+])
+def test_names_that_differ_only_in_part_are_different_homework(db, one, other):
+    assert unanswered(db, ("a.pdf", {"title": one, "lecture": 6}), ("b.pdf", {"title": other, "lecture": 6})) == [f"solutions or output for {one}"]
+
+
+@pytest.mark.parametrize("one, other", [
+    ("Homework", "Homework solutions"), ("Knots essay", "Solutions to the knots essay"), ("Week 3 homework", "Week 3 solutions"),
+    ("Lab 3", "Lab 3 solutions"), ("Übung 3", "Übung 3 solutions"), ("Übung 3", "U\u0308bung 3 Solutions"),
+    ("Homework 3", "Homework 3a solutions"), ("Exercises 3", "Homework 3 solutions"),
+])
+def test_names_that_agree_match_without_a_lecture(db, one, other):
+    assert unanswered(db, ("a.pdf", {"title": one}), ("b.pdf", {"title": other})) == []
+
+
+def test_two_files_with_the_same_bare_title_are_told_apart_by_their_file_names(db):
+    assert unanswered(db, ("hw2.pdf", {"title": "Homework"}), ("hw3_solutions.pdf", {"title": "Homework"})) == ["solutions or output for Homework"]
 
 
 def test_homework_without_solutions_or_output_is_named(db):

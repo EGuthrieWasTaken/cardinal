@@ -3,23 +3,24 @@
 Nothing is stored. Lectures are known by number, by date or by both. Numbers run to the course's lecture
 count, or to the highest lecture seen if that is higher. A file that only carries a date belongs to the
 lecture of that day; if the day is new, it is the first lecture whose date is not known and that fits
-between its neighbours, or else a lecture of its own that is known by its date alone.
+between its neighbours, or else a lecture of its own that is known by its date alone. A file has one lecture
+number, but it may cover more than one lecture; the map says which (see `_covered`).
 """
 
 from __future__ import annotations
 
-import re
 import sqlite3
 from dataclasses import dataclass
 from datetime import date
-from pathlib import PurePosixPath
 from typing import Any
 
-from . import courses, naming
+from . import courses, homework, naming
 
 _ANSWERS = ("solutions", "output")
-#: Words in a file's title that say what the file is, not which homework it belongs to.
-_ANSWER_WORDS = {"solution", "solutions", "output", "outputs", "answer", "answers", "key"}
+#: Kinds made in class, whose date is that of their lecture whether or not the course expects them.
+_IN_CLASS = ("slides", "notes", "transcript")
+#: Kinds whose date may be another day than their lecture's, such as the day homework is due.
+_OTHER_DAYS = ("homework", *_ANSWERS)
 
 
 @dataclass
@@ -30,9 +31,9 @@ class _Lecture:
     #: The number and the date were matched by order: nothing says that they belong together.
     guessed: bool = False
 
-    def has(self, file: sqlite3.Row) -> bool:
+    def has(self, file: sqlite3.Row, covered: dict[int, set[int]]) -> bool:
         if file["lecture"] is not None:
-            return file["lecture"] == self.number
+            return self.number is not None and self.number in covered[file["id"]]
         return file["date"] is not None and file["date"] == self.date
 
 
@@ -43,11 +44,13 @@ def report(con: sqlite3.Connection, course_id: str) -> dict[str, Any]:
     dates = {r["number"]: r["date"] for r in con.execute("SELECT number, date FROM course_lectures WHERE course_id = ?", (course_id,))}
     material = [f for f in files if f["kind"] in settings["expected_kinds"]]
     lectures = _lectures(dates, files, material, settings["lecture_count"])
+    covered = _covered(con, course_id, material)
 
     found = _without_record(lectures)
     for kind in settings["expected_kinds"]:
-        found += _missing_kind(kind, [f for f in material if f["kind"] == kind], lectures)
-    found += _unanswered_homework(files)
+        found += _missing_kind(kind, [f for f in material if f["kind"] == kind], lectures, covered)
+    course = con.execute("SELECT id, code, title FROM courses WHERE id = ?", (course_id,)).fetchone()
+    found += _unanswered_homework(files, course)
     out: dict[str, Any] = {"missing": [text for text, _ in found], "gaps": [gap for _, gap in found]}
     unplaced = [f for f in material if f["lecture"] is None and f["date"] is None]
     if unplaced:
@@ -64,7 +67,11 @@ def _lectures(
     recorded: dict[int, str | None], files: list[sqlite3.Row], material: list[sqlite3.Row], count: int | None
 ) -> list[_Lecture]:
     """Every lecture there should be something for, in order."""
-    known = {f["lecture"]: f["date"] for f in files if f["lecture"] is not None and f["date"] is not None}
+    dated = {*_IN_CLASS, *(f["kind"] for f in material)} - set(_OTHER_DAYS)
+    known: dict[int, str] = {}
+    for f in files:
+        if f["lecture"] is not None and f["date"] is not None and f["kind"] in dated:
+            known.setdefault(f["lecture"], f["date"])
     known.update({n: d for n, d in recorded.items() if d is not None})
     last = max([count or 0, *recorded, *(f["lecture"] for f in files if f["lecture"] is not None)])
     numbered = [_Lecture(n, known.get(n), recorded=n in recorded) for n in range(1, last + 1)]
@@ -83,6 +90,24 @@ def _lectures(
     return [x for _, _, x in order]
 
 
+def _covered(con: sqlite3.Connection, course_id: str, files: list[sqlite3.Row]) -> dict[int, set[int]]:
+    """The lectures that each numbered file covers: its own, and others whose record cites it for something new.
+
+    One deck may do for two lectures. A lecture that only looks back cites what the deck's own lecture cites
+    already, and its own material may still be missing.
+    """
+    cited: dict[int, dict[int, set[tuple[str, str]]]] = {}
+    for r in con.execute("SELECT source_id, lecture, topic, page_json FROM topic_sources WHERE course_id = ?", (course_id,)):
+        cited.setdefault(r["source_id"], {}).setdefault(r["lecture"], set()).add((r["topic"], r["page_json"]))
+    out = {}
+    for f in files:
+        if f["lecture"] is not None:
+            by_lecture = cited.get(f["id"], {})
+            own = by_lecture.get(f["lecture"], set())
+            out[f["id"]] = {f["lecture"], *(n for n, places in by_lecture.items() if places - own)}
+    return out
+
+
 def _without_record(lectures: list[_Lecture]) -> list[tuple[str, dict[str, Any]]]:
     absent = [x for x in lectures if not x.recorded]
     if not absent:
@@ -91,11 +116,13 @@ def _without_record(lectures: list[_Lecture]) -> list[tuple[str, dict[str, Any]]
     return [(f"map records for {_said(where)}", {"gap": "no-record", **where})]
 
 
-def _missing_kind(kind: str, files: list[sqlite3.Row], lectures: list[_Lecture]) -> list[tuple[str, dict[str, Any]]]:
+def _missing_kind(
+    kind: str, files: list[sqlite3.Row], lectures: list[_Lecture], covered: dict[int, set[int]]
+) -> list[tuple[str, dict[str, Any]]]:
     if not lectures:
         return []
     by_number = any(f["lecture"] is not None for f in files)
-    held = [[f for f in files if lecture.has(f)] for lecture in lectures]
+    held = [[f for f in files if lecture.has(f, covered)] for lecture in lectures]
     last = max((i for i, got in enumerate(held) if got), default=None)
     if last is None:
         return [(f"{kind} for every lecture", {"gap": "missing-kind", "kind": kind, **_where(lectures, by_number=True)})]
@@ -137,27 +164,12 @@ def _day(iso: str) -> str:
     return f"{day.month}/{day.day}"
 
 
-def _unanswered_homework(files: list[sqlite3.Row]) -> list[tuple[str, dict[str, Any]]]:
+def _unanswered_homework(files: list[sqlite3.Row], course: sqlite3.Row) -> list[tuple[str, dict[str, Any]]]:
     answers = [f for f in files if f["kind"] in _ANSWERS]
-    open_ = [f for f in files if f["kind"] == "homework" and not any(_answers(f, a) for a in answers)]
+    open_ = [f for f in files if f["kind"] == "homework" and not any(homework.answers(f, a, course) for a in answers)]
     if not open_:
         return []
     names = ", ".join(f["title"] or naming.file_name(f["location"]) for f in open_)
     listed = [{"source": f["id"], "location": f["location"], **{k: f[k] for k in ("title", "lecture") if f[k] is not None}} for f in open_]
     return [(f"solutions or output for {names}", {"gap": "homework-unanswered", "homework": listed})]
 
-
-def _answers(homework: sqlite3.Row, answer: sqlite3.Row) -> bool:
-    """Whether the two are called the same, or belong to the same lecture and their titles do not say otherwise."""
-    name = _assignment(homework)
-    if name and name == _assignment(answer):
-        return True
-    titled = homework["title"] is not None and answer["title"] is not None
-    return not titled and homework["lecture"] is not None and homework["lecture"] == answer["lecture"]
-
-
-def _assignment(file: sqlite3.Row) -> list[str]:
-    """Which homework a file is about, from its title or its file name: `HW03 Solutions` and `Homework 3` agree."""
-    name = file["title"] or PurePosixPath(naming.file_name(file["location"])).stem
-    words = re.findall(r"[a-z]+|\d+", name.lower())
-    return ["homework" if w == "hw" else w.lstrip("0") or "0" for w in words if w not in _ANSWER_WORDS]
