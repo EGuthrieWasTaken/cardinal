@@ -124,11 +124,15 @@ class Toolbox:
             return failed(failure)
 
     def read(self, ctx: Context, work: Callable[[Call], Any]) -> CallToolResult:
-        """Run `work` on a connection that cannot write."""
+        """Run `work` on a connection that cannot write, in one transaction.
+
+        All its queries see the database as it was at one moment, whatever another client saves meanwhile.
+        """
         client = client_label(ctx, self.transport)
         try:
             with self.db.connect() as con:
                 con.execute("PRAGMA query_only = ON")
+                con.execute("BEGIN")
                 return ok(work(Call(con, client)))
         except ToolFailure as failure:
             return failed(failure)

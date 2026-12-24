@@ -6,6 +6,7 @@ import pytest
 
 import helpers
 from authoringkit import lesson_doc, put, rows
+from cardinal.server import coursemap
 from cardinal.server.db import Database
 from ingestkit import COURSE, file, ingest, lecture, map_of, new_course, ok, put_map, topic
 from mcpkit import text_of, tool
@@ -288,3 +289,42 @@ def test_an_off_map_topic_does_not_hold_a_card_back(db):
     ok(tool(db, "publish", course=COURSE, cards=["c-one"]))
 
     assert rows(db, "SELECT status FROM cards WHERE id = 'c-one'") == [{"status": "published"}]
+
+
+# -- reading while another agent writes ------------------------------------------------------------------
+
+@pytest.mark.parametrize("before", ["course_lectures", "lecture_topics", "topic_sources", "topic_remarks", "FROM sources"])
+def test_the_map_is_read_as_it_was_at_one_moment_when_another_agent_replaces_a_lecture_meanwhile(db, monkeypatch, before):
+    put_map(db, lecture(1, topic("least-squares", (slides(1), 3))))
+    as_it_was = map_of(db)
+    open_connection, saved = db._open, []
+
+    def replace_the_map():
+        with monkeypatch.context() as m:
+            m.setattr(db, "_open", open_connection)
+            with db.write() as con:
+                coursemap.put(con, COURSE, [
+                    {"number": n, "date": None, "notation": [], "topics": [
+                        {"topic": f"new-{n}", "title": None, "sources": [{"location": slides(n), "page": 1}], "remarks": []}]}
+                    for n in (1, 2)
+                ], client="another agent")
+
+    def watched():
+        con = open_connection()
+
+        def about_to_run(statement):
+            if before in statement and not saved:
+                saved.append(statement)
+                replace_the_map()
+
+        con.set_trace_callback(about_to_run)
+        return con
+
+    monkeypatch.setattr(db, "_open", watched)
+    read = tool(db, "get_course_map", course=COURSE)
+
+    assert saved, "the other agent's save was to land in the middle of the read"
+    assert not read.is_error, text_of(read)
+    assert ok(read) == as_it_was
+    monkeypatch.undo()
+    assert [r["number"] for r in map_of(db)["lectures"]] == [1, 2]
