@@ -35,8 +35,8 @@ def cite(db, course: str = COURSE, *locations: str) -> None:
             if location not in sources.locations(con, course):
                 entry = dict.fromkeys(("lecture", "date", "title", "exam_marked", "priority"))
                 digest = hashlib.sha256(location.encode("utf-8")).hexdigest()
-                sources.ingest(con, course, [{**entry, "location": location, "sha256": digest, "kind": "notes", "moved": False}],
-                               client="test")
+                sources.ingest(con, course, [{**entry, "location": location, "sha256": digest, "kind": "notes", "moved": False,
+                                                "replaces": False}], client="test")
 
 
 def put(db, doc: dict[str, Any], client: str = "import", *, registered: bool = True) -> None:

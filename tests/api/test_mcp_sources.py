@@ -7,7 +7,7 @@ import pytest
 import helpers
 from authoringkit import lesson_doc, put, rows
 from cardinal.server.db import Database
-from ingestkit import COURSE, file, ingest, new_course, ok, register_of, sha
+from ingestkit import COURSE, file, ingest, lecture, map_of, new_course, ok, put_map, register_of, sha, topic
 from mcpkit import data_of, text_of, tool
 
 
@@ -90,6 +90,25 @@ def test_the_acronym_list_reaches_the_lessons_a_course_already_has(db):
 
     for lesson in ("a-lesson", "second-lesson"):
         assert ok(tool(db, "validate", course=COURSE, lesson=lesson))["findings"] == []
+
+
+def test_the_acronym_list_shows_what_every_lesson_uses_so_adding_one_loses_none(db):
+    for lesson, acronym in (("first-lesson", "PDF"), ("second-lesson", "ANOVA")):
+        put(db, lesson_doc((f"ch-{lesson}", [helpers.concept(f"c-{lesson}")]), lesson_id=lesson, acronyms=(acronym,)))
+    shown = settings(db)["acronyms"]
+
+    done = ok(tool(db, "put_course", course=COURSE, acronyms=[*shown, "MSE"]))
+
+    assert shown == ["PDF", "ANOVA"] and done["acronyms"] == ["PDF", "ANOVA", "MSE"]
+    assert all('"ANOVA"' in r["course_json"] and '"PDF"' in r["course_json"] for r in rows(db, "SELECT course_json FROM lessons"))
+
+
+def test_the_acronyms_of_a_course_hold_for_a_first_lesson_that_is_imported(db):
+    new_course(db, acronyms=["ANOVA"])
+    put(db, lesson_doc(("ch-one", [helpers.concept("c-1", body="We use ANOVA here.")])))
+
+    assert settings(db)["acronyms"] == ["ANOVA"]
+    assert ok(tool(db, "validate", course=COURSE, lesson="a-lesson"))["findings"] == []
 
 
 def test_put_course_can_correct_a_courses_title_and_code_and_its_lessons_follow(db):
@@ -295,6 +314,120 @@ def test_a_file_cannot_move_onto_another_registered_file(course):
     assert register_of(course) == before
 
 
+def test_a_refused_move_says_how_to_record_that_the_file_was_saved_over_the_other(course):
+    ingest(course, file("Lec05.pdf", content="old deck"), file("inbox/new.pdf", content="new deck"))
+
+    result = tool(course, "ingest_files", course=COURSE, files=[file("Lec05.pdf", content="new deck", moved=True)])
+
+    [error] = data_of(result)["errors"]
+    assert "`replaces`" in error["fix"]
+
+
+def test_a_file_saved_over_a_registered_one_takes_over_its_entry(course):
+    old, new = ingest(course, file("Lec05.pdf", content="old deck", lecture=5, exam_marked=True),
+                      file("inbox/new.pdf", content="new deck", title="Two-way ANOVA"))
+
+    [got] = ingest(course, file("Lec05.pdf", content="new deck", replaces=True))
+
+    assert got["status"] == "replaced" and "pages" in got["note"]
+    [entry] = register_of(course)
+    assert facts(entry) == {**facts(old["source"]), "sha256": sha("new deck")}
+    assert (entry["title"], entry["exam_marked"]) == ("Two-way ANOVA", True)
+
+
+def test_what_cited_the_file_that_took_over_an_entry_still_points_at_it(course):
+    ingest(course, file("Lec05.pdf", content="old deck", lecture=5), file("inbox/new.pdf", content="new deck", lecture=5))
+    page = {"location": "inbox/new.pdf", "page": 2}
+    put_map(course, lecture(5, topic("anova", ("Lec05.pdf", 1), ("inbox/new.pdf", 2), remarks=[{**page, "text": "on the exam"}])))
+    ok(tool(course, "put_notation", course=COURSE, concept="error", preferred="e_i", source=page))
+    put(course, lesson_doc(("ch-one", [helpers.concept("c-1", sources=[page])])), registered=False)
+
+    [got] = ingest(course, file("Lec05.pdf", content="new deck", replaces=True))
+
+    kept = got["source"]["id"]
+    [record] = map_of(course)["lectures"]
+    assert {c["source"] for c in [*record["topics"][0]["sources"], *record["topics"][0]["remarks"]]} == {kept}
+    entry = next(e for e in ok(tool(course, "get_course", course=COURSE))["notation"] if e["concept"] == "error")
+    assert entry["source"] == {"source": kept, "location": "Lec05.pdf", "page": 2}
+    assert ok(tool(course, "validate", course=COURSE, lesson="a-lesson"))["errors"] == 0
+
+
+def test_what_is_sent_with_a_file_that_takes_over_an_entry_wins_over_what_either_file_was_known_by(course):
+    ingest(course, file("Lec05.pdf", "slides", content="old deck", lecture=5, date="2026-09-08"),
+           file("inbox/new.pdf", "notes", content="new deck", lecture=4))
+
+    [got] = ingest(course, file("Lec05.pdf", "slides", content="new deck", lecture=5, replaces=True))
+
+    assert (got["source"]["kind"], got["source"]["lecture"], got["source"]["date"]) == ("slides", 5, "2026-09-08")
+
+
+def test_a_file_can_be_registered_and_take_over_an_entry_in_one_call(course):
+    [old] = ingest(course, file("Lec05.pdf", content="old deck"))
+
+    got = ingest(course, file("inbox/new.pdf", content="new deck"), file("Lec05.pdf", content="new deck", replaces=True))
+
+    assert [g["status"] for g in got] == ["registered", "replaced"]
+    assert [g["source"]["id"] for g in got] == [old["source"]["id"]] * 2 and len(register_of(course)) == 1
+
+
+def test_a_file_said_to_replace_another_where_none_is_registered_has_just_moved(course):
+    ingest(course, file("a.pdf", content="deck"))
+
+    [got] = ingest(course, file("b.pdf", content="deck", moved=True, replaces=True))
+
+    assert got["status"] == "moved" and [e["location"] for e in register_of(course)] == ["b.pdf"]
+
+
+def cards_citing(db, location, *ids):
+    put(db, lesson_doc(("ch-one", [helpers.concept(i, sources=[{"location": location, "page": 2}]) for i in ids])), registered=False)
+
+
+@pytest.mark.parametrize("arrives", ["registered", "moved"])
+def test_a_file_that_takes_another_ones_old_location_names_the_cards_that_now_cite_it(course, arrives):
+    [first] = ingest(course, file("L5.pdf", content="deck 5"))
+    cards_citing(course, "L5.pdf", "c-1", "c-2")
+    ingest(course, file("L6.pdf", content="deck 5", moved=True))
+    if arrives == "moved":
+        ingest(course, file("inbox/x.pdf", content="another deck"))
+
+    [got] = ingest(course, file("L5.pdf", content="another deck", moved=arrives == "moved"))
+
+    assert got["status"] == arrives
+    assert "`c-1`, `c-2`" in got["note"] and f"source {first['source']['id']}" in got["note"] and "`L6.pdf`" in got["note"]
+
+
+def test_a_card_whose_published_version_cites_a_reused_location_is_named_too(course):
+    ingest(course, file("L5.pdf", content="deck 5"), file("b.pdf"))
+    cards_citing(course, "L5.pdf", "c-1")
+    ok(tool(course, "publish", course=COURSE, cards=["c-1"]))
+    ok(tool(course, "update_card", course=COURSE, card="c-1", set={"sources": [{"location": "nowhere.pdf", "page": 1}]}))
+    ingest(course, file("L6.pdf", content="deck 5", moved=True))
+
+    [got] = ingest(course, file("L5.pdf", content="another deck"))
+
+    assert "`c-1`" in got["note"]
+
+
+def test_reusing_a_location_that_no_card_cites_needs_no_note(course):
+    ingest(course, file("L5.pdf", content="deck 5"))
+    cards_citing(course, "elsewhere.pdf", "c-1")
+    ingest(course, file("L6.pdf", content="deck 5", moved=True))
+
+    [got] = ingest(course, file("L5.pdf", "notes", content="another deck"))
+
+    assert "note" not in got
+
+
+def test_a_file_that_goes_back_to_its_own_old_location_needs_no_note(course):
+    ingest(course, file("L5.pdf", content="deck 5"))
+    cards_citing(course, "L5.pdf", "c-1")
+    ingest(course, file("L6.pdf", content="deck 5", moved=True))
+
+    [got] = ingest(course, file("L5.pdf", content="deck 5", moved=True))
+
+    assert got["status"] == "moved" and "note" not in got
+
+
 def test_a_moved_file_nobody_registered_is_simply_registered(course):
     [got] = ingest(course, file("a.pdf", moved=True))
 
@@ -360,6 +493,16 @@ def test_a_course_with_no_code_is_named_by_its_id(db):
     ("{NN}-{Kind}.{ext}", "17-Slides.pdf", "Slides.pdf"),
     ("{Kind} {NN}", "Slides 17", "Slides"),
     ("{NN}.{ext}", "17.pdf", "Slides.pdf"),
+    ("{COURSE} {Title} Lec {NN} {Kind}.{ext}", "STAT 512 Applied Regression Lec 17 Slides.pdf", "STAT 512 Applied Regression Slides.pdf"),
+    ("{COURSE}.{Title}.Lec{NN}.{Kind}.{ext}", "STAT 512.Applied Regression.Lec17.Slides.pdf", "STAT 512.Applied Regression.Slides.pdf"),
+    ("{COURSE} - Lecture {NN} - {Kind}.{ext}", "STAT 512 - Lecture 17 - Slides.pdf", "STAT 512 - Slides.pdf"),
+    ("Lec. {NN} {Kind}.{ext}", "Lec. 17 Slides.pdf", "Slides.pdf"),
+    ("{COURSE} Lecture No. {NN} {Kind}.{ext}", "STAT 512 Lecture No. 17 Slides.pdf", "STAT 512 Slides.pdf"),
+    ("{Kind} (Lec #{NN}).{ext}", "Slides (Lec #17).pdf", "Slides.pdf"),
+    ("{COURSE}-L{NN}{Kind}.{ext}", "STAT 512-L17Slides.pdf", "STAT 512-Slides.pdf"),
+    ("{Kind}_L{NN}.{ext}", "Slides_L17.pdf", "Slides.pdf"),
+    ("{COURSE} Fall 2026 Lec{NN} {Kind}.{ext}", "STAT 512 Fall 2026 Lec17 Slides.pdf", "STAT 512 Fall 2026 Slides.pdf"),
+    ("{COURSE} Fall 2026 Lec {NN} {Kind}.{ext}", "STAT 512 Fall 2026 Lec 17 Slides.pdf", "STAT 512 Fall 2026 Slides.pdf"),
 ])
 def test_a_courses_own_scheme_is_used(course, scheme, with_lecture, without):
     ok(tool(course, "put_course", course=COURSE, naming_scheme=scheme))
@@ -394,6 +537,13 @@ def test_filing_a_file_under_its_canonical_name_clears_the_flag(course):
     [moved] = ingest(course, file(f"stats/{first['source']['canonical_name']}", content="deck", moved=True))
 
     assert moved["source"]["follows_scheme"] is True
+
+
+def test_a_scheme_joined_with_dots_tells_two_titles_apart_without_a_lecture(course):
+    ok(tool(course, "put_course", course=COURSE, naming_scheme="{COURSE}.{Title}.Lec{NN}.{Kind}.{ext}"))
+    one, two = ingest(course, file("a.pdf", "homework", title="Homework 1"), file("b.pdf", "homework", title="Homework 2"))
+
+    assert [x["source"]["canonical_name"] for x in (one, two)] == ["STAT 512.Homework 1.Homework.pdf", "STAT 512.Homework 2.Homework.pdf"]
 
 
 def test_two_files_that_would_get_the_same_name_are_pointed_out(course):

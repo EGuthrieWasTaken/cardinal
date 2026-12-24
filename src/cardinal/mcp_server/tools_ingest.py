@@ -23,7 +23,8 @@ class SourceFile(BaseModel):
     kind: str = Field(description="What the file is.", json_schema_extra={"enum": list(sources.KINDS)})
     lecture: int | None = Field(
         default=None,
-        description="The lecture it belongs to, counted from 1. Leave out if it belongs to none or is not known.")
+        description="The lecture it belongs to, counted from 1. Leave out if it belongs to none or is not known. For a file that "
+                    "covers several lectures, give the first; the pages that `put_course_map` cites count it for the others.")
     date: str | None = Field(default=None, description="The lecture's date, as YYYY-MM-DD, when known.")
     title: str | None = Field(
         default=None,
@@ -40,6 +41,10 @@ class SourceFile(BaseModel):
         default=False,
         description="True if this file is already registered and you moved or renamed it, so that this is where it is now. "
                     "Leave out for a second copy of a file.")
+    replaces: bool = Field(
+        default=False,
+        description="True if you saved this file over the one registered at this location, which is gone. This file becomes "
+                    "its new version, and what cites the old one now cites this one.")
 
 
 def register(server) -> None:
@@ -103,7 +108,9 @@ def register(server) -> None:
         Each file comes back with a `status` and its register entry in `source`. `registered` is new. `duplicate`
         means the course already has this file, whatever it is called here, and nothing changed. `moved` records
         a new location for a file you moved (send `moved`). Sending a file again from its registered location
-        updates what is known about it (`updated`), or says that its content changed (`replaced`).
+        updates what is known about it (`updated`), or says that its content changed (`replaced`). If you save a file
+        that is already registered over another registered one, send `replaces`: one entry is left, for the new version.
+        Read each `note`: it names cards whose citations now point at another file.
 
         `canonical_name` is the name the course's naming scheme gives the file. When `follows_scheme` is false,
         file it under that name with your own tools, then ingest it again from there with `moved`. A file is

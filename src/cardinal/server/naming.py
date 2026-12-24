@@ -38,7 +38,13 @@ def check_scheme(scheme: str) -> Refused | None:
     return None
 
 
-_SEPARATOR = re.compile(r"([ _\-]+)")
+_WORD = r"[^\W\d_]+"
+#: The label of a field at the end of the text before it: `Lec` in `Lec{NN}`, `Lec {NN}` and `(Lec. #{NN}`, or `Lecture No.`
+_LABEL = re.compile(rf"(?:{_WORD}[ _\-.]?(?=n(?:o|r|um|umber)(?!{_WORD})))?(?:{_WORD}(?:\. ?|[ _\-])?)?[^\w \-.]*$", re.IGNORECASE)
+_SEPARATORS = " _-."
+#: What joins a field to the text before it.
+_JOINTS = _SEPARATORS + ",;:([{"
+_GLUED = re.compile(rf"^[^{re.escape(_SEPARATORS)}]*")
 _UNFIT = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 _EXTENSION = re.compile(r"(?<=[^/\\])\.(?=[0-9]*[A-Za-z])([A-Za-z0-9]{1,8})$")
 
@@ -52,18 +58,28 @@ def file_name(location: str) -> str:
 
 
 def canonical_name(scheme: str, *, course: str, title: str, kind: str, lecture: int | None, location: str) -> str:
-    """The name the scheme gives a file. A part of the scheme with nothing to fill it, such as `Lec{NN}` for a
-    syllabus, is left out along with the separator before it."""
+    """The name the scheme gives a file. A field with nothing to fill it, such as `{NN}` for a syllabus, is left out
+    along with its label and the separator before them."""
     shown = kind.replace("-", " ").title()
     found = _EXTENSION.search(file_name(location))
     values = {"COURSE": course, "Title": title, "NN": f"{lecture:02d}" if lecture else "", "Kind": shown,
               "ext": found.group(1) if found else ""}
     stem = scheme.removesuffix(".{ext}")
     ending = f".{values['ext']}" if stem != scheme and values["ext"] else ""
+    # The text before the first field, then each field with the text after it.
+    before, *rest = _FIELD.split(stem)
+    fields = list(zip(rest[::2], rest[1::2]))
     name = ""
-    pieces = _SEPARATOR.split(stem)
-    for i in range(0, len(pieces), 2):
-        if all(values[f] for f in _FIELD.findall(pieces[i])):
-            text = _FIELD.sub(lambda m: values[m.group(1)], pieces[i])
-            name += (pieces[i - 1] if name else "") + text
+    for i, (field, after) in enumerate(fields, start=1):
+        if values[field]:
+            name += before + values[field]
+            before = after
+            continue
+        unlabelled = _LABEL.sub("", before)
+        kept = unlabelled.rstrip(_JOINTS)
+        after = _GLUED.sub("", after)
+        if not after and i < len(fields):
+            after = unlabelled[len(kept):]  # the next field followed without a separator of its own
+        before = kept + (after if name or kept else after.lstrip(_SEPARATORS))
+    name += before
     return " ".join(_UNFIT.sub("-", name or shown).split()) + ending

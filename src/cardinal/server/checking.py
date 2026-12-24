@@ -9,7 +9,7 @@ from ..validation.course_check import CourseRecord, NotationRule
 from ..validation.findings import Finding
 from ..validation.gate import PublishResult, publish_card
 from ..validation.runner import validate_lesson
-from . import coursemap, custom_widgets, notation, sources
+from . import catalog, coursemap, custom_widgets, notation, sources
 from .cards import DEFAULT_SCOPE
 
 
@@ -22,6 +22,7 @@ def _context(con: sqlite3.Connection, course_id: str) -> dict[str, Any]:
                 NotationRule(e["concept"], e["preferred"], tuple(e["avoid"]), e.get("note"), e["scope"] == DEFAULT_SCOPE)
                 for e in notation.sheet(con, course_id)
             ),
+            acronyms=frozenset(catalog.acronyms(con, course_id)),
         ),
     }
 

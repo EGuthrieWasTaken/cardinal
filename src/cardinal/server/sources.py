@@ -6,6 +6,7 @@ location is an opaque string that means something to the agent.
 
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 from datetime import date
@@ -113,22 +114,55 @@ def citation_problems(cited: dict[str, Any], known: dict[str, int], where: str) 
     return out
 
 
+def _cards_citing(con: sqlite3.Connection, course_id: str, location: str) -> list[str]:
+    """The cards that cite a location, as last saved or as learners see them."""
+    found = {}
+    for table in ("cards", "learner_cards"):
+        for row in con.execute(f"SELECT id, data FROM {table} WHERE course_id = ? ORDER BY lesson_id, chapter_id, position", (course_id,)):
+            cited = json.loads(row["data"]).get("sources")
+            if any(isinstance(c, dict) and c.get("location") == location for c in (cited if isinstance(cited, list) else [])):
+                found[row["id"]] = True
+    return list(found)
+
+
+def _repointed(con: sqlite3.Connection, course_id: str, location: str, owner: int | None, source_id: int) -> str | None:
+    """What to say when a location that `owner` left behind has come to stand for another file, if any card cites it.
+
+    A card holds only a location, so its citation goes to the new file. The map and the notation hold the file itself.
+    """
+    if owner is None or owner == source_id:
+        return None
+    cards = _cards_citing(con, course_id, location)
+    if not cards:
+        return None
+    now_at = con.execute("SELECT location FROM sources WHERE id = ?", (owner,)).fetchone()["location"]
+    return (
+        f"`{location}` used to be the location of source {owner}, which is now at `{now_at}`, and these cards cite it: "
+        f"{', '.join(f'`{c}`' for c in cards)}. They now cite this file; if they mean the other one, change their "
+        f"`sources` to `{now_at}` with `update_card`"
+    )
+
+
 def ingest(con: sqlite3.Connection, course_id: str, files: list[dict[str, Any]], *, client: str) -> list[dict[str, Any]]:
     """Register files and say what became of each, in order.
 
     A file is known by its hash. A known hash is never registered again: from another location it is a
     `duplicate` and nothing changes, unless the agent says the file `moved`; from the entry's own location
     it describes the entry anew (`updated`, or `duplicate` if it says nothing new). A new hash at a
-    registered location is a new version of that file (`replaced`). Every field of the call is checked
-    before anything is stored, and the caller's transaction undoes a call that is refused later.
+    registered location is a new version of that file (`replaced`), and so is a known file that the agent
+    says `replaces` the one registered there. Every field of the call is checked before anything is
+    stored, and the caller's transaction undoes a call that is refused later.
     """
     if not files:
         raise Refused("no files were given", field="files", fix="pass at least one file")
     raise_all([p for i, entry in enumerate(files) for p in _problems(i, entry)])
-    done = [_ingest_one(con, course_id, i, {**e, "sha256": e["sha256"].lower()}, client) for i, e in enumerate(files)]
+    merged: dict[int, int] = {}
+    done = [_ingest_one(con, course_id, i, {**e, "sha256": e["sha256"].lower()}, merged, client) for i, e in enumerate(files)]
     held = {e["id"]: e for e in register(con, course_id)}
     out = []
     for entry, (status, source_id, note) in zip(files, done):
+        while source_id in merged:
+            source_id = merged[source_id]
         source = held[source_id]
         notes = [note] if note else []
         twins = [str(e["id"]) for e in held.values() if e["canonical_name"] == source["canonical_name"] and e["id"] != source_id]
@@ -138,26 +172,36 @@ def ingest(con: sqlite3.Connection, course_id: str, files: list[dict[str, Any]],
     return out
 
 
+_CHANGED = "the file at this location has changed since it was registered; check that the pages cards cite in it are still right"
+
+
 def _ingest_one(
-    con: sqlite3.Connection, course_id: str, index: int, entry: dict[str, Any], client: str
+    con: sqlite3.Connection, course_id: str, index: int, entry: dict[str, Any], merged: dict[int, int], client: str
 ) -> tuple[str, int, str | None]:
-    """Store one checked file; returns what became of it, the register entry's id and anything the agent should know."""
+    """Store one checked file; returns what became of it, the register entry's id and anything the agent should know.
+
+    `merged` is told which entry went into which, for the files of the call that were already stored.
+    """
     known = con.execute(
         "SELECT * FROM sources WHERE course_id = ? AND sha256 = ?", (course_id, entry["sha256"])
     ).fetchone()
     at_location = con.execute(
         "SELECT * FROM sources WHERE course_id = ? AND location = ?", (course_id, entry["location"])
     ).fetchone()
+    owner = locations(con, course_id).get(entry["location"])
     if known is None and at_location is None:
-        return "registered", _insert(con, course_id, entry, client), None
+        source_id = _insert(con, course_id, entry, client)
+        return "registered", source_id, _repointed(con, course_id, entry["location"], owner, source_id)
     if known is None:
         _describe(con, at_location, entry)
         con.execute("UPDATE sources SET sha256 = ? WHERE id = ?", (entry["sha256"], at_location["id"]))
-        return "replaced", at_location["id"], (
-            "the file at this location has changed since it was registered; check that the pages cards cite in it are still right"
-        )
+        return "replaced", at_location["id"], _CHANGED
     if at_location is not None and at_location["id"] == known["id"]:
         return ("updated" if _describe(con, known, entry) else "duplicate"), known["id"], None
+    if at_location is not None and entry["replaces"]:
+        _take_over(con, course_id, known, at_location, entry)
+        merged[known["id"]] = at_location["id"]
+        return "replaced", at_location["id"], _CHANGED
     if not entry["moved"]:
         return "duplicate", known["id"], (
             f"this file is already registered, at `{known['location']}`, and the register is unchanged; if this is where "
@@ -167,7 +211,8 @@ def _ingest_one(
         raise Refused(
             f"another file is registered at `{entry['location']}` (source {at_location['id']})",
             field=f"files[{index}].location",
-            fix="move that file somewhere else first and ingest it with `moved`, or give this one another location",
+            fix="if you saved this file over that one, ingest it again with `replaces` set to true; otherwise move that file "
+                "somewhere else first and ingest it with `moved`, or give this one another location",
         )
     con.execute(
         "INSERT OR REPLACE INTO source_past_locations (course_id, location, source_id, moved_at) VALUES (?, ?, ?, ?)",
@@ -175,7 +220,28 @@ def _ingest_one(
     )
     con.execute("UPDATE sources SET location = ? WHERE id = ?", (entry["location"], known["id"]))
     _describe(con, known, entry)
-    return "moved", known["id"], None
+    return "moved", known["id"], _repointed(con, course_id, entry["location"], owner, known["id"])
+
+
+def _take_over(con: sqlite3.Connection, course_id: str, new: sqlite3.Row, old: sqlite3.Row, entry: dict[str, Any]) -> None:
+    """Make the registered file `new` the new version of `old`, which it was saved over: one entry is left, the old one.
+
+    That entry keeps its id and location, so what cites it now cites the new version. It gets the new file's hash,
+    everything that cited that file and the locations it had, and is described by what was sent (`entry`), then by what
+    the register knew about the new file, then by what it knew about the old one.
+    """
+    for table in ("topic_sources", "topic_remarks", "notation"):
+        con.execute(f"UPDATE {table} SET source_id = ? WHERE source_id = ?", (old["id"], new["id"]))
+    con.execute("UPDATE OR REPLACE source_past_locations SET source_id = ? WHERE source_id = ?", (old["id"], new["id"]))
+    con.execute(
+        "INSERT OR REPLACE INTO source_past_locations (course_id, location, source_id, moved_at) VALUES (?, ?, ?, ?)",
+        (course_id, new["location"], old["id"], now()),
+    )
+    con.execute("DELETE FROM sources WHERE id = ?", (new["id"],))
+    con.execute("UPDATE sources SET sha256 = ? WHERE id = ?", (new["sha256"], old["id"]))
+    # Not being marked as exam material is the default and says nothing, so it does not undo a mark.
+    said = {**new, "exam_marked": new["exam_marked"] or None}
+    _describe(con, old, {k: said[k] if entry[k] is None else entry[k] for k in _TOLD})
 
 
 def _insert(con: sqlite3.Connection, course_id: str, entry: dict[str, Any], client: str) -> int:
@@ -187,10 +253,13 @@ def _insert(con: sqlite3.Connection, course_id: str, entry: dict[str, Any], clie
     ).lastrowid
 
 
+#: What an agent tells the register about a file, besides its location and hash.
+_TOLD = ("kind", "lecture", "date", "title", "exam_marked", "priority")
+
+
 def _describe(con: sqlite3.Connection, row: sqlite3.Row, entry: dict[str, Any]) -> bool:
     """Bring what the register says about a file up to date with what was sent; what was left out is kept."""
-    told = ("kind", "lecture", "date", "title", "exam_marked", "priority")
-    changes = {k: entry[k] for k in told if entry[k] is not None and entry[k] != row[k]}
+    changes = {k: entry[k] for k in _TOLD if entry[k] is not None and entry[k] != row[k]}
     if changes:
         con.execute(f"UPDATE sources SET {', '.join(f'{k} = ?' for k in changes)} WHERE id = ?", (*changes.values(), row["id"]))
     return bool(changes)

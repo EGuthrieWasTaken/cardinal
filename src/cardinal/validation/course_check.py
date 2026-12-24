@@ -33,6 +33,8 @@ class CourseRecord:
     #: Every topic on the course's map.
     topics: frozenset[str] = frozenset()
     notation: tuple[NotationRule, ...] = ()
+    #: Acronyms that need no expansion in any lesson of the course, besides those the lesson itself lists.
+    acronyms: frozenset[str] = frozenset()
 
 
 def check_course(card: dict[str, Any], course: CourseRecord) -> list[Finding]:

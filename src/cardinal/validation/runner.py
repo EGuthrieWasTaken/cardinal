@@ -56,7 +56,7 @@ def validate_lesson(
         findings += check_computation(card)
         if course is not None:
             findings += check_course(card, course)
-    findings += check_acronyms(lesson, cards)
+    findings += check_acronyms(lesson, cards, course.acronyms if course is not None else ())
     return _dedupe(findings)
 
 

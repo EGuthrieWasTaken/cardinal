@@ -223,10 +223,23 @@ def lesson_outline(con: sqlite3.Connection, course_id: str, lesson_id: str) -> d
     return {"id": lesson_id, "title": lesson["title"], "cards": total, "chapters": chapters}
 
 
+def acronyms(con: sqlite3.Connection, course_id: str) -> list[str]:
+    """The acronyms that need no expansion in a course: the ones set for the course, then any that only a lesson lists.
+
+    Each lesson carries a list of its own, and an imported one may hold more or fewer than the course's.
+    """
+    own = con.execute("SELECT acronyms_json FROM courses WHERE id = ?", (course_id,)).fetchone()
+    found = json.loads(own["acronyms_json"]) if own is not None else []
+    for r in con.execute("SELECT course_json FROM lessons WHERE course_id = ? ORDER BY position, id", (course_id,)):
+        found += json.loads(r["course_json"]).get("acronyms", [])
+    return list(dict.fromkeys(found))
+
+
 def course_block(con: sqlite3.Connection, course_id: str) -> dict | None:
-    """The course record that the lessons of a course carry, or None if there is no such course.
+    """The course record for a new lesson of a course to carry, or None if there is no such course.
 
     Lessons hold it themselves, so it is the first lesson's; before there is a lesson, it is the course's own.
+    Its acronyms are the whole course's.
     """
     course = con.execute("SELECT * FROM courses WHERE id = ?", (course_id,)).fetchone()
     if course is None:
@@ -236,11 +249,9 @@ def course_block(con: sqlite3.Connection, course_id: str) -> dict | None:
     ).fetchone()
     if first is not None:
         block = json.loads(first["course_json"])
-        return {**block, "acronyms": block.get("acronyms", [])}
-    block = {"id": course_id, "title": course["title"], "acronyms": json.loads(course["acronyms_json"])}
-    if course["code"]:
-        block["code"] = course["code"]
-    return block
+    else:
+        block = {"id": course_id, "title": course["title"], **({"code": course["code"]} if course["code"] else {})}
+    return {**block, "acronyms": acronyms(con, course_id)}
 
 
 def course_outline(con: sqlite3.Connection, course_id: str) -> dict | None:
