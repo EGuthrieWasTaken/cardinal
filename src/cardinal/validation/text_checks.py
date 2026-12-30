@@ -185,8 +185,9 @@ def _is_expanded(text: str, start: int, end: int, acronym: str) -> bool:
     return False
 
 
-def check_acronyms(lesson: dict[str, Any], cards: Iterable[tuple[dict, dict]]) -> list[Finding]:
-    exempt = set((lesson.get("course") or {}).get("acronyms") or [])
+def check_acronyms(lesson: dict[str, Any], cards: Iterable[tuple[dict, dict]], known: Iterable[str] = ()) -> list[Finding]:
+    """Acronyms used before they are spelled out, but for those the lesson lists and those `known` in its course."""
+    exempt = {*((lesson.get("course") or {}).get("acronyms") or []), *known}
     seen: set[str] = set()
     out: list[Finding] = []
     for _chapter, card in cards:

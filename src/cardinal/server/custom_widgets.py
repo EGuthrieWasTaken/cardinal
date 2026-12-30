@@ -21,8 +21,6 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
 from ..jsonpatch import diff, merge
-from ..validation.findings import Finding
-from ..validation.runner import validate_lesson
 from ..validation.schema_check import CustomWidget, widget_aliases
 from ..validation.verification import FAILED, PASSED, UNAVAILABLE, Verification
 from .db import now
@@ -339,11 +337,6 @@ def checks(con: sqlite3.Connection, course_id: str) -> dict[str, CustomWidget]:
         check = stored_check(con, course_id, name, row["rev"])
         out[widget_id(course_id, name)] = CustomWidget(schema, row["rev"], check["state"], tuple(check["findings"]))
     return out
-
-
-def validate(con: sqlite3.Connection, course_id: str, lesson: dict[str, Any]) -> list[Finding]:
-    """`validate_lesson` for a lesson of this course, with the course's custom widgets in view."""
-    return validate_lesson(lesson, custom=checks(con, course_id))
 
 
 # -- changing ----------------------------------------------------------------------------------------

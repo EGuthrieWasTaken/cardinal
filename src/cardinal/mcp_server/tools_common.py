@@ -18,7 +18,7 @@ LessonId = Annotated[str, Field(description="The lesson id, as `get_course` show
 
 def need_course(call: Call, course: str) -> None:
     if call.con.execute("SELECT 1 FROM courses WHERE id = ?", (course,)).fetchone() is None:
-        raise ToolFailure(Problem("no such course", where=f"course `{course}`", fix="call `list_courses` for the course ids"))
+        raise ToolFailure(Problem("no such course", where=f"course `{course}`", fix="call `list_courses` for the course ids, or create the course with `put_course`"))
 
 
 def explain(work: Callable[[], T], *, card: str | None = None) -> T:

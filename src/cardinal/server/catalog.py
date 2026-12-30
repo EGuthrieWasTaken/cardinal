@@ -15,7 +15,9 @@ from typing import Any
 
 from .. import content
 from . import revisions
-from .cards import QUESTION_TYPES, fingerprint, is_question, is_quiz_only  # noqa: F401  (re-exported)
+from .cards import (  # noqa: F401  (some are re-exported)
+    DEFAULT_SCOPE, QUESTION_TYPES, RESERVED_COURSE, fingerprint, is_question, is_quiz_only,
+)
 from .db import Database, now
 
 @dataclass(frozen=True)
@@ -53,6 +55,8 @@ def import_lesson(
     lesson = content.canonical(lesson)
     course = lesson["course"]
     cid, lid = course["id"], lesson["id"]
+    if cid == DEFAULT_SCOPE and con.execute("SELECT 1 FROM courses WHERE id = ?", (cid,)).fetchone() is None:
+        raise CatalogError(f"{RESERVED_COURSE}; give the course another id")
     for ch in lesson["chapters"]:
         for card in ch["cards"]:
             owner = con.execute("SELECT lesson_id FROM cards WHERE course_id = ? AND id = ?", (cid, card["id"])).fetchone()
@@ -182,13 +186,13 @@ def export_lesson(con: sqlite3.Connection, course_id: str, lesson_id: str, *, pu
     )
 
 
-def _tally(counts: dict[str, int], status: str, live: bool, n: int) -> None:
+def tally(counts: dict[str, int], status: str, live: bool, n: int) -> None:
     counts[status] = counts.get(status, 0) + n
     if status != "published" and live:
         counts["held_back"] += n
 
 
-def _no_cards() -> dict[str, int]:
+def no_cards() -> dict[str, int]:
     return {"draft": 0, "published": 0, "held_back": 0}
 
 
@@ -202,21 +206,52 @@ def lesson_outline(con: sqlite3.Connection, course_id: str, lesson_id: str) -> d
     if lesson is None:
         return None
     chapters = [
-        {"id": r["id"], "title": r["title"], "cards": _no_cards()}
+        {"id": r["id"], "title": r["title"], "cards": no_cards()}
         for r in con.execute(
             "SELECT id, title FROM chapters WHERE course_id = ? AND lesson_id = ? ORDER BY position", (course_id, lesson_id)
         )
     ]
     by_id = {c["id"]: c for c in chapters}
-    total = _no_cards()
+    total = no_cards()
     for r in con.execute(
         "SELECT chapter_id, status, published_rev IS NOT NULL AS live, COUNT(*) AS n FROM cards "
         "WHERE course_id = ? AND lesson_id = ? GROUP BY chapter_id, status, live",
         (course_id, lesson_id),
     ):
-        _tally(by_id[r["chapter_id"]]["cards"], r["status"], bool(r["live"]), r["n"])
-        _tally(total, r["status"], bool(r["live"]), r["n"])
+        tally(by_id[r["chapter_id"]]["cards"], r["status"], bool(r["live"]), r["n"])
+        tally(total, r["status"], bool(r["live"]), r["n"])
     return {"id": lesson_id, "title": lesson["title"], "cards": total, "chapters": chapters}
+
+
+def acronyms(con: sqlite3.Connection, course_id: str) -> list[str]:
+    """The acronyms that need no expansion in a course: the ones set for the course, then any that only a lesson lists.
+
+    Each lesson carries a list of its own, and an imported one may hold more or fewer than the course's.
+    """
+    own = con.execute("SELECT acronyms_json FROM courses WHERE id = ?", (course_id,)).fetchone()
+    found = json.loads(own["acronyms_json"]) if own is not None else []
+    for r in con.execute("SELECT course_json FROM lessons WHERE course_id = ? ORDER BY position, id", (course_id,)):
+        found += json.loads(r["course_json"]).get("acronyms", [])
+    return list(dict.fromkeys(found))
+
+
+def course_block(con: sqlite3.Connection, course_id: str) -> dict | None:
+    """The course record for a new lesson of a course to carry, or None if there is no such course.
+
+    Lessons hold it themselves, so it is the first lesson's; before there is a lesson, it is the course's own.
+    Its acronyms are the whole course's.
+    """
+    course = con.execute("SELECT * FROM courses WHERE id = ?", (course_id,)).fetchone()
+    if course is None:
+        return None
+    first = con.execute(
+        "SELECT course_json FROM lessons WHERE course_id = ? ORDER BY position, id LIMIT 1", (course_id,)
+    ).fetchone()
+    if first is not None:
+        block = json.loads(first["course_json"])
+    else:
+        block = {"id": course_id, "title": course["title"], **({"code": course["code"]} if course["code"] else {})}
+    return {**block, "acronyms": acronyms(con, course_id)}
 
 
 def course_outline(con: sqlite3.Connection, course_id: str) -> dict | None:
@@ -228,19 +263,15 @@ def course_outline(con: sqlite3.Connection, course_id: str) -> dict | None:
         lesson_outline(con, course_id, r["id"])
         for r in con.execute("SELECT id FROM lessons WHERE course_id = ? ORDER BY position, id", (course_id,))
     ]
-    total = _no_cards()
+    total = no_cards()
     for lesson in lessons:
         for key, n in lesson["cards"].items():
             total[key] += n
-    first = con.execute(
-        "SELECT course_json FROM lessons WHERE course_id = ? ORDER BY position, id LIMIT 1", (course_id,)
-    ).fetchone()
-    acronyms = json.loads(first["course_json"]).get("acronyms", []) if first else []
     return {
         "id": course_id,
         "code": course["code"],
         "title": course["title"],
-        "acronyms": acronyms,
+        "acronyms": course_block(con, course_id)["acronyms"],
         "cards": total,
         "lessons": lessons,
     }

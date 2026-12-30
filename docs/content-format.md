@@ -41,8 +41,8 @@ A "course" is any subject of study: a class, a textbook, a certification or a to
 - `status` is `draft` or `published`. New and changed cards start as `draft`; the player shows only published content, and the validator holds back a card that has an error.
 - Text fields are Markdown with TeX between `\(` and `\)` (inline) or `\[` and `\]` (display). In JSON every backslash is doubled, so write `\\tfrac`. The validator reports control characters, which are the trace of a command like `\tfrac` that lost its backslash.
 - Use `\lt` for "less than" inside TeX; a bare `<` can be swallowed by HTML.
-- Every card needs either `sources` (a `location` plus a `page`, slide or timestamp) or `"added": true`, which says no course material backs it. The player marks added cards with a dagger.
-- Optional on every card: `tags` (`topic:…`, `exam:…`, `misconception:…`, and the flags `formula` and `quiz`), `spoken_summary` (plain words, no symbols), `flashcard` (`term` and `definition`) and `widget`.
+- Every card needs either `sources` (a `location` plus a `page`, slide or timestamp) or `"added": true`, which says no course material backs it. The player marks added cards with a dagger. On the server, a `location` must be that of a file in the course's register (see `ingest_files`), or the card cannot be published; a file validated on its own cannot check that.
+- Optional on every card: `tags` (`topic:…`, `exam:…`, `misconception:…`, and the flags `formula` and `quiz`), `spoken_summary` (plain words, no symbols), `flashcard` (`term` and `definition`) and `widget`. The server warns about a `topic:` tag that is not on the course's map, and about TeX that uses a form the course's notation says to avoid.
 - Keys are written in a fixed order, so the same content always serializes to the same bytes. Use `cardinal`'s writer rather than hand-formatting.
 
 ## Card types

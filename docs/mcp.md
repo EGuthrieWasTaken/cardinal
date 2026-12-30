@@ -10,7 +10,10 @@ One server, `cardinal`, with the tools below, an authoring guide and a short set
 
 | Tools | For |
 | --- | --- |
-| `list_courses`, `get_course` | find a course and see its lessons |
+| `list_courses`, `get_course` | find a course and see its lessons, settings and notation |
+| `put_course`, `ingest_files` | set a course up and register its source files (where each one is and its hash, never the file) |
+| `put_course_map`, `get_course_map`, `get_gaps` | record what each lecture covered, see what matters most and what has no cards yet, and list the material that is missing |
+| `put_notation` | keep the course's notation sheet and the learner's own default notation |
 | `put_lesson`, `create_cards`, `move_card`, `delete_card` | write the content (new cards are always drafts) |
 | `get_card`, `update_card`, `get_card_history`, `rollback_card` | read, fix and undo, on a card's stable id |
 | `validate`, `publish` | check cards and make the valid ones live (the rest come back with their errors) |

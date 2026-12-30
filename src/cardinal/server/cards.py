@@ -11,6 +11,9 @@ from typing import Any
 from ..paths import schema_path
 
 QUESTION_TYPES = ("multiple-choice", "numeric", "drill")
+#: Where the learner's own notation is kept (see `notation`), so it cannot be the id of a course.
+DEFAULT_SCOPE = "default"
+RESERVED_COURSE = f"no course can be called `{DEFAULT_SCOPE}`, which stands for the learner's default notation"
 
 
 def is_question(card: dict) -> bool:
@@ -80,6 +83,11 @@ def is_slug(value: Any) -> bool:
     """Whether `value` is a legal id: what the lesson schema accepts for a card, chapter, lesson or course id."""
     slug = _defs()["slug"]
     return isinstance(value, str) and len(value) <= slug["maxLength"] and re.fullmatch(slug["pattern"], value) is not None
+
+
+def course_acronym_pattern() -> str:
+    """What an entry of a course's acronym list looks like, as a regular expression."""
+    return _defs()["course"]["properties"]["acronyms"]["items"]["pattern"]
 
 
 def card_types() -> tuple[str, ...]:
